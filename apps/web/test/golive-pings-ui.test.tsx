@@ -13,7 +13,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { GoLiveArea } from '../src/golive/GoLive.tsx';
 import type { HubConnection } from '../src/hub/connection.ts';
 import { HubContext } from '../src/hub/use-hub.ts';
-import { PointerSettingsCard } from '../src/pointer/PointerSettingsCard.tsx';
+import { PointerSettings } from '../src/pointer/PointerSettingsCard.tsx';
 import type { PointerSocket } from '../src/pointer/socket.ts';
 import { pointerStyle } from '../src/pointer/style.ts';
 import type { FakeSocket } from './fake-socket.ts';
@@ -185,7 +185,7 @@ describe('Allow visual clicks', () => {
 describe('Settings → Pointer', () => {
   it('picks a color and a shape with a live preview, olive ring by default', async () => {
     pointerStyle.update({ color: 'olive', shape: 'ring' });
-    render(<PointerSettingsCard />);
+    render(<PointerSettings />);
     const preview = screen.getByTestId('pointer-preview');
     expect(preview).toHaveAccessibleName('Preview: Olive Ring');
     expect(screen.getByRole('radio', { name: 'Olive' })).toHaveAttribute('aria-checked', 'true');

@@ -111,8 +111,9 @@ import { SessionQueue } from '../rtc/queue';
 import { chunks, Realtime, realtimeConfig, SfuError, type SfuTrack } from '../rtc/realtime';
 import { mediaKindOfMid, sendRidsOfMid } from '../rtc/sdp';
 import type { RoomPresenceUpdate } from '../space/types';
+import { streamRowStatements } from '../usage/live-streams';
 import { recordEstimate } from '../usage/meter';
-import { brakeUntil, Dormancy } from './limits-brake';
+import { brakeStops, Dormancy } from './limits-brake';
 import { instanceQuota } from '../usage/quota';
 import {
   BREAKER_CLOSE_CODE,
@@ -271,6 +272,8 @@ export class RoomDO extends DurableObject<Env> {
   private pendingCloses: { sessionId: string; mids: string[] }[] = [];
   /** A stream ended during this event: flush the meter at its end. */
   private flushPending = false;
+  /** A stream ended since its stream_starts row was last marked ended. */
+  private streamRowsStale = false;
   /** Publishes between their limit check and their stored publication. */
   private publishing = 0;
   /** Users whose browser publish is between its checks and its stored publication. */
@@ -574,11 +577,7 @@ export class RoomDO extends DurableObject<Env> {
    * closing every socket with 1013 and deleting its alarm, and the event is not handled.
    */
   private async brakeStops(): Promise<boolean> {
-    if (this.dormancy.active) return true;
-    const until = await brakeUntil(this.env.DB);
-    if (until === null) return false;
-    await this.dormancy.sleep(this.ctx, until);
-    return true;
+    return brakeStops(this.ctx, this.env.DB, this.dormancy);
   }
 
   /** The limits brake engaged (the cron): sockets closed with 1013, no alarm. */
@@ -2012,6 +2011,7 @@ export class RoomDO extends DurableObject<Env> {
     const m = this.store.meter(now);
     try {
       const settings = await platformSettings(this.env.DB);
+      await this.syncStreamRows(room, settings.maxLiveStreams !== null, now);
       const f = flushAmounts(m, overheads(settings.overheads));
       if (f.gb > 0 || f.viewerMinutes > 0 || f.streamMinutes > 0) {
         await recordEstimate(
@@ -2039,6 +2039,28 @@ export class RoomDO extends DurableObject<Env> {
     } catch (err) {
       // Kept for the next flush.
       console.error('usage flush failed', err);
+    }
+  }
+
+  /**
+   * The room's rows in stream_starts for the instance-wide stream cap: ended
+   * streams marked once, and while the cap is set (`refresh`) the live ones seen now. Nothing is
+   * written when no stream ended and the cap is off, so the default adds no D1 writes per tick.
+   */
+  private async syncStreamRows(
+    room: { spaceId: string; roomId: string },
+    refresh: boolean,
+    now: number,
+  ): Promise<void> {
+    const live = this.store.streams().map((s) => s.streamId);
+    // A tick of a room with only voice or cameras has nothing to refresh.
+    if (!this.streamRowsStale && (!refresh || live.length === 0)) return;
+    try {
+      await this.env.DB.batch(streamRowStatements(this.env.DB, room, live, now, refresh));
+      this.streamRowsStale = false;
+    } catch (err) {
+      // Retried on the next flush; a row left open stops counting after the lease.
+      console.error('stream_starts sync failed', err);
     }
   }
 
@@ -2567,6 +2589,7 @@ export class RoomDO extends DurableObject<Env> {
     this.pendingThumbnailDeletes.push(thumbnailKey(streamId));
     this.broadcast('stream.ended', { streamId, reason });
     this.flushPending = true;
+    this.streamRowsStale = true;
     const room = this.store.room();
     writeStreamEnd(
       metricsDataset(this.env),
@@ -3270,8 +3293,9 @@ export class RoomDO extends DurableObject<Env> {
       await db.batch([
         db
           .prepare(
-            `INSERT OR IGNORE INTO stream_starts (stream_id, space_id, room_id, user_id, started_at)
-             VALUES (?, ?, ?, ?, ?)`,
+            `INSERT OR IGNORE INTO stream_starts
+               (stream_id, space_id, room_id, user_id, started_at, seen_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?5)`,
           )
           .bind(stream.streamId, room.spaceId, room.roomId, stream.userId, stream.startedAt),
         db

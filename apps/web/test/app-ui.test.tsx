@@ -174,7 +174,7 @@ describe('Settings', () => {
         return new Response(null, { status: 204 });
       },
     });
-    renderApp('/settings');
+    renderApp('/settings/sessions');
     expect(await screen.findByText('Openlive app · Pixel 9')).toBeInTheDocument();
     expect(screen.getByText(/^Last used/)).toBeInTheDocument();
     await userEvent.click(
@@ -192,7 +192,7 @@ describe('Settings', () => {
       'GET /api/me/sessions': () => Response.json({ sessions: [] }),
       'GET /api/me/devices': () => Response.json({ devices: [] }),
     });
-    renderApp('/settings');
+    renderApp('/settings/mobile-app');
     expect(
       await screen.findByRole('img', { name: `QR code of ${window.location.origin}` }),
     ).toBeInTheDocument();

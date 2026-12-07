@@ -65,6 +65,8 @@ func ParseInstance(instance string) (*url.URL, error) {
 type Error struct {
 	Status  int
 	Payload protocol.ErrorPayload
+	// RetryAfter is the answer's Retry-After (seconds form), or 0 when it has none.
+	RetryAfter time.Duration
 }
 
 func (e *Error) Error() string {
@@ -136,7 +138,7 @@ func (c *Client) DoRaw(ctx context.Context, method, path string, body []byte, he
 		return err
 	}
 	if res.StatusCode < 200 || res.StatusCode > 299 {
-		e := &Error{Status: res.StatusCode}
+		e := &Error{Status: res.StatusCode, RetryAfter: parseRetryAfter(res.Header)}
 		_ = json.Unmarshal(raw, &e.Payload)
 		return e
 	}

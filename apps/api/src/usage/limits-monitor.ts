@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The limits monitor's cron run: today's figures (and the month's on Workers Paid)
-// from the GraphQL Analytics API, the snapshot stored for the admin panel, the alert e-mails, and
-// the brake engaged or released. Its own cost per run: 7 GraphQL queries (14 on Paid), one D1
-// query of at most five rows read, and one row written (the snapshot); the brake's state and the
-// alerts are written only when they change.
+// The limits monitor's cron run: today's figures (and the billing cycle's on
+// Workers Paid) from the GraphQL Analytics API, the snapshot stored for the admin panel, the alert
+// e-mails, and the brake engaged or released. Its own cost per run: 7 GraphQL queries (16 on Paid:
+// both windows also read the Worker's CPU time), the subscriptions once an hour (plan and billing
+// cycle), one D1 query of at most seven rows read, and one row written (the snapshot); the brake's
+// state, the alerts and the detected cycle are written only when they change.
 
 import { emailSender, type EmailLocale, type EmailMessage, matchEmailLocale } from '../auth/email';
+import { type BillingCycle, resolveCycle } from '@openlive/usage';
 import {
   type Figure,
   overageUsd,
+  paidCycle,
   readFigures,
   resolvePlan,
   type WorkersPlanSetting,
@@ -16,13 +19,17 @@ import {
 import {
   FREE_TIER_DAILY,
   LIMIT_METRICS,
-  type LimitMetric,
+  PAID_METRICS,
   PAID_MONTHLY_INCLUDED,
+  type PaidMetric,
 } from './free-tier';
 import {
   ALERTS_KEY,
+  type AlertsSent,
   alertLevels,
   alertToSend,
+  BILLING_CYCLE_KEY,
+  BLIND_RUNS_ALERT,
   type BrakeSetting,
   type BrakeState,
   BRAKE_STATE_KEY,
@@ -31,6 +38,7 @@ import {
   isEngaged,
   type LimitsSnapshot,
   nextBrakeState,
+  noFigures,
   putSetting,
   readBrakeRows,
   sharesOf,
@@ -60,52 +68,86 @@ export type LimitsMonitorResult =
       state: BrakeState;
       engagedNow: boolean;
       alerted: number | null;
+      /** Whether this run e-mailed that the monitor has had no figures for a while. */
+      blindAlerted: boolean;
       slept: SleepResult | null;
     };
 
 /** Figure details are cut to this many characters in the snapshot (it is read on every panel load). */
 const DETAIL_MAX = 300;
 
-function trim(figures: Record<LimitMetric, Figure>): Record<LimitMetric, Figure> {
+function trim<M extends PaidMetric>(figures: Record<M, Figure>): Record<M, Figure> {
   return Object.fromEntries(
-    LIMIT_METRICS.map((m) => {
-      const f = figures[m];
-      return [m, f.used === null && f.detail ? { ...f, detail: f.detail.slice(0, DETAIL_MAX) } : f];
-    }),
-  ) as Record<LimitMetric, Figure>;
+    (Object.entries(figures) as [M, Figure][]).map(([m, f]) => [
+      m,
+      f.used === null && f.detail ? { ...f, detail: f.detail.slice(0, DETAIL_MAX) } : f,
+    ]),
+  ) as Record<M, Figure>;
 }
 
-/** Reads the figures and builds the snapshot (no D1). */
+/** What takeSnapshot needs beyond the figures: the cycle's fallbacks and the last snapshot. */
+export interface SnapshotContext {
+  /** The cycle detected on an earlier run (BILLING_CYCLE_KEY). */
+  storedCycle?: BillingCycle | null;
+  /** The admin's reset day (the Realtime budget's setting). */
+  manualCycleDay?: number | null;
+  /** The previous snapshot, for the streak of runs without figures. */
+  previous?: LimitsSnapshot | null;
+}
+
+/**
+ * Reads the figures and builds the snapshot (no D1). On Workers Paid the cycle's window is the
+ * detected billing cycle (else the stored one, the admin's day, the calendar month) and both
+ * windows also read the Paid-only figures; on Workers Free only today's daily limits, as always.
+ */
 export async function takeSnapshot(
   config: { token: string; accountId: string },
   planSetting: WorkersPlanSetting,
   now: number,
   fetchFn: typeof fetch = fetch,
-): Promise<LimitsSnapshot> {
+  context: SnapshotContext = {},
+): Promise<{ snapshot: LimitsSnapshot; detectedCycle: BillingCycle | null }> {
   const plan = await resolvePlan(config.token, config.accountId, planSetting, now, fetchFn);
   const day = utcDay(now);
-  const monthStart = `${day.slice(0, 7)}-01`;
   const paid = plan.effective === 'paid';
+  const manualDay = context.manualCycleDay ?? null;
+  const cycle = paid
+    ? paidCycle(plan, context.storedCycle ?? null, manualDay, now)
+    : resolveCycle(new Date(now), null, manualDay);
   const [today, month] = await Promise.all([
-    readFigures(config, { window: 'today', since: day }, fetchFn),
-    paid ? readFigures(config, { window: 'month', since: monthStart }, fetchFn) : null,
+    paid
+      ? readFigures(config, { window: 'today', since: day }, fetchFn, PAID_METRICS)
+      : readFigures(config, { window: 'today', since: day }, fetchFn),
+    paid
+      ? readFigures(config, { window: 'month', since: cycle.start }, fetchFn, PAID_METRICS)
+      : null,
   ]);
   const monthFigures = month ? trim(month.figures) : null;
   const todayFigures = trim(today.figures);
+  const blind = noFigures(todayFigures);
+  const prev = context.previous ?? null;
+  const blindRuns = blind ? (prev?.blindRuns ?? 0) + 1 : 0;
   return {
-    fetchedAt: now,
-    day,
-    plan: plan.effective,
-    today: todayFigures,
-    month: monthFigures
-      ? {
-          start: monthStart,
-          figures: monthFigures,
-          overageUsd: overageUsd(monthFigures),
-          todayUsd: todayOverageUsd(monthFigures, todayFigures),
-        }
-      : null,
-    shares: sharesOf(plan.effective, todayFigures, monthFigures),
+    snapshot: {
+      fetchedAt: now,
+      day,
+      plan: plan.effective,
+      today: todayFigures,
+      cycle,
+      month: monthFigures
+        ? {
+            start: cycle.start,
+            end: cycle.end,
+            figures: monthFigures,
+            overageUsd: overageUsd(monthFigures),
+            todayUsd: todayOverageUsd(monthFigures, todayFigures),
+          }
+        : null,
+      shares: sharesOf(plan.effective, todayFigures, monthFigures),
+      noDataSince: blind ? ((prev?.blindRuns ?? 0) > 0 ? (prev?.noDataSince ?? now) : now) : null,
+      blindRuns,
+    },
+    detectedCycle: plan.detectedCycle,
   };
 }
 
@@ -130,45 +172,78 @@ export async function runLimitsMonitor(
       .map(([k]) => k);
     return { status: 'skipped', missing, state: await settle(env, stored.state, now) };
   }
-  const snapshot = await takeSnapshot(
+  const { snapshot, detectedCycle } = await takeSnapshot(
     { token, accountId },
     planSettingOf(stored.workersPlan),
     now,
     fetchFn,
+    {
+      storedCycle: stored.storedCycle,
+      manualCycleDay: stored.manualCycleDay,
+      previous: stored.snapshot,
+    },
   );
-  const trigger = brakeTrigger(snapshot, stored.setting, now);
+  const trigger = brakeTrigger(snapshot, stored.setting, now, stored.state);
   const next = nextBrakeState(stored.state, trigger, now);
   const writes: D1PreparedStatement[] = [putSetting(env.DB, SNAPSHOT_KEY, snapshot, null, now)];
   if (JSON.stringify(next.state) !== JSON.stringify(stored.state)) {
     writes.push(putSetting(env.DB, BRAKE_STATE_KEY, next.state, null, now));
   }
-  // Alerts: the worst share (or the USD cap's) against the day's levels; the brake engaging is
+  // The detected cycle, for the Realtime budget (usage/quota.ts): kept when the detection did not
+  // answer this hour, forgotten on Workers Free (which then follows the admin's day as before).
+  const cycleToStore = detectedCycle ?? (snapshot.plan === 'free' ? null : stored.storedCycle);
+  if (JSON.stringify(cycleToStore) !== JSON.stringify(stored.storedCycle)) {
+    writes.push(putSetting(env.DB, BILLING_CYCLE_KEY, cycleToStore ?? {}, null, now));
+  }
+  // Alerts: the worst share (or a USD cap's) against the day's levels; the brake engaging is
   // always its own e-mail.
   const worst = worstShare(snapshot.shares);
-  const usdShare =
-    snapshot.plan === 'paid' && stored.setting.paid.usdPerDay !== null && snapshot.month
-      ? snapshot.month.todayUsd / stored.setting.paid.usdPerDay
-      : null;
-  const share = Math.max(worst?.share ?? -1, usdShare ?? -1);
+  const { usdPerDay, usdPerCycle } = stored.setting.paid;
+  const month = snapshot.plan === 'paid' ? snapshot.month : null;
+  const usdShares = month
+    ? [
+        usdPerDay !== null ? month.todayUsd / usdPerDay : -1,
+        usdPerCycle !== null ? month.overageUsd / usdPerCycle : -1,
+      ]
+    : [];
+  const share = Math.max(worst?.share ?? -1, ...usdShares);
   const levels = alertLevels(stored.setting);
   const alert = alertToSend(share < 0 ? null : share, levels, stored.alerts, snapshot.day);
   let alerted: number | null = null;
+  let alerts: AlertsSent | null = null;
   if (alert || next.engagedNow) {
     const level = alert?.level ?? levels[levels.length - 1] ?? 0;
-    const sentNow = alert?.sent ?? {
+    alerts = alert?.sent ?? {
       day: snapshot.day,
       sent: [
         ...new Set([...(stored.alerts.day === snapshot.day ? stored.alerts.sent : []), level]),
       ],
     };
-    writes.push(putSetting(env.DB, ALERTS_KEY, sentNow, null, now));
+    if (stored.alerts.day === snapshot.day && stored.alerts.blind) alerts.blind = true;
     alerted = level;
   }
+  // Blind: BLIND_RUNS_ALERT runs in a row without a figure, once per UTC day.
+  const blindAlert =
+    (snapshot.blindRuns ?? 0) >= BLIND_RUNS_ALERT &&
+    !(stored.alerts.day === snapshot.day && stored.alerts.blind);
+  if (blindAlert) {
+    alerts = {
+      ...(alerts ??
+        (stored.alerts.day === snapshot.day ? stored.alerts : { day: snapshot.day, sent: [] })),
+      blind: true,
+    };
+  }
+  if (alerts) writes.push(putSetting(env.DB, ALERTS_KEY, alerts, null, now));
   await env.DB.batch(writes);
   forgetBrakeState(next.state, now);
   if (alerted !== null) {
     await sendAlert(env, snapshot, stored.setting, next.state, alerted, now).catch((error) => {
       console.error('limits monitor: alert e-mail failed', error);
+    });
+  }
+  if (blindAlert) {
+    await sendBlindAlert(env, snapshot, now).catch((error) => {
+      console.error('limits monitor: no-figures e-mail failed', error);
     });
   }
   let slept: SleepResult | null = null;
@@ -189,6 +264,7 @@ export async function runLimitsMonitor(
     state: next.state,
     engagedNow: next.engagedNow,
     alerted,
+    blindAlerted: blindAlert,
     slept,
   };
 }
@@ -297,8 +373,14 @@ const TEXT = {
     armed: (pct: string) => `The limits brake engages at ${pct}.`,
     off: 'The limits brake is off: nothing stops before Cloudflare does.',
     usd: (usd: string, cap: string) => `Overage today: ${usd} of the ${cap} a day you allowed.`,
-    open: 'Open the admin panel',
+    open: 'Open the limits brake',
     footer: 'You get this e-mail once per level per day because you are a platform admin.',
+    blindSubject: 'Openlive: the limits monitor has no figures from Cloudflare',
+    blind: (since: string, runs: number) =>
+      `The limits monitor has read no figure from Cloudflare since ${since} (UTC), ${runs} runs in a row. Until it reads them again the limits brake cannot engage by itself, so a runaway would only stop at Cloudflare's own limits or spend caps.`,
+    blindCheck:
+      "Check that the instance's CLOUDFLARE_API_TOKEN still has Account Analytics: Read (and Billing Read on Workers Paid), and the raw answers in the admin panel's Cloudflare limits section.",
+    blindFooter: 'You get this e-mail at most once a day because you are a platform admin.',
     metric: {
       doRowsWritten: 'Durable Object rows written',
       doRowsRead: 'Durable Object rows read',
@@ -307,10 +389,14 @@ const TEXT = {
       d1RowsWritten: 'D1 rows written',
       d1RowsRead: 'D1 rows read',
       workerRequests: 'Worker requests',
+      workerCpuMs: 'Worker CPU time (ms)',
       paidUsdPerDay: 'overage a day',
+      paidUsdPerCycle: 'overage this billing cycle',
     },
     today: 'today (UTC)',
-    month: 'this month, of the included amount',
+    month: 'this billing cycle, of the included amount',
+    cycleUsd: (usd: string, cap: string) =>
+      `Overage this billing cycle: ${usd} of the ${cap} you allowed.`,
   },
   'pt-BR': {
     subject: (pct: string, what: string) => `Openlive: limites da Cloudflare em ${pct} (${what})`,
@@ -322,8 +408,14 @@ const TEXT = {
     armed: (pct: string) => `O freio de limites aciona em ${pct}.`,
     off: 'O freio de limites está desligado: nada para antes da Cloudflare.',
     usd: (usd: string, cap: string) => `Excedente hoje: ${usd} dos ${cap} por dia permitidos.`,
-    open: 'Abrir o painel de admin',
+    open: 'Abrir o freio de limites',
     footer: 'Você recebe este e-mail uma vez por nível por dia porque é admin da plataforma.',
+    blindSubject: 'Openlive: o monitor de limites está sem números da Cloudflare',
+    blind: (since: string, runs: number) =>
+      `O monitor de limites não lê nenhum número da Cloudflare desde ${since} (UTC), ${runs} execuções seguidas. Até voltar a lê-los, o freio de limites não aciona sozinho: um descontrole só pararia nos limites ou nos tetos de gasto da própria Cloudflare.`,
+    blindCheck:
+      'Confira se o CLOUDFLARE_API_TOKEN da instância ainda tem Account Analytics: Read (e Billing Read no Workers Paid), e as respostas brutas na seção de limites da Cloudflare do painel de admin.',
+    blindFooter: 'Você recebe este e-mail no máximo uma vez por dia porque é admin da plataforma.',
     metric: {
       doRowsWritten: 'linhas gravadas em Durable Objects',
       doRowsRead: 'linhas lidas em Durable Objects',
@@ -332,10 +424,14 @@ const TEXT = {
       d1RowsWritten: 'linhas gravadas no D1',
       d1RowsRead: 'linhas lidas no D1',
       workerRequests: 'requisições do Worker',
+      workerCpuMs: 'tempo de CPU do Worker (ms)',
       paidUsdPerDay: 'excedente por dia',
+      paidUsdPerCycle: 'excedente neste ciclo de cobrança',
     },
     today: 'hoje (UTC)',
-    month: 'neste mês, do valor incluído',
+    month: 'neste ciclo de cobrança, do valor incluído',
+    cycleUsd: (usd: string, cap: string) =>
+      `Excedente neste ciclo de cobrança: ${usd} dos ${cap} permitidos.`,
   },
 } as const;
 
@@ -366,11 +462,14 @@ export function alertMessage(
   const subject = engaged ? t.engagedSubject(what) : t.subject(percent.format(level / 100), what);
   const month = snapshot.plan === 'paid' ? snapshot.month : null;
   const paid = month !== null;
-  const lines = LIMIT_METRICS.flatMap((m) => {
+  const metrics: readonly PaidMetric[] = paid ? PAID_METRICS : LIMIT_METRICS;
+  const lines = metrics.flatMap((m) => {
     const share = snapshot.shares[m];
-    if (share === null) return [];
-    const used = month ? month.figures[m].used : snapshot.today[m].used;
-    const limit = paid ? PAID_MONTHLY_INCLUDED[m] : FREE_TIER_DAILY[m];
+    if (share === null || share === undefined) return [];
+    const used = month ? (month.figures[m]?.used ?? null) : (snapshot.today[m]?.used ?? null);
+    const limit = paid
+      ? PAID_MONTHLY_INCLUDED[m]
+      : FREE_TIER_DAILY[m as keyof typeof FREE_TIER_DAILY];
     return [
       `${t.metric[m]}: ${number.format(used ?? 0)} / ${number.format(limit)} (${percent.format(share)}) ${paid ? t.month : t.today}`,
     ];
@@ -381,10 +480,14 @@ export function alertMessage(
     : setting.enabled
       ? t.armed(percent.format(setting.percent / 100))
       : t.off;
-  const usdLine =
-    month && setting.paid.usdPerDay !== null
+  const usdLine = [
+    ...(month && setting.paid.usdPerDay !== null
       ? [t.usd(usd.format(month.todayUsd), usd.format(setting.paid.usdPerDay))]
-      : [];
+      : []),
+    ...(month && setting.paid.usdPerCycle !== null
+      ? [t.cycleUsd(usd.format(month.overageUsd), usd.format(setting.paid.usdPerCycle))]
+      : []),
+  ];
   const paragraphs = [t.intro(percent.format(level / 100)), status, ...usdLine];
   const text = `${paragraphs.join('\n\n')}\n\n${lines.join('\n')}\n\n${t.open}: ${adminUrl}\n\n${t.footer}\n`;
   const html = `<!doctype html>
@@ -397,8 +500,55 @@ ${paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('\n')}
   return { to, subject, text, html };
 }
 
+/** The e-mail saying the monitor has read no figure for a while (the brake cannot engage). */
+export function blindMessage(
+  to: string,
+  locale: EmailLocale,
+  snapshot: LimitsSnapshot,
+  adminUrl: string,
+): EmailMessage {
+  const t = TEXT[locale];
+  const since = new Date(snapshot.noDataSince ?? snapshot.fetchedAt)
+    .toISOString()
+    .slice(0, 16)
+    .replace('T', ' ');
+  const paragraphs = [t.blind(since, snapshot.blindRuns ?? 0), t.blindCheck];
+  const text = `${paragraphs.join('\n\n')}\n\n${t.open}: ${adminUrl}\n\n${t.blindFooter}\n`;
+  const html = `<!doctype html>
+<html lang="${locale}"><body style="font-family: Inter, system-ui, sans-serif; color: #1f2317; line-height: 1.5">
+${paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('\n')}
+<p><a href="${escapeHtml(adminUrl)}" style="display: inline-block; padding: 10px 16px; border-radius: 8px; background: #5b6b2f; color: #ffffff; text-decoration: none; font-weight: 600">${escapeHtml(t.open)}</a></p>
+<p style="font-size: 13px; color: #5c604f">${escapeHtml(t.blindFooter)}</p>
+</body></html>`;
+  return { to, subject: t.blindSubject, text, html };
+}
+
 /** E-mails every platform admin with an address (Resend; nothing when no provider is set). */
-async function sendAlert(
+async function mailAdmins(
+  env: LimitsMonitorEnv,
+  what: string,
+  message: (to: string, locale: EmailLocale, adminUrl: string) => EmailMessage,
+): Promise<number> {
+  const sender = emailSender(env as Env);
+  if (!sender) {
+    console.warn(`limits monitor: ${what}, but no e-mail provider is set (RESEND_API_KEY)`);
+    return 0;
+  }
+  const { results } = await env.DB.prepare(
+    `SELECT primary_email, locale FROM users
+     WHERE is_platform_admin = 1 AND deleted_at IS NULL AND primary_email IS NOT NULL`,
+  ).all<{ primary_email: string; locale: string | null }>();
+  // The brake's own screen on the platform page: its state, release and settings.
+  const adminUrl = `${(env.APP_ORIGIN ?? '').replace(/\/$/, '')}/admin/limits-brake`;
+  await Promise.all(
+    results.map((r) =>
+      sender.send(message(r.primary_email, matchEmailLocale([r.locale]), adminUrl)),
+    ),
+  );
+  return results.length;
+}
+
+function sendAlert(
   env: LimitsMonitorEnv,
   snapshot: LimitsSnapshot,
   setting: BrakeSetting,
@@ -406,33 +556,15 @@ async function sendAlert(
   level: number,
   now: number,
 ): Promise<number> {
-  const sender = emailSender(env as Env);
-  if (!sender) {
-    console.warn(
-      `limits monitor: ${level} % reached, but no e-mail provider is set (RESEND_API_KEY)`,
-    );
-    return 0;
-  }
-  const { results } = await env.DB.prepare(
-    `SELECT primary_email, locale FROM users
-     WHERE is_platform_admin = 1 AND deleted_at IS NULL AND primary_email IS NOT NULL`,
-  ).all<{ primary_email: string; locale: string | null }>();
-  const adminUrl = `${(env.APP_ORIGIN ?? '').replace(/\/$/, '')}/admin`;
-  await Promise.all(
-    results.map((r) =>
-      sender.send(
-        alertMessage(
-          r.primary_email,
-          matchEmailLocale([r.locale]),
-          snapshot,
-          setting,
-          state,
-          level,
-          now,
-          adminUrl,
-        ),
-      ),
-    ),
+  return mailAdmins(env, `${level} % reached`, (to, locale, adminUrl) =>
+    alertMessage(to, locale, snapshot, setting, state, level, now, adminUrl),
   );
-  return results.length;
+}
+
+function sendBlindAlert(env: LimitsMonitorEnv, snapshot: LimitsSnapshot, now: number) {
+  return mailAdmins(
+    env,
+    `no figures since ${new Date(snapshot.noDataSince ?? now).toISOString()}`,
+    (to, locale, adminUrl) => blindMessage(to, locale, snapshot, adminUrl),
+  );
 }

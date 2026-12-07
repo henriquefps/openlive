@@ -84,6 +84,10 @@ export default tseslint.config(
               'htmlFor',
               'inputMode',
               'aria-labelledby',
+              // Router params, a route target (SettingsRow's `link`) and test ids are never shown.
+              'params',
+              'link',
+              'testId',
             ],
           },
         },

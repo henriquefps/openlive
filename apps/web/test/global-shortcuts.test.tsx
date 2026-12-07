@@ -16,7 +16,7 @@ import {
   applyVoiceShortcut,
 } from '../src/voice/global-shortcuts.ts';
 import { VoiceBar } from '../src/voice/VoiceBar.tsx';
-import { VoiceSettingsCard } from '../src/voice/VoiceSettingsCard.tsx';
+import { VoiceSettings } from '../src/voice/VoiceSettingsCard.tsx';
 import { connectedHub, PC } from './hub-fakes.ts';
 import { participant, setupVoice } from './voice-fakes.ts';
 
@@ -160,7 +160,7 @@ describe('the hint', () => {
     const old = connectedHub([PC]);
     const { unmount } = render(
       <HubContext value={old.hub}>
-        <VoiceSettingsCard />
+        <VoiceSettings />
       </HubContext>,
     );
     expect(screen.queryByTestId('global-shortcuts')).not.toBeInTheDocument();
@@ -169,7 +169,7 @@ describe('the hint', () => {
     const fresh = connectedHub([PC, NEW_PC]);
     render(
       <HubContext value={fresh.hub}>
-        <VoiceSettingsCard />
+        <VoiceSettings />
       </HubContext>,
     );
     const note = screen.getByTestId('global-shortcuts');

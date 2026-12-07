@@ -6,7 +6,7 @@
   "x-openlive": {
     "protocolVersion": {
       "major": 1,
-      "minor": 22
+      "minor": 23
     }
   },
   "type": "object",

@@ -14,7 +14,7 @@ What each part measures, where it goes and how the status pages read it back.
 
 The Cloudflare limits (Workers, Durable Objects, D1) are read by the limits monitor every 5
 minutes from the GraphQL Analytics API, stored in D1 (`platform_settings` `limits_snapshot`) and
-shown in the admin's Limits brake card; the platform admins get an e-mail at 50 %, 70 % and the
+shown on the admin's Limits brake screen (`/admin/limits-brake`); the platform admins get an e-mail at 50 %, 70 % and the
 brake's share, once a day each, and the brake pauses the instance at its share
 (`apps/api/src/usage/limits-monitor.ts`). On
 Workers Paid, also turn on Cloudflare's billing usage notifications.
@@ -63,8 +63,9 @@ are random, and numbers.
   reconnects, viewer minutes, dropped streams over ended streams, the helpers' fps, bitrate, CPU,
   keyframe requests per hour and largest keyframe, the top 5 error codes, and the Durable Object
   circuit breaker trips by object class and cause.
-- **Admin** (`/admin`, platform admin; `GET /api/admin/status?range=24h|7d`): the same for the
-  whole instance, plus a row per space.
+- **Admin** (`/admin/status`, platform admin; `GET /api/admin/status?range=24h|7d`): the same for
+  the whole instance, plus a row per space. The circuit breaker trips also have their own screen,
+  `/admin/breaker`, and the platform list's _Circuit breaker_ row counts the last 24 hours'.
 
 The Worker reads the dataset through the Analytics Engine **SQL API**
 (`POST /client/v4/accounts/<account>/analytics_engine/sql`) with `CLOUDFLARE_API_TOKEN` and

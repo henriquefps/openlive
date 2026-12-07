@@ -1,14 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { type BillingCycle, cycleOf, resolveCycle, type ResolvedCycle } from '@openlive/usage';
 import {
   FREE_TIER_DAILY,
   LIMIT_METRICS,
   type LimitMetric,
+  LOG_EVENT_BYTES,
   logEvents,
   LOGS_FREE_DAILY,
+  LOGS_FREE_DAILY_GB,
+  LOGS_PAID_INCLUDED_GB,
   LOGS_PAID_MONTHLY_INCLUDED,
+  LOGS_PAID_USD_PER_GB,
   LOGS_PAID_USD_PER_MILLION,
+  PAID_METRICS,
   PAID_MONTHLY_INCLUDED,
   PAID_USD_PER_MILLION,
+  type PaidMetric,
 } from './free-tier';
 import { GRAPHQL_ENDPOINT } from './realtime-usage';
 
@@ -40,6 +47,8 @@ export const SUBSCRIPTIONS_ENDPOINT = (accountId: string) =>
  * The DO docs name no rows or duration fields; `rowsRead`, `rowsWritten` and `duration` (GB-s) on
  * durableObjectsPeriodicGroups are what public Cloudflare usage scripts query. The D1 docs filter
  * on `date` only, so the last 24 hours of D1 go by `datetimeHour` (whole hours: up to 25 h).
+ * The Worker's CPU time is `cpuTimeUs` on workersInvocationsAdaptive, in microseconds (`scale`
+ * turns it into ms).
  */
 export const METRIC_SOURCES = {
   doRowsWritten: {
@@ -61,9 +70,15 @@ export const METRIC_SOURCES = {
   },
   d1RowsRead: { dataset: 'd1AnalyticsAdaptiveGroups', field: 'rowsRead', time: 'datetimeHour' },
   workerRequests: { dataset: 'workersInvocationsAdaptive', field: 'requests', time: 'datetime' },
+  workerCpuMs: {
+    dataset: 'workersInvocationsAdaptive',
+    field: 'cpuTimeUs',
+    time: 'datetime',
+    scale: 0.001,
+  },
 } as const satisfies Record<
-  LimitMetric,
-  { dataset: string; field: string; time: 'datetime' | 'datetimeHour' }
+  PaidMetric,
+  { dataset: string; field: string; time: 'datetime' | 'datetimeHour'; scale?: number }
 >;
 
 export const WORKERS_PLANS = ['detect', 'free', 'paid'] as const;
@@ -91,7 +106,7 @@ export type LimitWindow = 'today' | 'last24h' | 'month';
 
 /** One GraphQL query and what came back, for the panel's "raw response" disclosure. */
 export interface QueryTrace {
-  metric: LimitMetric;
+  metric: PaidMetric;
   window: LimitWindow;
   query: string;
   variables: { since: string; until?: string };
@@ -112,6 +127,11 @@ export interface PlanInfo {
   detection: Unavailable | null;
   /** The plan the panel uses: the setting, or the detected one; null when unknown. */
   effective: WorkersPlan | null;
+  /**
+   * The current billing period of the account's Workers Paid subscription (UTC days), when the
+   * subscriptions could be read and list one; null otherwise (and always on Workers Free).
+   */
+  detectedCycle: BillingCycle | null;
 }
 
 /**
@@ -127,9 +147,15 @@ export interface LogsEstimate {
   today: Figure;
   last24h: Figure;
   month: Figure | null;
+  /** The limits below in estimated events, each counted as `bytesPerEvent`. */
   freeDaily: number;
   paidMonthly: number;
   paidUsdPerMillion: number;
+  /** Cloudflare's own terms since 2026-12-01: GB ingested. */
+  bytesPerEvent: number;
+  freeDailyGb: number;
+  paidIncludedGb: number;
+  paidUsdPerGb: number;
 }
 
 /** Estimated log events from the invocation figures; unknown when either figure is. */
@@ -150,8 +176,18 @@ export interface LimitsReport {
   today: Record<LimitMetric, Figure>;
   /** The 24 hours before `fetchedAt` (D1: from the start of that hour), against FREE_TIER_DAILY. */
   last24h: Record<LimitMetric, Figure>;
-  /** On Workers Paid: the calendar month so far (UTC), against PAID_MONTHLY_INCLUDED. */
-  month: { start: string; figures: Record<LimitMetric, Figure>; overageUsd: number } | null;
+  /**
+   * On Workers Paid: the billing cycle so far, against PAID_MONTHLY_INCLUDED. `start`/`end` are
+   * the cycle's UTC days and `source` where they came from (the subscription, the admin's reset
+   * day or the calendar month).
+   */
+  month: {
+    start: string;
+    end: string;
+    source: ResolvedCycle['source'];
+    figures: Record<PaidMetric, Figure>;
+    overageUsd: number;
+  } | null;
   limits: {
     freeDaily: typeof FREE_TIER_DAILY;
     paidMonthly: typeof PAID_MONTHLY_INCLUDED;
@@ -269,10 +305,13 @@ async function readFigure(
   token: string,
   accountId: string,
   range: Range,
-  metric: LimitMetric,
+  metric: PaidMetric,
   fetchFn: typeof fetch,
 ): Promise<{ figure: Figure; trace: QueryTrace }> {
-  const { dataset, field, time } = METRIC_SOURCES[metric];
+  const source: { dataset: string; field: string; time: string; scale?: number } =
+    METRIC_SOURCES[metric];
+  const { dataset, field } = source;
+  const time = source.time as 'datetime' | 'datetimeHour';
   const query = limitQuery(dataset, field, range.until === undefined ? 'date' : time);
   const variables =
     range.until === undefined
@@ -305,7 +344,8 @@ async function readFigure(
       // A proxy or an outage page: the status and the start of the body.
       json = { errors: [{ message: `HTTP ${res.status}: ${text.slice(0, 200)}` }] };
     }
-    return { figure: figureFromAnswer(json, field, res.status), trace };
+    const figure = figureFromAnswer(json, field, res.status);
+    return { figure: scaled(figure, source.scale), trace };
   } catch (error) {
     console.warn('limits: graphql query failed', error);
     const detail = error instanceof Error ? error.message : String(error);
@@ -314,41 +354,64 @@ async function readFigure(
   }
 }
 
+/** A figure in the metric's unit (the CPU time comes in microseconds). */
+function scaled(figure: Figure, scale: number | undefined): Figure {
+  return scale === undefined || figure.used === null
+    ? figure
+    : { ...figure, used: figure.used * scale };
+}
+
 /** The start of the hour of an ISO time, for `datetimeHour` filters. */
 function floorToHour(iso: string): string {
   const hour = 3_600_000;
   return new Date(Math.floor(Date.parse(iso) / hour) * hour).toISOString();
 }
 
-/** Every metric over one window (one GraphQL query each), and their traces. */
-export async function readFigures(
+/**
+ * Every metric over one window (one GraphQL query each), and their traces: the daily limits, or
+ * with `PAID_METRICS` also the Workers Paid-only figures.
+ */
+export async function readFigures<M extends PaidMetric = LimitMetric>(
   config: { token: string; accountId: string },
   range: Range,
   fetchFn: typeof fetch,
-): Promise<{ figures: Record<LimitMetric, Figure>; traces: QueryTrace[] }> {
+  metrics: readonly M[] = LIMIT_METRICS as readonly PaidMetric[] as readonly M[],
+): Promise<{ figures: Record<M, Figure>; traces: QueryTrace[] }> {
   const read = await Promise.all(
-    LIMIT_METRICS.map((m) => readFigure(config.token, config.accountId, range, m, fetchFn)),
+    metrics.map((m) => readFigure(config.token, config.accountId, range, m, fetchFn)),
   );
   return {
-    figures: Object.fromEntries(LIMIT_METRICS.map((m, i) => [m, read[i]?.figure])) as Record<
-      LimitMetric,
-      Figure
-    >,
+    figures: Object.fromEntries(metrics.map((m, i) => [m, read[i]?.figure])) as Record<M, Figure>,
     traces: read.map((r) => r.trace),
   };
 }
+
+/** What the subscriptions say: the plan, and on Workers Paid its current billing period. */
+export type Detection = { plan: WorkersPlan; cycle: BillingCycle | null };
+
+/** A subscription as GET /accounts/:id/subscriptions lists it (the fields used here). */
+type Subscription = {
+  state?: string;
+  current_period_start?: string | null;
+  current_period_end?: string | null;
+  rate_plan?: { id?: string; public_name?: string };
+};
 
 /**
  * The account's Workers plan from GET /accounts/:id/subscriptions (Billing Read). The docs list
  * no rate plan id for Workers Paid, so a live subscription whose plan id or public name mentions
  * Workers and paid (or bundled, standard, unbound: the usage models it had) counts as Paid; a
- * readable list without one means Free.
+ * readable list without one means Free. The Workers Paid subscription's `current_period_start`
+ * and `current_period_end` are the billing cycle its included amounts and Cloudflare's spend caps
+ * follow (seen on a real account on 2026-12-03: `workers_paid`, state `Paid`, a monthly period
+ * from 2026-11-11T00:00:00Z to 2026-12-11T00:00:00Z, the day the account renews, not the day
+ * Workers Paid was bought).
  */
 export async function detectWorkersPlan(
   token: string,
   accountId: string,
   fetchFn: typeof fetch = fetch,
-): Promise<{ plan: WorkersPlan } | Unavailable> {
+): Promise<Detection | Unavailable> {
   try {
     const res = await fetchFn(SUBSCRIPTIONS_ENDPOINT(accountId), {
       headers: { Authorization: `Bearer ${token}` },
@@ -357,14 +420,13 @@ export async function detectWorkersPlan(
       return { reason: 'permission', permission: BILLING_PERMISSION };
     }
     if (!res.ok) return { reason: 'failed', detail: `HTTP ${res.status}` };
-    const json = (await res.json()) as {
-      success?: boolean;
-      result?: { state?: string; rate_plan?: { id?: string; public_name?: string } }[] | null;
-    };
+    const json = (await res.json()) as { success?: boolean; result?: Subscription[] | null };
     if (!Array.isArray(json.result)) {
       return { reason: 'failed', detail: 'no result list in the subscriptions answer' };
     }
-    return { plan: json.result.some(isWorkersPaid) ? 'paid' : 'free' };
+    const paid = json.result.filter(isWorkersPaid);
+    if (paid.length === 0) return { plan: 'free', cycle: null };
+    return { plan: 'paid', cycle: paid.map(periodOf).find((c) => c !== null) ?? null };
   } catch (error) {
     console.warn('limits: subscriptions request failed', error);
     return { reason: 'failed', detail: error instanceof Error ? error.message : String(error) };
@@ -373,23 +435,32 @@ export async function detectWorkersPlan(
 
 const ENDED_STATES = new Set(['cancelled', 'expired', 'failed']);
 
-function isWorkersPaid(s: {
-  state?: string;
-  rate_plan?: { id?: string; public_name?: string };
-}): boolean {
+/** A subscription's current period as UTC days, or null when it has none. */
+function periodOf(s: Subscription): BillingCycle | null {
+  const day = (v: unknown) => {
+    const t = typeof v === 'string' ? Date.parse(v) : NaN;
+    return Number.isFinite(t) ? new Date(t).toISOString().slice(0, 10) : null;
+  };
+  return cycleOf({ start: day(s.current_period_start), end: day(s.current_period_end) });
+}
+
+function isWorkersPaid(s: Subscription): boolean {
   if (ENDED_STATES.has((s.state ?? '').toLowerCase())) return false;
   const name = `${s.rate_plan?.id ?? ''} ${s.rate_plan?.public_name ?? ''}`.toLowerCase();
   return /workers/.test(name) && /paid|bundled|standard|unbound/.test(name);
 }
 
 /**
- * USD beyond the included amounts, at list prices; unknown figures count as nothing. With
- * `logs`, the month's estimated log events too.
+ * USD beyond the included amounts, at list prices; unknown (or missing) figures count as nothing.
+ * With `logs`, the cycle's estimated log events too.
  */
-export function overageUsd(figures: Record<LimitMetric, Figure>, logs?: Figure): number {
+export function overageUsd(
+  figures: Record<LimitMetric, Figure> & Partial<Record<PaidMetric, Figure>>,
+  logs?: Figure,
+): number {
   let usd = 0;
-  for (const m of LIMIT_METRICS) {
-    const used = figures[m].used;
+  for (const m of PAID_METRICS) {
+    const used = figures[m]?.used ?? null;
     if (used === null) continue;
     usd += (Math.max(0, used - PAID_MONTHLY_INCLUDED[m]) / 1_000_000) * PAID_USD_PER_MILLION[m];
   }
@@ -416,7 +487,7 @@ let figuresCache: {
   key: string;
   value: Omit<LimitsReport, 'plan' | 'logs'>;
 } | null = null;
-let planCache: { at: number; value: { plan: WorkersPlan } | Unavailable } | null = null;
+let planCache: { at: number; value: Detection | Unavailable } | null = null;
 
 /** For tests: forget the cached figures and plan. */
 export function resetLimitsCache(): void {
@@ -424,9 +495,25 @@ export function resetLimitsCache(): void {
   planCache = null;
 }
 
+/** The subscriptions' answer, cached PLAN_CACHE_MS per isolate. */
+async function detection(
+  token: string,
+  accountId: string,
+  now: number,
+  fetchFn: typeof fetch,
+): Promise<Detection | Unavailable> {
+  if (!planCache || now - planCache.at >= PLAN_CACHE_MS || now < planCache.at) {
+    planCache = { at: now, value: await detectWorkersPlan(token, accountId, fetchFn) };
+  }
+  return planCache.value;
+}
+
 /**
  * The plan the panel and the limits monitor use: the admin's setting, or the account's detected
- * plan (cached an hour per isolate); null when neither answers.
+ * plan (cached an hour per isolate); null when neither answers. The billing cycle is read from the
+ * same answer whenever the plan may be Paid: detected, or chosen as Paid by the admin (a token
+ * without Billing Read then leaves it unknown, and the callers fall back). Choosing Free asks
+ * Cloudflare nothing, as before.
  */
 export async function resolvePlan(
   token: string,
@@ -435,19 +522,44 @@ export async function resolvePlan(
   now: number,
   fetchFn: typeof fetch = fetch,
 ): Promise<PlanInfo> {
-  if (setting !== 'detect') {
-    return { setting, detected: null, detection: null, effective: setting };
+  if (setting === 'free') {
+    return { setting, detected: null, detection: null, effective: 'free', detectedCycle: null };
   }
-  if (!planCache || now - planCache.at >= PLAN_CACHE_MS) {
-    planCache = { at: now, value: await detectWorkersPlan(token, accountId, fetchFn) };
-  }
-  const detected = 'plan' in planCache.value ? planCache.value.plan : null;
-  const detection = 'plan' in planCache.value ? null : planCache.value;
-  return { setting, detected, detection, effective: detected };
+  const value = await detection(token, accountId, now, fetchFn);
+  const detected = 'plan' in value ? value.plan : null;
+  const effective = setting === 'paid' ? 'paid' : detected;
+  return {
+    setting,
+    detected,
+    detection: 'plan' in value ? null : value,
+    effective,
+    detectedCycle: effective === 'paid' && 'plan' in value ? value.cycle : null,
+  };
+}
+
+/**
+ * The billing cycle the Paid figures are read against: the detected one, else the last one
+ * detected (`stored`), else the admin's reset day, else the calendar month.
+ */
+export function paidCycle(
+  plan: PlanInfo,
+  stored: BillingCycle | null,
+  manualDay: number | null,
+  now: number,
+): ResolvedCycle {
+  return resolveCycle(new Date(now), plan.detectedCycle ?? stored, manualDay);
 }
 
 export async function loadLimits(
-  config: { token: string | undefined; accountId: string | undefined; logSampling?: number },
+  config: {
+    token: string | undefined;
+    accountId: string | undefined;
+    logSampling?: number;
+    /** The admin's billing cycle reset day (platform settings), the fallback of the detection. */
+    manualCycleDay?: number | null;
+    /** The cycle the monitor detected last (platform_settings `billing_cycle`). */
+    storedCycle?: BillingCycle | null;
+  },
   setting: WorkersPlanSetting,
   now: number = Date.now(),
   fetchFn: typeof fetch = fetch,
@@ -475,7 +587,7 @@ export async function loadLimits(
       Figure
     >;
     return {
-      plan: { setting, detected: null, detection, effective },
+      plan: { setting, detected: null, detection, effective, detectedCycle: null },
       fetchedAt: now,
       resetsAt,
       today,
@@ -486,17 +598,21 @@ export async function loadLimits(
       debug: [],
     };
   }
-  if (!planCache || now - planCache.at >= PLAN_CACHE_MS) {
-    planCache = { at: now, value: await detectWorkersPlan(token, accountId, fetchFn) };
-  }
-  const detected = 'plan' in planCache.value ? planCache.value.plan : null;
-  const detection = 'plan' in planCache.value ? null : planCache.value;
+  // The detection runs even with the plan chosen by hand, as before (the panel shows both).
+  const value = await detection(token, accountId, now, fetchFn);
+  const detected = 'plan' in value ? value.plan : null;
   const effective = setting === 'detect' ? detected : setting;
-  const plan: PlanInfo = { setting, detected, detection, effective };
+  const plan: PlanInfo = {
+    setting,
+    detected,
+    detection: 'plan' in value ? null : value,
+    effective,
+    detectedCycle: effective === 'paid' && 'plan' in value ? value.cycle : null,
+  };
 
   const day = new Date(now).toISOString().slice(0, 10);
-  const monthStart = `${day.slice(0, 7)}-01`;
-  const key = `${day}|${effective === 'paid'}`;
+  const cycle = paidCycle(plan, config.storedCycle ?? null, config.manualCycleDay ?? null, now);
+  const key = `${day}|${effective === 'paid'}|${cycle.start}`;
   if (!figuresCache || figuresCache.key !== key || now - figuresCache.at >= LIMITS_CACHE_MS) {
     const auth = { token, accountId };
     const [today, last24h, month] = await Promise.all([
@@ -511,7 +627,7 @@ export async function loadLimits(
         fetchFn,
       ),
       effective === 'paid'
-        ? readFigures(auth, { window: 'month', since: monthStart }, fetchFn)
+        ? readFigures(auth, { window: 'month', since: cycle.start }, fetchFn, PAID_METRICS)
         : null,
     ]);
     figuresCache = {
@@ -524,7 +640,9 @@ export async function loadLimits(
         last24h: last24h.figures,
         month: month
           ? {
-              start: monthStart,
+              start: cycle.start,
+              end: cycle.end,
+              source: cycle.source,
               figures: month.figures,
               overageUsd: overageUsd(month.figures, logsFigure(month.figures, sampling)),
             }
@@ -557,5 +675,9 @@ function logsReport(
     freeDaily: LOGS_FREE_DAILY,
     paidMonthly: LOGS_PAID_MONTHLY_INCLUDED,
     paidUsdPerMillion: LOGS_PAID_USD_PER_MILLION,
+    bytesPerEvent: LOG_EVENT_BYTES,
+    freeDailyGb: LOGS_FREE_DAILY_GB,
+    paidIncludedGb: LOGS_PAID_INCLUDED_GB,
+    paidUsdPerGb: LOGS_PAID_USD_PER_GB,
   };
 }

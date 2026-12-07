@@ -307,6 +307,37 @@
   color: var(--muted-foreground);
 }
 
+/*
+ * A quiet scroller (the settings list and screen columns): a thin scrollbar whose thumb is
+ * transparent until the pointer is over the column, it is scrolling (data-scrolling, set by
+ * components/settings) or keyboard focus is inside it. The track stays transparent. Chromium and
+ * Firefox read scrollbar-width and scrollbar-color; Safari, which lacks scrollbar-color, the
+ * ::-webkit-scrollbar rules below. Scrolling itself (wheel, touch, keys) is unchanged.
+ */
+@utility scroll-quiet {
+  --scroll-thumb: transparent;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) transparent;
+  &:hover,
+  &[data-scrolling],
+  &:has(:focus-visible) {
+    --scroll-thumb: color-mix(in oklab, var(--muted-foreground) 45%, transparent);
+  }
+  &::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 9999px;
+    background-clip: padding-box;
+    background-color: var(--scroll-thumb);
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

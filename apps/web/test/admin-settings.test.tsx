@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { PlatformSettings } from '../src/api/admin.ts';
@@ -10,8 +10,9 @@ import { fakeApi, renderApp, USER } from './app-helpers.tsx';
 // pass the 5 s default on a loaded CI runner.
 vi.setConfig({ testTimeout: 20_000 });
 
-// /admin/settings: the sections, the unsaved-changes bar, and the estimate that follows the form
-// (unsaved edits included) and the scenario. The math itself is tested in packages/usage.
+// /admin/settings: the screens and their URLs, the unsaved-changes footer shared by every screen,
+// and the estimate that follows the draft (unsaved edits included) and the scenario. The math
+// itself is tested in packages/usage.
 
 afterEach(async () => {
   vi.unstubAllGlobals();
@@ -52,6 +53,7 @@ const SETTINGS: PlatformSettings = {
   capabilities: { stream: true, voice: true, camera: true, text: true },
   allowAv1: false,
   presetCodecs: {},
+  maxLiveStreams: null,
 };
 
 const limits = (setting: 'detect' | 'free' | 'paid', detected: 'free' | 'paid' | null) => () =>
@@ -64,7 +66,7 @@ const limits = (setting: 'detect' | 'free' | 'paid', detected: 'free' | 'paid' |
     },
   });
 
-function setup(extra: Parameters<typeof fakeApi>[0] = {}) {
+function setup(extra: Parameters<typeof fakeApi>[0] = {}, path = '/admin/settings') {
   const puts: { path: string; body: unknown }[] = [];
   fakeApi({
     'GET /api/me': () =>
@@ -80,66 +82,159 @@ function setup(extra: Parameters<typeof fakeApi>[0] = {}) {
     },
     ...extra,
   });
-  renderApp('/admin/settings');
-  return { user: userEvent.setup(), puts };
+  const router = renderApp(path);
+  return { user: userEvent.setup(), puts, router };
+}
+
+/** Pretends the window is `width` px wide for the layout's (max-width) queries. */
+function atWidth(width: number) {
+  vi.stubGlobal('matchMedia', (query: string) => {
+    const max = /max-width:\s*(\d+)px/.exec(query);
+    return {
+      matches: max ? width <= Number(max[1]) : false,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    } as unknown as MediaQueryList;
+  });
 }
 
 const total = () => plain(screen.getByTestId('estimate-total').textContent);
+/** The month the footer's estimate summary shows ("542 GB a month"). */
+const summary = () => plain(screen.getByTestId('estimate-summary').firstElementChild?.textContent);
 /** The GB of one source in the breakdown. */
 const source = (key: string) =>
   plain(screen.getByTestId(`estimate-${key}`).querySelector('.tabular-nums')?.textContent);
-
-describe('/admin/settings layout', () => {
-  it('groups the settings in sections with a section list, a switcher and a sticky estimate', async () => {
-    setup();
-    await screen.findByTestId('estimate-total');
-    const sections = ['streams', 'av1', 'voice', 'budget', 'access', 'cloudflare'];
-    expect(sections.map((s) => screen.getByTestId(`section-${s}`).id)).toEqual(
-      sections.map((s) => `settings-${s}`),
-    );
-    expect(
-      within(screen.getByTestId('section-streams')).getByText('Streams and quality'),
-    ).toBeInTheDocument();
-    // Wide screens: the section list; narrower ones: the switcher.
-    const nav = screen.getByRole('navigation', { name: 'Settings sections' });
-    expect(
-      within(nav)
-        .getAllByRole('link')
-        .map((a) => a.getAttribute('href')),
-    ).toEqual(sections.map((s) => `#settings-${s}`));
-    expect(nav).toHaveClass('hidden', '@5xl:block', 'sticky');
-    expect(screen.getByRole('combobox', { name: 'Settings sections' })).toBeInTheDocument();
-    // The estimate: a sticky column from @3xl, and below it a bar at the bottom of the screen.
-    const aside = screen.getByTestId('estimate-aside');
-    expect(aside).toHaveClass('hidden', '@3xl:block', 'sticky');
-    const bar = screen.getByTestId('estimate-bar');
-    expect(bar).toHaveClass('@3xl:hidden');
-    expect(screen.getByTestId('settings-dock')).toHaveClass('sticky', 'bottom-0');
-    expect(plain(within(bar).getByTestId('estimate-summary').textContent)).toContain(
-      '542 GB a month',
-    );
+const detail = () => within(screen.getByTestId('settings-detail'));
+/** The breadcrumb's "Platform" (the app's sidebar has a link of that name too). */
+const platformCrumb = () =>
+  within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByRole('link', {
+    name: 'Platform',
   });
 
-  it('opens the full estimate in a bottom sheet from the bar', async () => {
+describe('/admin/settings layout', () => {
+  it('lists the screens in groups with their values, and shows the default screen beside it', async () => {
+    setup({ 'GET /api/admin/limits': limits('detect', 'free') });
+    await screen.findByTestId('row-streams');
+    const nav = screen.getByRole('navigation', { name: 'Platform settings sections' });
+    expect(
+      within(nav)
+        .getAllByRole('heading', { level: 2 })
+        .map((h) => h.textContent),
+    ).toEqual(['Live quality', 'Cost protection', 'Access', 'Cloudflare', 'Estimate']);
+    const screens = [
+      'streams',
+      'av1',
+      'voice',
+      'budget',
+      'cycle',
+      'viewers',
+      'access',
+      'cloudflare',
+      'estimate',
+    ];
+    for (const id of screens) {
+      expect(screen.getByTestId(`row-${id}`)).toHaveAttribute('href', `/admin/settings/${id}`);
+    }
+    const value = (id: string) =>
+      plain(
+        screen.getByTestId(`row-${id}`).querySelector('[data-slot="settings-row-value"]')
+          ?.textContent,
+      );
+    expect(value('streams')).toBe('1440p60 · 12 Mbps');
+    expect(value('av1')).toBe('Off');
+    expect(value('voice')).toBe('6 cameras');
+    expect(value('budget')).toBe('1,000 GB');
+    expect(value('cycle')).toBe('Day 1');
+    expect(value('viewers')).toBe('2 of 2 on');
+    expect(value('access')).toBe('Invite only');
+    expect(
+      await screen.findByText('Detect automatically', {
+        selector: '[data-slot="settings-row-value"]',
+      }),
+    ).toBeInTheDocument();
+    expect(value('estimate')).toBe('542 GB a month');
+    // The limits brake and the explanation live on the platform page.
+    expect(screen.getByTestId('row-limits-brake')).toHaveAttribute('href', '/admin/limits-brake');
+    expect(screen.getByTestId('row-how-it-works')).toHaveAttribute('href', '/admin/how-it-works');
+    // From 1024 px the first screen is shown, titled and described, its row marked.
+    expect(screen.getByTestId('settings-detail')).toHaveAttribute('data-screen', 'streams');
+    expect(detail().getByRole('heading', { name: 'Streams and quality' })).toBeInTheDocument();
+    expect(
+      detail().getByText(/Together they set the most one stream can cost/),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('row-streams')).toHaveAttribute('aria-current', 'page');
+    // Each control says what changing it does.
+    expect(detail().getByText(/the rest wait in line for a slot/)).toBeInTheDocument();
+    // Platform › Platform settings.
+    expect(platformCrumb()).toHaveAttribute('href', '/admin');
+  });
+
+  it('sends the one-page anchors and sections to their screen, and an unknown screen to the list', async () => {
+    const cases: [string, string][] = [
+      ['/admin/settings#settings-streams', '/admin/settings/streams'],
+      ['/admin/settings#settings-av1', '/admin/settings/av1'],
+      ['/admin/settings#settings-voice', '/admin/settings/voice'],
+      ['/admin/settings#settings-budget', '/admin/settings/budget'],
+      ['/admin/settings#settings-access', '/admin/settings/access'],
+      ['/admin/settings#settings-cloudflare', '/admin/settings/cloudflare'],
+      ['/admin/settings?section=brakes', '/admin/settings/viewers'],
+      ['/admin/settings/nope', '/admin/settings'],
+    ];
+    for (const [from, to] of cases) {
+      const { router } = setup({}, from);
+      await waitFor(() => expect(router.state.location.pathname).toBe(to));
+      cleanup();
+    }
+  });
+
+  it('keeps non-admins out of every screen', async () => {
+    fakeApi({
+      'GET /api/me': () => Response.json({ user: USER, memberships: [], adminClaimable: false }),
+    });
+    const router = renderApp('/admin/settings/budget');
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+  });
+
+  it('below 1024 px: the list is a page, each screen a page with a way back', async () => {
+    atWidth(390);
+    const { user } = setup();
+    expect(await screen.findByTestId('settings-list-page')).toBeInTheDocument();
+    expect(screen.queryByTestId('settings-detail')).not.toBeInTheDocument();
+    await user.click(screen.getByTestId('row-budget'));
+    const page = await screen.findByTestId('settings-screen');
+    expect(page).toHaveAttribute('data-screen', 'budget');
+    expect(screen.getByRole('heading', { level: 1, name: 'Monthly limit' })).toBeInTheDocument();
+    for (const back of screen.getAllByRole('link', { name: 'Back to Platform settings' })) {
+      expect(back).toHaveAttribute('href', '/admin/settings');
+    }
+    // The estimate's summary is in the screen's bottom bar.
+    expect(summary()).toBe('542 GB a month');
+  });
+
+  it('opens the full estimate in a sheet from the footer, and as a screen of its own', async () => {
     const { user } = setup();
     await user.click(await screen.findByTestId('estimate-bar'));
     const sheet = await screen.findByRole('dialog', { name: 'Monthly estimate' });
     expect(plain(within(sheet).getByTestId('estimate-total').textContent)).toBe('542 GB');
-    // The sheet and the column share the scenario.
+    // The sheet, the footer and the estimate screen share the scenario.
     const friends = within(sheet).getByLabelText('Friends watching');
     await user.clear(friends);
     await user.type(friends, '2');
     expect(plain(within(sheet).getByTestId('estimate-total').textContent)).toBe('277 GB');
-    expect(
-      plain(within(screen.getByTestId('estimate-aside')).getByTestId('estimate-total').textContent),
-    ).toBe('277 GB');
+    await user.keyboard('{Escape}');
+    expect(summary()).toBe('277 GB a month');
+    await user.click(screen.getByTestId('row-estimate'));
+    expect(await screen.findByTestId('estimate-total')).toHaveTextContent('277 GB');
+    // No footer on the estimate screen without edits: nothing to save there.
+    expect(screen.queryByTestId('settings-dock')).not.toBeInTheDocument();
   });
 });
 
 describe('/admin/settings unsaved changes', () => {
-  it('shows Save and Discard only with edits; Discard restores the saved settings', async () => {
-    const { user, puts } = setup();
-    await screen.findByTestId('estimate-total');
+  it('keeps edits across screens; Save and Discard only with edits; Discard restores', async () => {
+    const { user, puts } = setup({}, '/admin/settings/streams');
+    await screen.findByTestId('estimate-summary');
     expect(screen.queryByTestId('unsaved-bar')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
 
@@ -147,27 +242,38 @@ describe('/admin/settings unsaved changes', () => {
     await user.clear(streams);
     await user.type(streams, '3');
     expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
+    expect(screen.getByTestId('row-streams')).toHaveTextContent('Unsaved');
     // Typing the saved value back is no change.
     await user.clear(streams);
     await user.type(streams, '5');
     expect(screen.queryByText('Unsaved changes')).not.toBeInTheDocument();
+    expect(screen.getByTestId('row-streams')).not.toHaveTextContent('Unsaved');
 
-    await user.click(screen.getByRole('switch', { name: 'Include measured overheads' }));
-    expect(total()).not.toBe('542 GB');
+    await user.click(screen.getByTestId('row-cycle'));
+    await user.click(await screen.findByRole('switch', { name: 'Include measured overheads' }));
+    expect(summary()).not.toBe('542 GB a month');
+    // Another screen still has the edit, and its footer the Save.
+    await user.click(screen.getByTestId('row-access'));
+    expect(await screen.findByText('Unsaved changes')).toBeInTheDocument();
+    expect(screen.getByTestId('row-cycle')).toHaveTextContent('Unsaved');
     await user.click(screen.getByRole('button', { name: 'Discard' }));
-    expect(screen.getByRole('switch', { name: 'Include measured overheads' })).not.toBeChecked();
-    expect(total()).toBe('542 GB');
     expect(screen.queryByText('Unsaved changes')).not.toBeInTheDocument();
+    await user.click(screen.getByTestId('row-cycle'));
+    expect(
+      await screen.findByRole('switch', { name: 'Include measured overheads' }),
+    ).not.toBeChecked();
+    expect(summary()).toBe('542 GB a month');
     expect(puts).toEqual([]);
   });
 
   it('after saving, the saved settings are the new baseline', async () => {
-    const { user, puts } = setup();
+    const { user, puts } = setup({}, '/admin/settings/access');
     await user.click(await screen.findByRole('switch', { name: 'Invite-only sign-up' }));
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Settings saved.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
     expect(puts).toEqual([{ path: '/api/admin/settings', body: { ...SETTINGS, signup: 'open' } }]);
+    expect(screen.getByTestId('row-access')).toHaveTextContent('Open sign-up');
     // Discarding a later edit goes back to what was saved, not to what was loaded.
     await user.click(
       screen.getByRole('switch', { name: 'Only the platform admin creates spaces' }),
@@ -175,34 +281,53 @@ describe('/admin/settings unsaved changes', () => {
     await user.click(screen.getByRole('button', { name: 'Discard' }));
     expect(screen.getByRole('switch', { name: 'Invite-only sign-up' })).not.toBeChecked();
   });
+
+  it('asks before leaving the settings with unsaved changes', async () => {
+    const { user, router } = setup({}, '/admin/settings/viewers');
+    await user.click(await screen.findByRole('switch', { name: 'Pause hidden tabs' }));
+    await user.click(platformCrumb());
+    const dialog = await screen.findByRole('alertdialog', { name: 'Leave without saving?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Stay' }));
+    expect(router.state.location.pathname).toBe('/admin/settings/viewers');
+    expect(screen.getByRole('switch', { name: 'Pause hidden tabs' })).not.toBeChecked();
+    await user.click(platformCrumb());
+    await user.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', {
+        name: 'Discard and leave',
+      }),
+    );
+    await waitFor(() => expect(router.state.location.pathname).not.toMatch(/^\/admin\/settings/));
+  });
 });
 
 describe('/admin/settings estimate', () => {
   it('splits streams between H.264 and AV1 by the share that decodes it, per preset mode', async () => {
-    const { user } = setup();
+    const { user } = setup({}, '/admin/settings/estimate');
     await screen.findByTestId('estimate-total');
     expect(source('streamsAv1GB')).toBe('0 GB');
     expect(screen.queryByTestId('estimate-av1-share')).not.toBeInTheDocument();
-    await user.click(screen.getByRole('switch', { name: 'Allow AV1' }));
+    await user.click(screen.getByTestId('row-av1'));
+    await user.click(await screen.findByRole('switch', { name: 'Allow AV1' }));
+    await user.click(screen.getByTestId('row-estimate'));
     // 70 % of the 4 friends on AV1 save data (65 % of 7.4 Mb/s).
-    expect(
-      within(screen.getByTestId('estimate-aside')).getByTestId('estimate-av1-share'),
-    ).toHaveTextContent('70 %');
+    expect(await screen.findByTestId('estimate-av1-share')).toHaveTextContent('70 %');
     expect(source('streamsH264GB')).toBe('159.2 GB');
     expect(source('streamsAv1GB')).toBe('241.5 GB');
     expect(total()).toBe('412 GB');
     // Game on H.264 only: no AV1 track.
-    await user.click(within(screen.getByTestId('av1-game')).getByRole('combobox'));
+    await user.click(screen.getByTestId('row-av1'));
+    await user.click(within(await screen.findByTestId('av1-game')).getByRole('combobox'));
     await user.click(screen.getByRole('option', { name: 'H.264 only' }));
+    await user.click(screen.getByTestId('row-estimate'));
+    await screen.findByTestId('estimate-total');
     expect(source('streamsAv1GB')).toBe('0 GB');
     expect(total()).toBe('542 GB');
   });
 
   it('plays with the scenario: friends, hours, cameras and the preset the settings allow', async () => {
-    const { user } = setup();
+    const { user } = setup({}, '/admin/settings/estimate');
     await screen.findByTestId('estimate-total');
-    const aside = within(screen.getByTestId('estimate-aside'));
-    const hours = aside.getByLabelText('Hours a day');
+    const hours = detail().getByLabelText('Hours a day');
     await user.clear(hours);
     await user.type(hours, '4');
     // Twice the hours, twice the month: over the 1,000 GB free limit, economy mode near the end.
@@ -212,45 +337,62 @@ describe('/admin/settings estimate', () => {
     expect(screen.getByTestId('estimate-economy')).toBeInTheDocument();
     expect(plain(screen.getByTestId('estimate-cost').textContent)).toBe('$4.23');
 
-    await user.type(aside.getByLabelText('Cameras on'), '{selectall}3');
+    await user.type(detail().getByLabelText('Cameras on'), '{selectall}3');
     // 3 cameras × 4 others at 150 kbps, 4 h, 20 days.
     expect(source('camerasGB')).toBe('64.8 GB');
 
     // 1080p allows Text and Game only; the scenario keeps a preset the settings allow.
-    await user.click(aside.getByRole('combobox', { name: 'Preset' }));
+    await user.click(detail().getByRole('combobox', { name: 'Preset' }));
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
       'Text and code',
       'Game',
       'Max',
     ]);
     await user.click(screen.getByRole('option', { name: 'Max' }));
-    await user.click(screen.getByRole('combobox', { name: 'Maximum resolution' }));
+    await user.click(screen.getByTestId('row-streams'));
+    await user.click(await screen.findByRole('combobox', { name: 'Maximum resolution' }));
     await user.click(screen.getByRole('option', { name: '1080p' }));
-    expect(screen.getByText('Game is the highest preset your settings allow.')).toBeInTheDocument();
+    await user.click(screen.getByTestId('row-estimate'));
+    expect(
+      await screen.findByText('Game is the highest preset your settings allow.'),
+    ).toBeInTheDocument();
 
-    await user.click(aside.getByRole('button', { name: 'Reset' }));
+    await user.click(detail().getByRole('button', { name: 'Reset' }));
+    // The scenario resets; the unsaved 1080p stays (Game was already the scenario's preset).
     expect(total()).toBe('542 GB');
   });
 
   it('follows the capabilities: no voice, no voice or cameras in the estimate', async () => {
-    const { user } = setup();
+    const { user } = setup({}, '/admin/settings/estimate');
     await screen.findByTestId('estimate-total');
     expect(source('voiceGB')).toBe('11.5 GB');
-    await user.click(screen.getByRole('switch', { name: /^Voice/ }));
+    await user.click(screen.getByTestId('row-voice'));
+    await user.click(await screen.findByRole('switch', { name: /^Voice/ }));
+    await user.click(screen.getByTestId('row-estimate'));
+    await screen.findByTestId('estimate-total');
     expect(source('voiceGB')).toBe('0 GB');
     expect(screen.getByText('Voice is off for rooms.')).toBeInTheDocument();
   });
 
   it('checks Durable Objects against the Workers plan, which saves with the rest', async () => {
-    const { user, puts } = setup({ 'GET /api/admin/limits': limits('detect', 'free') });
+    const { user, puts } = setup(
+      { 'GET /api/admin/limits': limits('detect', 'free') },
+      '/admin/settings/estimate',
+    );
     expect(await screen.findByTestId('estimate-workers')).toHaveTextContent(
       'Workers Free: about 1,094 Durable Object rows written and 1,458 requests a day, 1.5% of a daily cap.',
     );
-    expect(screen.getByText('Detected: Workers Free. The estimate uses it.')).toBeInTheDocument();
+    await user.click(screen.getByTestId('row-cloudflare'));
+    expect(
+      await screen.findByText('Detected: Workers Free. The estimate uses it.'),
+    ).toBeInTheDocument();
     await user.click(screen.getByRole('combobox', { name: 'Cloudflare Workers plan' }));
     await user.click(screen.getByRole('option', { name: 'Workers Paid' }));
-    expect(screen.getByTestId('estimate-workers')).toHaveTextContent(/^Workers Paid: /);
     expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
+    expect(screen.getByTestId('row-cloudflare')).toHaveTextContent('Unsaved');
+    // Saved from the estimate screen, which has no form of its own.
+    await user.click(screen.getByTestId('row-estimate'));
+    expect(await screen.findByTestId('estimate-workers')).toHaveTextContent(/^Workers Paid: /);
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Settings saved.')).toBeInTheDocument();
     await waitFor(() =>
@@ -260,18 +402,154 @@ describe('/admin/settings estimate', () => {
   });
 
   it('leaves the Workers note out while the plan is unknown', async () => {
-    setup({ 'GET /api/admin/limits': limits('detect', null) });
+    const { user } = setup(
+      { 'GET /api/admin/limits': limits('detect', null) },
+      '/admin/settings/cloudflare',
+    );
     expect(await screen.findByText(/^Not detected yet/)).toBeInTheDocument();
+    await user.click(screen.getByTestId('row-estimate'));
+    await screen.findByTestId('estimate-total');
     expect(screen.queryByTestId('estimate-workers')).not.toBeInTheDocument();
   });
 
   it('formats per locale', async () => {
     await i18n.changeLanguage('pt-BR');
-    setup();
+    setup({}, '/admin/settings/estimate');
     expect(plain((await screen.findByTestId('estimate-total')).textContent)).toBe('542 GB');
     expect(screen.getByTestId('estimate-fit')).toHaveTextContent('Cabe no seu limite de 1.000 GB');
+    expect(screen.getByTestId('row-streams')).toHaveTextContent('Transmissões e qualidade');
+    expect(screen.getByTestId('row-estimate')).toHaveTextContent('542 GB por mês');
+  });
+});
+
+describe('/admin/settings/streams: the live-stream cap', () => {
+  const cap = () => within(screen.getByTestId('live-stream-cap'));
+  const rowValue = (id: string) =>
+    plain(
+      screen.getByTestId(`row-${id}`).querySelector('[data-slot="settings-row-value"]')
+        ?.textContent,
+    );
+
+  it('is off by default; turning it on sends a number, and a bad one blocks saving', async () => {
+    const { user, puts } = setup({}, '/admin/settings/streams');
+    await screen.findByTestId('live-stream-cap');
+    expect(cap().getByText('Maximum live streams across the instance')).toBeInTheDocument();
+    expect(cap().getByText(/Streams already live are never stopped by this/)).toBeInTheDocument();
+    expect(cap().getByTestId('live-stream-cap-off')).toHaveTextContent('No limit');
+    expect(rowValue('live-streams')).toBe('No limit');
+    expect(screen.getByTestId('row-live-streams')).toHaveAttribute(
+      'href',
+      '/admin/settings/streams',
+    );
+
+    await user.click(
+      cap().getByRole('switch', { name: 'Maximum live streams across the instance' }),
+    );
+    const input = cap().getByRole('spinbutton', { name: 'Live streams at once' });
+    expect(input).toHaveValue(5);
+    expect(cap().getByText('From 1 to 10,000.')).toBeInTheDocument();
+    // The list marks the screen as edited and shows the drafted cap.
+    expect(screen.getByTestId('row-streams')).toHaveTextContent('Unsaved');
+    expect(rowValue('live-streams')).toBe('At most 5 live');
+
+    await user.clear(input);
+    await user.type(input, '0');
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    await user.clear(input);
+    await user.type(input, '10001');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+
+    await user.clear(input);
+    await user.type(input, '3');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(puts).toHaveLength(1));
+    expect(puts[0]?.body).toMatchObject({ maxLiveStreams: 3 });
+  });
+
+  it('sends null when turned off, and shows the live streams against the saved cap', async () => {
+    const { user, puts } = setup(
+      {
+        'GET /api/admin/settings': () =>
+          Response.json({ settings: { ...SETTINGS, maxLiveStreams: 4 } }),
+        'GET /api/admin/overview': () => Response.json({ liveStreams: { count: 2, limit: 4 } }),
+      },
+      '/admin/settings/streams',
+    );
+    expect(await screen.findByTestId('live-stream-count')).toHaveTextContent('Now: 2 of 4 live.');
+    expect(rowValue('live-streams')).toBe('2 of 4 live');
+    expect(cap().getByRole('spinbutton', { name: 'Live streams at once' })).toHaveValue(4);
+
+    await user.click(
+      cap().getByRole('switch', { name: 'Maximum live streams across the instance' }),
+    );
+    expect(cap().getByTestId('live-stream-cap-off')).toHaveTextContent('No limit');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(puts).toHaveLength(1));
+    expect(puts[0]?.body).toMatchObject({ maxLiveStreams: null });
+  });
+
+  it('is translated', async () => {
+    await i18n.changeLanguage('pt-BR');
+    setup({}, '/admin/settings/streams');
+    await screen.findByTestId('live-stream-cap');
+    expect(cap().getByText('Máximo de transmissões ao vivo na instância')).toBeInTheDocument();
+    expect(cap().getByTestId('live-stream-cap-off')).toHaveTextContent('Sem limite');
+  });
+});
+
+describe('/admin/settings: the billing cycle and what the monthly limit covers', () => {
+  const overview = (source: 'detected' | 'manual' | 'calendar') => () =>
+    Response.json({
+      cycle: { start: '2026-11-11', end: '2026-12-11', daysLeft: 8, source },
+      liveStreams: { count: null, limit: null },
+    });
+
+  it('shows the detected cycle, and that the reset day is only the fallback', async () => {
+    setup({ 'GET /api/admin/overview': overview('detected') }, '/admin/settings/cycle');
+    const now = await screen.findByTestId('cycle-now');
+    expect(now).toHaveTextContent('Current billing cycle');
+    expect(now).toHaveTextContent(
+      'Billing cycle Nov 11, 2026 – Dec 11, 2026: detected from your Workers Paid subscription',
+    );
     expect(
-      screen.getByText('Transmissões e qualidade', { selector: '[data-slot="card-title"]' }),
+      detail().getByText(
+        /Used only when the billing cycle cannot be read from your Cloudflare account \(Workers Paid with Billing Read\)\. Not in use now/,
+      ),
     ).toBeInTheDocument();
+    expect(
+      plain(
+        screen.getByTestId('row-cycle').querySelector('[data-slot="settings-row-value"]')
+          ?.textContent,
+      ),
+    ).toBe('Nov 11 – Dec 11');
+  });
+
+  it('says when the reset day is in use', async () => {
+    setup({ 'GET /api/admin/overview': overview('manual') }, '/admin/settings/cycle');
+    expect(await screen.findByTestId('cycle-now')).toHaveTextContent(
+      'from the reset day in settings (the subscription could not be read: give the token Billing Read)',
+    );
+    expect(
+      detail().getByText(/In use now: the subscription could not be read\./),
+    ).toBeInTheDocument();
+    expect(
+      plain(
+        screen.getByTestId('row-cycle').querySelector('[data-slot="settings-row-value"]')
+          ?.textContent,
+      ),
+    ).toBe('Day 1');
+  });
+
+  it('tells the monthly limit apart from the limits brake', async () => {
+    setup({}, '/admin/settings/budget');
+    const scope = await screen.findByTestId('budget-scope');
+    expect(scope).toHaveTextContent(
+      "This one is Realtime bandwidth, billed per GB, not covered by Cloudflare's spend caps.",
+    );
+    expect(within(scope).getByRole('link', { name: 'Open the limits brake' })).toHaveAttribute(
+      'href',
+      '/admin/limits-brake',
+    );
   });
 });

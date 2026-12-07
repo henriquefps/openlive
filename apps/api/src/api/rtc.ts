@@ -11,6 +11,8 @@ import { Realtime, realtimeConfig } from '../rtc/realtime';
 import { ApiError } from '../errors';
 import { noteSpace } from '../metrics/errors';
 import { isJpeg, THUMBNAIL_KIND_HEADER, THUMBNAIL_MAX_BYTES } from '../room/thumbnails';
+import { platformSettings } from '../db/platform';
+import { countLiveStreams } from '../usage/live-streams';
 import { instanceQuota } from '../usage/quota';
 import { type AppEnv, authenticate, body, type Ctx } from './context';
 import { id } from './schemas';
@@ -194,7 +196,8 @@ rtc.post('/rtc/rooms/:roomId/ice', async (c) => {
 
 /**
  * The checks every publish runs before the room (helper and browser): the permission to stream,
- * the quota brake, the preset and the bitrate. Returns whether economy mode is on.
+ * the quota brake, the preset, the bitrate and the cap on live streams across the instance.
+ * Returns whether economy mode is on.
  */
 async function publishChecks(
   c: Ctx,
@@ -207,7 +210,8 @@ async function publishChecks(
   }
   // Quota brake 4: no new streams once the quota blocks them. Brake 3
   // (economy mode) does not refuse: the answer carries the cap the publisher fits under.
-  const { state: quota } = await instanceQuota(c.env.DB, new Date());
+  const platform = await platformSettings(c.env.DB);
+  const { state: quota } = await instanceQuota(c.env.DB, new Date(), platform);
   if (quota.blockNewStreams) {
     throw new ApiError(403, 'quota_exhausted');
   }
@@ -216,6 +220,12 @@ async function publishChecks(
   }
   if (input.maxBitrateKbps > settings.maxBitrateKbps) {
     throw new ApiError(403, 'bitrate_not_allowed', { limit: settings.maxBitrateKbps });
+  }
+  // Brake 11: the most streams live at once across the instance. Off
+  // (null) by default, and then not even counted. Streams already live are never ended by it.
+  const limit = platform.maxLiveStreams;
+  if (limit !== null && (await countLiveStreams(c.env.DB, Date.now())) >= limit) {
+    throw new ApiError(409, 'instance_stream_limit_reached', { limit });
   }
   return quota.economyMode;
 }

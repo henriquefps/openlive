@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math/rand/v2"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -32,7 +33,7 @@ import (
 // protocol package now (TestProtocolVersionIsCurrent). 1.22 (streaming from a browser tab) needs
 // nothing here: its routes and StreamInfo.origin are the web's. Kept as a literal: helper:publish
 // reads it.
-var ProtocolVersion = protocol.ProtocolVersion{Major: 1, Minor: 22}
+var ProtocolVersion = protocol.ProtocolVersion{Major: 1, Minor: 23}
 
 // PingInterval is how often the client pings (PROTOCOL.md §4).
 const PingInterval = 30 * time.Second
@@ -175,7 +176,7 @@ func dialSocket(ctx context.Context, c *Client, path string) (*websocket.Conn, e
 	conn, res, err := websocket.Dial(ctx, socketURL(c.Base, path), &websocket.DialOptions{HTTPHeader: header})
 	if err != nil {
 		if res != nil && res.StatusCode != http.StatusSwitchingProtocols {
-			e := &Error{Status: res.StatusCode}
+			e := &Error{Status: res.StatusCode, RetryAfter: parseRetryAfter(res.Header)}
 			if res.Body != nil {
 				raw, _ := io.ReadAll(io.LimitReader(res.Body, 1024))
 				_ = json.Unmarshal(raw, &e.Payload)
@@ -419,13 +420,14 @@ func Resume(ctx context.Context, c *Client, roomID string, opts RoomOptions, str
 			_ = r.Close()
 			return nil, ErrStreamLost
 		}
-		if !retryable(err) {
+		// A quota wait is minutes long: trying again inside the grace only repeats it.
+		if !retryable(err) || IsQuota(err) {
 			return nil, err
 		}
 		if ctx.Err() != nil {
 			return nil, fmt.Errorf("no connection within the %v grace: %w", ReconnectGrace, err)
 		}
-		if err := sleepCtx(ctx, delay); err != nil {
+		if err := sleepCtx(ctx, Jitter(delay, rand.Float64)); err != nil {
 			return nil, fmt.Errorf("no connection within the %v grace: %w", ReconnectGrace, ErrStreamLost)
 		}
 		delay = min(2*delay, 2*time.Second)

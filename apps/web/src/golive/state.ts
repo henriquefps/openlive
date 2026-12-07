@@ -160,7 +160,8 @@ export function helperFit(
 
 /**
  * The newest protocol minor that changed what a helper does (1.21, global voice shortcuts). 1.22
- * (streaming from the browser) is web and Worker only, so a 1.21 helper is not outdated.
+ * (streaming from the browser) and 1.23 (the instance's stream cap, an error code) are web and
+ * Worker only, so a 1.21 helper is not outdated.
  */
 export const HELPER_PROTOCOL_MINOR = Math.min(PROTOCOL.minor, 21);
 

@@ -57,6 +57,7 @@ const DEFAULTS = {
   backgroundPause: true,
   idleCheck: true,
   cycleResetDay: 1,
+  maxLiveStreams: null,
   overheads: true,
   signup: 'invite_only',
   spaceCreation: 'admin_only',
@@ -82,6 +83,46 @@ describe('who may use the admin API', () => {
         status: 403,
         body: { code: 'forbidden' },
       });
+    }
+  });
+
+  it('refuses every endpoint the platform page and its settings screens call', async () => {
+    // /admin and /admin/<screen>, /admin/settings/<screen>, /admin/setup and /admin/users: the
+    // route guard in the web is a convenience, the API is what keeps them admin-only.
+    const w = await world();
+    const routes: [string, string, unknown?][] = [
+      ['GET', '/admin/overview'],
+      ['GET', '/admin/settings'],
+      ['PUT', '/admin/settings', DEFAULTS],
+      ['POST', `/admin/spaces/${w.spaceId}/suspend`],
+      ['POST', `/admin/spaces/${w.spaceId}/unsuspend`],
+      ['GET', '/admin/status?range=24h'],
+      ['GET', '/admin/limits'],
+      ['PUT', '/admin/workers-plan', { plan: 'paid' }],
+      ['GET', '/admin/limits/brake'],
+      [
+        'PUT',
+        '/admin/limits/brake',
+        { enabled: false, percent: 80, paid: { includedShare: true, usdPerDay: null } },
+      ],
+      ['POST', '/admin/limits/brake/release', {}],
+      ['POST', '/admin/limits/brake/engage', {}],
+      ['GET', '/admin/onboarding'],
+      ['PUT', '/admin/onboarding', { step: 7, state: 'completed' }],
+      ['GET', '/admin/checks'],
+      ['GET', '/admin/users'],
+    ];
+    for (const [method, path, body] of routes) {
+      expect([method, path, (await call(method, path, undefined, body)).status]).toEqual([
+        method,
+        path,
+        401,
+      ]);
+      expect([method, path, await call(method, path, w.owner, body)]).toEqual([
+        method,
+        path,
+        { status: 403, body: { code: 'forbidden' } },
+      ]);
     }
   });
 
@@ -166,6 +207,33 @@ describe('GET /api/admin/overview', () => {
       mode: 'alerts_only',
       level: 'warn_90',
       blockNewStreams: false,
+    });
+  });
+  it('reports the live streams against the cap, and no count while the cap is off', async () => {
+    const admin = await newUser('admin', { platformAdmin: true });
+    const w = await world();
+    const room = await fixedRoom(w);
+    await env.DB.prepare('DELETE FROM stream_starts').run();
+    const now = Date.now();
+    const start = (id: string, seenAt: number, endedAt: number | null = null) =>
+      env.DB.prepare(
+        `INSERT INTO stream_starts (stream_id, space_id, room_id, user_id, started_at, seen_at, ended_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      )
+        .bind(id, w.spaceId, room, w.owner, seenAt, seenAt, endedAt)
+        .run();
+    await start('st_live1', now - 60_000);
+    await start('st_live2', now);
+    await start('st_ended', now, now);
+    await start('st_stale', now - 60 * 60_000);
+    expect((await call('GET', '/admin/overview', admin)).body.liveStreams).toEqual({
+      count: null,
+      limit: null,
+    });
+    await call('PUT', '/admin/settings', admin, { ...DEFAULTS, maxLiveStreams: 4 });
+    expect((await call('GET', '/admin/overview', admin)).body.liveStreams).toEqual({
+      count: 2,
+      limit: 4,
     });
   });
 });
@@ -270,6 +338,7 @@ describe('monthly limit', () => {
       idleCheck: true,
       cycleResetDay: 17,
       overheads: false,
+      maxLiveStreams: null,
     });
   });
 });
@@ -454,6 +523,11 @@ describe('platform settings', () => {
       [{ budget: { kind: 'free', limitGB: 1000 } }, '/budget'],
       [{ cycleResetDay: 0 }, '/cycleResetDay'],
       [{ cycleResetDay: 32 }, '/cycleResetDay'],
+      [{ maxLiveStreams: 0 }, '/maxLiveStreams'],
+      [{ maxLiveStreams: -1 }, '/maxLiveStreams'],
+      [{ maxLiveStreams: 2.5 }, '/maxLiveStreams'],
+      [{ maxLiveStreams: '3' }, '/maxLiveStreams'],
+      [{ maxLiveStreams: 10_001 }, '/maxLiveStreams'],
       [{ overheads: 'yes' }, '/overheads'],
       [{ signup: 'anyone' }, '/signup'],
       [{ spaceCreation: 'everyone' }, '/spaceCreation'],
@@ -468,6 +542,43 @@ describe('platform settings', () => {
     const missing: Record<string, unknown> = { ...DEFAULTS };
     delete missing['maxFps'];
     expect((await call('PUT', '/admin/settings', admin, missing)).body.path).toBe('/maxFps');
+  });
+
+  it('saves the cap on live streams, keeps it when a client omits it, clears it with null', async () => {
+    const admin = await newUser('admin', { platformAdmin: true });
+    const capped = { ...DEFAULTS, maxLiveStreams: 3 };
+    expect(await call('PUT', '/admin/settings', admin, capped)).toEqual({
+      status: 200,
+      body: { settings: capped },
+    });
+    const audit = await env.DB.prepare(
+      "SELECT data_json FROM audit_log WHERE action = 'platform.settings.update' AND actor_id = ?",
+    )
+      .bind(admin)
+      .first<{ data_json: string }>();
+    expect(JSON.parse(audit?.data_json ?? '{}')).toMatchObject({ maxLiveStreams: 3 });
+    // A client from before the cap (the admin page today) sends no maxLiveStreams.
+    const older: Record<string, unknown> = { ...DEFAULTS, maxStreamsPerRoom: 4 };
+    delete older['maxLiveStreams'];
+    expect((await call('PUT', '/admin/settings', admin, older)).body.settings).toMatchObject({
+      maxStreamsPerRoom: 4,
+      maxLiveStreams: 3,
+    });
+    expect(
+      (await call('PUT', '/admin/settings', admin, { ...DEFAULTS, maxLiveStreams: null })).body
+        .settings.maxLiveStreams,
+    ).toBeNull();
+  });
+
+  it('refuses the cap from anyone but the platform admin', async () => {
+    const w = await world();
+    for (const who of [w.owner, w.admin, w.member]) {
+      expect(await call('PUT', '/admin/settings', who, { ...DEFAULTS, maxLiveStreams: 1 })).toEqual(
+        { status: 403, body: { code: 'forbidden' } },
+      );
+    }
+    const admin = await newUser('admin', { platformAdmin: true });
+    expect((await call('GET', '/admin/settings', admin)).body.settings.maxLiveStreams).toBeNull();
   });
 
   it('saves the sign-up and space creation policies, with their own audit entry on change', async () => {

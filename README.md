@@ -117,16 +117,16 @@ by the real helper.
     <td>
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/img/screens/admin-overview-dark.png">
-        <img src="docs/img/screens/admin-overview-light.png" alt="The platform overview with the month's bandwidth, cost and spaces">
+        <img src="docs/img/screens/admin-overview-light.png" alt="The platform page: the cost protection layers with their state, beside this cycle's bandwidth and cost">
       </picture>
-      <p align="center">Platform overview: the month's bandwidth and cost</p>
+      <p align="center">Platform: every cost protection layer's state, and the cycle's usage</p>
     </td>
     <td>
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/img/screens/admin-settings-dark.png">
-        <img src="docs/img/screens/admin-settings-light.png" alt="Platform settings with the cost calculator and the monthly limit cards">
+        <img src="docs/img/screens/admin-settings-light.png" alt="Platform settings: the list of screens beside the monthly limit cards">
       </picture>
-      <p align="center">Ceilings, cost calculator and monthly limit</p>
+      <p align="center">Platform settings: ceilings, monthly limit, estimate</p>
     </td>
   </tr>
   <tr>
@@ -276,8 +276,10 @@ by the real helper.
 
 - A first-run wizard checks every secret and binding, walks through the ceilings and the limit,
   and opens the first space.
-- The platform overview shows the month's usage, projection and cost per space, plus how streams
-  played (first frame, freezes, dropped streams) and which helpers had trouble.
+- The platform page shows the month's usage, projection and cost per space, how streams played
+  (first frame, freezes, dropped streams) and which helpers had trouble, and every cost protection
+  layer with its state now (circuit breaker, limits brake, monthly limit, viewer brakes, Workers
+  plan), with a screen that explains how they work together.
 - Every account with its spaces, sessions and devices: revoke, ban, delete. Spaces can be
   suspended.
 

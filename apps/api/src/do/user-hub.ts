@@ -32,7 +32,7 @@ import {
   writeHelper,
 } from '../metrics/points';
 import { CONNECT_PATH, decodeConnectContext } from '../room/connect';
-import { closeForBrake } from './limits-brake';
+import { brakeUntil, closeForBrake } from './limits-brake';
 
 const MAX_FRAME_CHARS = 512 * 1024;
 const MIN_PROTOCOL = { major: 1, minor: 0 } as const;
@@ -192,9 +192,16 @@ export class UserHubDO extends DurableObject<Env> {
 
   // --- WebSocket events ---
 
-  override webSocketMessage(ws: WebSocket, frame: string | ArrayBuffer): void {
+  override async webSocketMessage(ws: WebSocket, frame: string | ArrayBuffer): Promise<void> {
     const me = attachmentOf(ws);
     if (me.closing) return;
+    // The limits brake, at every message like the room: brakeSleep reaches only
+    // the objects the cron lists, so one awake outside the list stops here. The hub has no alarm
+    // to delete and the Worker refuses new connections meanwhile, so closing the sockets is all.
+    if ((await brakeUntil(this.env.DB)) !== null) {
+      closeForBrake(this.ctx);
+      return;
+    }
     if (!this.breaker.enter('message') || !this.breaker.socketMessage(me.connectionId)) {
       this.disconnect(ws, BREAKER_CLOSE_CODE);
       return;

@@ -30,7 +30,7 @@ afterEach(() => {
 
 const CAPS = { stream: true, voice: true, camera: false, text: true };
 const HELPER = { user: USERS.member1.id, device: 'd_writes_pc' };
-const PROTOCOL = { major: 1, minor: 22 };
+const PROTOCOL = { major: 1, minor: 23 };
 const TRACKS = [
   { mid: '0', trackName: 'video', kind: 'video', rids: ['f', 'h', 'q'] },
   { mid: '1', trackName: 'audio', kind: 'audio' },

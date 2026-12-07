@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useId, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Field,
   FieldContent,
@@ -49,7 +48,8 @@ async function listDevices(): Promise<{ inputs: DeviceOption[]; outputs: DeviceO
   };
 }
 
-export function VoiceSettingsCard() {
+/** Settings → Voice; the screen's title and description are the settings page's. */
+export function VoiceSettings() {
   const { t } = useTranslation();
   const inputId = useId();
   const outputId = useId();
@@ -99,26 +99,45 @@ export function VoiceSettingsCard() {
   }, [capturing, update]);
   const device = (id: string) => (id === DEFAULT_DEVICE ? '' : id);
   return (
-    <Card size="sm" data-testid="voice-settings">
-      <CardHeader>
-        <CardTitle>{t('voice.settings.title')}</CardTitle>
-        <CardDescription>{t('voice.settings.description')}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <FieldGroup>
-          <Field>
-            <FieldLabel htmlFor={inputId}>{t('voice.input')}</FieldLabel>
+    <div data-testid="voice-settings">
+      <FieldGroup>
+        <Field>
+          <FieldLabel htmlFor={inputId}>{t('voice.input')}</FieldLabel>
+          <FieldDescription>{t('voice.settings.hint')}</FieldDescription>
+          <Select
+            value={prefs.inputId || DEFAULT_DEVICE}
+            onValueChange={(id) => update({ inputId: device(id) })}
+          >
+            <SelectTrigger id={inputId} className="w-full max-w-sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent position="popper">
+              <SelectGroup>
+                <SelectItem value={DEFAULT_DEVICE}>{t('voice.systemDefault')}</SelectItem>
+                {devices.inputs.map((d) => (
+                  <SelectItem key={d.deviceId} value={d.deviceId}>
+                    {d.label}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field>
+          <FieldLabel htmlFor={outputId}>{t('voice.output')}</FieldLabel>
+          <FieldDescription>{t('voice.settings.outputHint')}</FieldDescription>
+          {canPickSink() ? (
             <Select
-              value={prefs.inputId || DEFAULT_DEVICE}
-              onValueChange={(id) => update({ inputId: device(id) })}
+              value={prefs.outputId || DEFAULT_DEVICE}
+              onValueChange={(id) => update({ outputId: device(id) })}
             >
-              <SelectTrigger id={inputId} className="w-full max-w-sm">
+              <SelectTrigger id={outputId} className="w-full max-w-sm">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent position="popper">
                 <SelectGroup>
                   <SelectItem value={DEFAULT_DEVICE}>{t('voice.systemDefault')}</SelectItem>
-                  {devices.inputs.map((d) => (
+                  {devices.outputs.map((d) => (
                     <SelectItem key={d.deviceId} value={d.deviceId}>
                       {d.label}
                     </SelectItem>
@@ -126,42 +145,23 @@ export function VoiceSettingsCard() {
                 </SelectGroup>
               </SelectContent>
             </Select>
-            <FieldDescription>{t('voice.settings.hint')}</FieldDescription>
-          </Field>
-          <Field>
-            <FieldLabel htmlFor={outputId}>{t('voice.output')}</FieldLabel>
-            {canPickSink() ? (
-              <Select
-                value={prefs.outputId || DEFAULT_DEVICE}
-                onValueChange={(id) => update({ outputId: device(id) })}
-              >
-                <SelectTrigger id={outputId} className="w-full max-w-sm">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent position="popper">
-                  <SelectGroup>
-                    <SelectItem value={DEFAULT_DEVICE}>{t('voice.systemDefault')}</SelectItem>
-                    {devices.outputs.map((d) => (
-                      <SelectItem key={d.deviceId} value={d.deviceId}>
-                        {d.label}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-            ) : (
-              <FieldDescription>{t('voice.outputUnsupported')}</FieldDescription>
-            )}
-          </Field>
-          <Field orientation="horizontal">
-            <Switch
-              id={pttId}
-              checked={prefs.pushToTalk}
-              onCheckedChange={(on) => update({ pushToTalk: on })}
-            />
+          ) : (
+            <FieldDescription>{t('voice.outputUnsupported')}</FieldDescription>
+          )}
+        </Field>
+        <Field orientation="horizontal">
+          <Switch
+            id={pttId}
+            checked={prefs.pushToTalk}
+            onCheckedChange={(on) => update({ pushToTalk: on })}
+          />
+          <FieldContent>
             <FieldLabel htmlFor={pttId}>{t('voice.pushToTalk')}</FieldLabel>
-          </Field>
-          <Field orientation="horizontal">
+            <FieldDescription>{t('voice.settings.pushToTalkHint')}</FieldDescription>
+          </FieldContent>
+        </Field>
+        <Field>
+          <div className="flex flex-wrap items-center gap-3">
             <span className="text-sm">
               {t('voice.settings.key')}:{' '}
               <kbd className="font-mono">{keyLabel(prefs.pushToTalkKey)}</kbd>
@@ -174,51 +174,53 @@ export function VoiceSettingsCard() {
                 {t('voice.pressAKey')}
               </span>
             )}
+          </div>
+          <FieldDescription>{t('voice.settings.keyHint')}</FieldDescription>
+        </Field>
+        <Field orientation="horizontal">
+          <Switch
+            id={duckId}
+            checked={ducking.enabled}
+            onCheckedChange={(enabled) => streamDucking.setPrefs({ enabled })}
+          />
+          <FieldContent>
+            <FieldLabel htmlFor={duckId}>{t('voice.ducking.label')}</FieldLabel>
+            <FieldDescription>{t('voice.ducking.hint')}</FieldDescription>
+          </FieldContent>
+        </Field>
+        <Field>
+          <FieldLabel htmlFor={duckAmountId}>{t('voice.ducking.amount')}</FieldLabel>
+          <FieldDescription>{t('voice.ducking.amountHint')}</FieldDescription>
+          <Select
+            value={String(ducking.amountDb)}
+            disabled={!ducking.enabled}
+            onValueChange={(value) => streamDucking.setPrefs({ amountDb: Number(value) })}
+          >
+            <SelectTrigger id={duckAmountId} className="w-full max-w-sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent position="popper">
+              <SelectGroup>
+                {DUCK_AMOUNTS_DB.map((db) => (
+                  <SelectItem key={db} value={String(db)}>
+                    {t(`voice.ducking.amounts.${db}`)}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </Field>
+        {shortcutHelpers.length > 0 && (
+          <Field data-testid="global-shortcuts">
+            <FieldLabel>{t('voice.settings.globalShortcuts.title')}</FieldLabel>
+            <FieldDescription>
+              {t('voice.settings.globalShortcuts.body', {
+                devices: shortcutHelpers.map((h) => h.name).join(', '),
+              })}
+            </FieldDescription>
           </Field>
-          <Field orientation="horizontal">
-            <Switch
-              id={duckId}
-              checked={ducking.enabled}
-              onCheckedChange={(enabled) => streamDucking.setPrefs({ enabled })}
-            />
-            <FieldContent>
-              <FieldLabel htmlFor={duckId}>{t('voice.ducking.label')}</FieldLabel>
-              <FieldDescription>{t('voice.ducking.hint')}</FieldDescription>
-            </FieldContent>
-          </Field>
-          <Field>
-            <FieldLabel htmlFor={duckAmountId}>{t('voice.ducking.amount')}</FieldLabel>
-            <Select
-              value={String(ducking.amountDb)}
-              disabled={!ducking.enabled}
-              onValueChange={(value) => streamDucking.setPrefs({ amountDb: Number(value) })}
-            >
-              <SelectTrigger id={duckAmountId} className="w-full max-w-sm">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent position="popper">
-                <SelectGroup>
-                  {DUCK_AMOUNTS_DB.map((db) => (
-                    <SelectItem key={db} value={String(db)}>
-                      {t(`voice.ducking.amounts.${db}`)}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </Field>
-          {shortcutHelpers.length > 0 && (
-            <Field data-testid="global-shortcuts">
-              <FieldLabel>{t('voice.settings.globalShortcuts.title')}</FieldLabel>
-              <FieldDescription>
-                {t('voice.settings.globalShortcuts.body', {
-                  devices: shortcutHelpers.map((h) => h.name).join(', '),
-                })}
-              </FieldDescription>
-            </Field>
-          )}
-        </FieldGroup>
-      </CardContent>
-    </Card>
+        )}
+      </FieldGroup>
+    </div>
   );
 }

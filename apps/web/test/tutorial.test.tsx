@@ -178,7 +178,7 @@ describe('the tutorial in the app', () => {
     expect(
       await screen.findByText('Tutorials are off. Replay turns them back on.'),
     ).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Replay tutorial' }));
+    await user.click(screen.getByRole('button', { name: /^Replay tutorial/ }));
     await waitFor(() => expect(puts()).toEqual([{ seen: [], disabled: false }]));
     // On again: the top bar's tour runs.
     expect(await tour('Language and theme')).toBeInTheDocument();

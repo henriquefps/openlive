@@ -208,3 +208,24 @@ func TestRunnerSendsSnapshotsThenThePlaceholder(t *testing.T) {
 		t.Fatalf("%d uploads while paused, want 2", n)
 	}
 }
+
+func TestPolicyWaitErrorHoldsUploadsBack(t *testing.T) {
+	p := NewPolicy(Interval)
+	wait := 15 * time.Minute
+	p.Done(Snapshot, t0, &WaitError{Wait: wait, Err: errors.New("503 do_quota_exceeded")})
+	if got := p.Next(t0.Add(wait - time.Second)); got != Wait {
+		t.Fatalf("during the wait: %v, want wait", got)
+	}
+	if got := p.Next(t0.Add(wait)); got != Snapshot {
+		t.Fatalf("after the wait: %v, want a snapshot", got)
+	}
+	// A refused-late placeholder stays due and also waits.
+	p.SetPaused(true, t0)
+	p.Done(Placeholder, t0, &WaitError{Wait: wait, Err: errors.New("429")})
+	if got := p.Next(t0.Add(Interval)); got != Wait {
+		t.Fatalf("placeholder during the wait: %v, want wait", got)
+	}
+	if got := p.Next(t0.Add(wait)); got != Placeholder {
+		t.Fatalf("placeholder after the wait: %v, want the placeholder again", got)
+	}
+}

@@ -4,10 +4,12 @@ import {
   billingCycle,
   type BrakeSettings,
   cycleElapsedFraction,
+  cycleOf,
   DEFAULT_BRAKE_SETTINGS,
   graceDeadline,
   projectCycle,
   quotaState,
+  resolveCycle,
 } from '../src/brakes.js';
 import { type Budget, budgetLimitGB } from '../src/budget.js';
 
@@ -103,6 +105,51 @@ describe('billingCycle', () => {
 
   it.each([0, 32, 1.5])('rejects reset day %d', (day) => {
     expect(() => billingCycle(at('2026-10-27'), day)).toThrow(RangeError);
+  });
+});
+
+describe('resolveCycle', () => {
+  const detected = { start: '2026-11-11', end: '2026-12-11' };
+
+  it('uses the detected cycle while it holds', () => {
+    expect(resolveCycle(new Date('2026-12-03T20:00:00Z'), detected, 1)).toEqual({
+      ...detected,
+      source: 'detected',
+    });
+  });
+
+  it('moves a stale detected cycle on from its start day', () => {
+    expect(resolveCycle(new Date('2026-12-11T00:00:00Z'), detected, 1)).toEqual({
+      start: '2026-12-11',
+      end: '2027-01-11',
+      source: 'detected',
+    });
+  });
+
+  it("falls back to the admin's day, then to the calendar month", () => {
+    const now = new Date('2026-12-03T20:00:00Z');
+    expect(resolveCycle(now, null, 11)).toEqual({
+      start: '2026-11-11',
+      end: '2026-12-11',
+      source: 'manual',
+    });
+    // Day 1 is the calendar month, and so is no day at all.
+    for (const day of [1, null]) {
+      expect(resolveCycle(now, null, day)).toEqual({
+        start: '2026-12-01',
+        end: '2027-01-01',
+        source: 'calendar',
+      });
+    }
+    // A malformed detected cycle is ignored.
+    expect(resolveCycle(now, { start: '2026-12-11', end: '2026-11-11' }, 11).source).toBe('manual');
+  });
+
+  it('reads only well-formed stored cycles', () => {
+    expect(cycleOf(detected)).toEqual(detected);
+    for (const bad of [null, {}, { start: '2026-11-11' }, { start: 'x', end: 'y' }, 'cycle']) {
+      expect(cycleOf(bad)).toBeNull();
+    }
   });
 });
 

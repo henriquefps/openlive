@@ -437,9 +437,11 @@
   },
   "settings": {
     "title": "Settings",
-    "intro": "Language, appearance, voice, notifications, where you are signed in and your paired helpers. Profile comes later.",
+    "intro": "Your account, how Openlive looks and sounds on this browser, and your devices. Each row opens a screen that explains its settings.",
     "language": {
-      "description": "The language of the interface."
+      "description": "The language of the interface.",
+      "screen": "The language Openlive uses with you.",
+      "hint": "Changes menus, buttons and messages at once. It is saved to your account, so your other browsers use it too."
     },
     "theme": {
       "description": "System follows your device's light or dark setting."
@@ -458,7 +460,8 @@
       "signedInAt": "Signed in {{date}}",
       "lastUsedAt": "Last used {{date}}",
       "revoke": "Revoke",
-      "revokeLabel": "Revoke the session on {{name}}"
+      "revokeLabel": "Revoke the session on {{name}}",
+      "screen": "Where your account is signed in now. Revoke signs that browser or app out at once, and it has to sign in again. Revoke any you do not recognize."
     },
     "mobileApp": {
       "title": "Use the mobile app",
@@ -471,14 +474,14 @@
       "description": "Your name and photo, as the people in your spaces see them.",
       "name": {
         "label": "Display name",
-        "description": "Up to {{max}} characters.",
+        "description": "The name people in your spaces see on your streams, your messages and in voice. Up to {{max}} characters; Save applies it.",
         "required": "Enter a name.",
         "tooLong": "Use at most {{max}} characters.",
         "saved": "Name saved."
       },
       "photo": {
         "label": "Photo",
-        "description": "PNG, JPEG or WebP, up to 5 MB. It is cropped to a square around the centre.",
+        "description": "The picture next to your name in rooms, chat and voice. PNG, JPEG or WebP, up to 5 MB, cropped to a square around the centre.",
         "upload": "Upload photo",
         "change": "Change photo",
         "remove": "Remove photo",
@@ -514,6 +517,32 @@
       "replay": "Replay tutorial",
       "replayed": "The tutorial will show again on each screen.",
       "failed": "Could not reset the tutorial."
+    },
+    "list": {
+      "label": "Settings sections"
+    },
+    "groups": {
+      "account": "Account",
+      "preferences": "Preferences",
+      "voice": "Voice and sounds",
+      "devices": "Devices and apps",
+      "help": "Help"
+    },
+    "appearance": {
+      "title": "Appearance",
+      "description": "How Openlive looks on this browser. Each browser keeps its own choice.",
+      "themeHint": "Light or dark colors. System follows your device's light or dark setting.",
+      "paletteHint": "The accent color and the tint of backgrounds. Live, error and warning colors stay the same."
+    },
+    "rows": {
+      "download": "Download the helper",
+      "downloadHint": "The app that streams from your computer.",
+      "signOutHint": "Signs this browser out. Your other sessions stay signed in."
+    },
+    "values": {
+      "muted": "Muted",
+      "devices_one": "{{count}} paired",
+      "devices_other": "{{count}} paired"
     }
   },
   "admin": {
@@ -549,7 +578,6 @@
     },
     "overview": {
       "title": "Platform",
-      "intro": "Bandwidth use across every space in this billing cycle. Stream content is never visible here.",
       "summary": "This billing cycle",
       "used": "Used",
       "usedOf": "{{used}} of {{quota}}",
@@ -581,7 +609,6 @@
         "alerts_only": "At 100% of the limit only alerts are shown; usage above the free tier is billed.",
         "unlimited": "No limit: new streams are never blocked; everything above the free tier is billed."
       },
-      "settings": "Settings and calculator",
       "spaces": {
         "title": "Spaces",
         "name": "Space",
@@ -601,11 +628,6 @@
         "membersMeta_one": "{{count}} member",
         "membersMeta_other": "{{count}} members"
       },
-      "unattached": {
-        "title": "Accounts in no space",
-        "hint": "People who signed in but belong to no space or room. Review them on the Users page, where you can ban or delete them.",
-        "review": "Review accounts in no space"
-      },
       "noEconomy": "Economy mode is off."
     },
     "limits": {
@@ -614,14 +636,14 @@
       "limit": "Limit",
       "todayUse": "Today (UTC)",
       "last24hUse": "Last 24 hours",
-      "monthUse": "This month",
+      "monthUse": "This billing cycle",
       "overage": "Overage",
       "freeToday": "Free tier today (compared)",
       "resets": "Cloudflare documents the free limits as resetting at {{time}} (00:00 UTC); a block can last longer, until the last 24 hours' use falls below the limit (up to 24 h)",
-      "monthSoFar": "Since {{start}} (UTC), against what Workers Paid includes each month",
+      "monthSoFar": "Billing cycle since {{start}} (UTC), against what Workers Paid includes each cycle",
       "updated": "Updated {{time}}; Cloudflare's analytics lag a few minutes",
       "usedOf": "{{used}} of {{limit}} ({{share}})",
-      "overageTotal": "Estimated cost beyond the included amounts this month: {{usd}} (list prices, plus the $5 monthly minimum).",
+      "overageTotal": "Estimated cost beyond the included amounts this billing cycle: {{usd}} (list prices, plus the $5 monthly minimum).",
       "freeStops": "On Workers Free these are hard caps: at 100 % that part of Openlive stops until Cloudflare lifts the block. Cloudflare documents 00:00 UTC, but the limit has been seen to free up only as the last 24 hours' use drops, so allow up to 24 hours. Workers Logs are the exception (below).",
       "notAvailable": "Not available: {{reason}}",
       "cloudflareSaid": "Cloudflare: {{detail}}",
@@ -644,7 +666,10 @@
         "doDuration": "Durable Object duration (GB-s)",
         "d1RowsWritten": "D1 rows written",
         "d1RowsRead": "D1 rows read",
-        "workerRequests": "Worker requests"
+        "workerRequests": "Worker requests",
+        "workerCpuMs": "Worker CPU time (ms)",
+        "paidUsdPerCycle": "This billing cycle's overage (USD)",
+        "paidUsdPerDay": "Today's overage (USD)"
       },
       "plan": {
         "free": "Workers Free",
@@ -663,8 +688,8 @@
       "logs": {
         "name": "Workers Logs events",
         "estimated": "Estimated: Worker and Durable Object invocations × {{sampling}} sampling",
-        "noteFree": "Workers Logs: past 200,000 events a day Cloudflare keeps only 1 % of the logs until 00:00 UTC; Openlive keeps working. Lower the sampling with the setup's --log-sampling. From 1 December 2026 Cloudflare limits logs to 0.5 GB a day instead, and stops keeping them at the limit.",
-        "notePaid": "Workers Logs: 20 million events a month are included, then $0.60 a million. From 1 December 2026 Cloudflare bills logs by volume instead (50 GB a month included, then $0.25 a GB)."
+        "noteFree": "Workers Logs: Cloudflare ingests 0.5 GB of logs a day (estimated here as 200,000 events of 2.5 KB) and stops keeping them at the limit until 00:00 UTC; Openlive keeps working. Lower the sampling with the setup's --log-sampling.",
+        "notePaid": "Workers Logs: billed by volume since 1 December 2026, 50 GB included per billing cycle (about 20 million events of 2.5 KB), then $0.25 a GB."
       },
       "raw": {
         "title_one": "Raw response from Cloudflare ({{count}} query)",
@@ -690,7 +715,7 @@
         "byHand": "an admin, by hand",
         "byMetric": "{{metric}} at {{share}}",
         "byUsd": "today's overage reaching {{usd}}",
-        "releasedUntil": "Released by hand: the monitor will not engage it again before {{until}}. Alerts still arrive.",
+        "releasedUntil": "Released until {{time}}: {{metric}} will not pause it again today; anything else still can.",
         "offHint": "Nothing is paused before Cloudflare's own limits; the alerts still arrive.",
         "release": "Release",
         "engage": "Engage now",
@@ -698,9 +723,9 @@
         "engageBody": "Every room, space and live connection is paused until 00:00 UTC or until you release it. People see that the instance's limits brake paused it. Login and the admin panel keep working.",
         "noSnapshot": "No figures stored yet: the monitor needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID, and runs every 5 minutes.",
         "snapshotFree": "Today (UTC) against the daily free limits, as the monitor read them at {{time}}.",
-        "snapshotPaid": "This month against what Workers Paid includes, as the monitor read them at {{time}}.",
+        "snapshotPaid": "This billing cycle against what Workers Paid includes, as the monitor read them at {{time}}.",
         "unknown": "not available",
-        "todayUsd": "Overage today: {{usd}} (this month: {{month}}), list prices.",
+        "todayUsd": "Overage today: {{usd}} (this billing cycle: {{month}}), list prices.",
         "accountWide": "These figures are for the whole Cloudflare account, every Worker in it, not only Openlive: the brake stops below 100 % so the account's other projects keep their share.",
         "enabled": "Limits brake",
         "enabledHint": "Pause the instance before a Cloudflare limit runs out.",
@@ -708,13 +733,31 @@
         "offWarning": "Without the brake nothing stops before Cloudflare does. On Workers Free a runaway bug can use up a daily limit for the whole account, this instance and every other project on it, until Cloudflare lifts it (up to 24 hours). On Workers Paid use beyond the included amounts is billed, and Cloudflare has no spending cap.",
         "turnOff": "Turn off",
         "percent": "Engage at (% of a limit)",
-        "percentHint": "From {{min}} to {{max}}. On Workers Free, of each daily free limit; on Workers Paid, of the month's included amounts (when chosen below). Alerts at {{levels}}.",
-        "paidIncluded": "Workers Paid: the month's included amounts",
-        "paidIncludedHint": "Apply the share above to what Workers Paid includes each month; it then holds until the month turns over.",
+        "percentHint": "From {{min}} to {{max}}. On Workers Free, of each daily free limit; on Workers Paid, of the billing cycle's included amounts (when chosen below). Alerts at {{levels}}.",
+        "paidIncluded": "Workers Paid: the billing cycle's included amounts",
+        "paidIncludedHint": "Apply the share above to what Workers Paid includes each billing cycle; it then holds until the cycle ends.",
         "paidUsd": "Workers Paid: overage a day (USD)",
         "paidUsdNone": "No cap",
         "paidUsdHint": "Also pause when today's use beyond the included amounts reaches this much at list prices; it holds until 00:00 UTC. Leave empty for no cap.",
-        "save": "Save brake"
+        "save": "Save brake",
+        "paidUsdCycle": "Workers Paid: overage per billing cycle (USD)",
+        "paidUsdCycleHint": "Also pauses when this billing cycle's use beyond the included amounts reaches this amount at list prices; holds until the cycle ends. Keep it below your smallest Cloudflare spend cap. Leave empty for no cap.",
+        "byUsdCycle": "this billing cycle's overage reaching {{usd}}",
+        "releasedNothing": "Released until {{time}}: nothing is held back, so any figure can pause it again.",
+        "releaseTitle": "Release the brake now?",
+        "releaseBody": "{{metric}} will not pause it again until {{time}}; anything else still can, and the alerts still arrive.",
+        "releaseBodyNothing": "It was engaged by hand, so nothing is held back: any figure can pause it again at the monitor's next run.",
+        "blindTitle": "No figures from Cloudflare",
+        "blind_one": "No figures from Cloudflare since {{time}} ({{count}} run): the brake cannot engage by itself. Check the token's Account Analytics: Read.",
+        "blind_other": "No figures from Cloudflare since {{time}} ({{count}} runs): the brake cannot engage by itself. Check the token's Account Analytics: Read.",
+        "blindEmail": "After 6 runs in a row without figures (30 minutes), the platform admins get one e-mail a UTC day saying so.",
+        "scope": "This one is Workers and Durable Objects requests (and D1), what Cloudflare's spend caps cover. Realtime bandwidth, billed per GB, is the monthly limit's job.",
+        "scopeLink": "Open the monthly limit"
+      },
+      "cycle": {
+        "detected": "Billing cycle {{start}} – {{end}}: detected from your Workers Paid subscription",
+        "manual": "Billing cycle {{start}} – {{end}}: from the reset day in settings (the subscription could not be read: give the token Billing Read)",
+        "calendar": "Billing cycle {{start}} – {{end}}: calendar month (no subscription read and no reset day set)"
       }
     },
     "settings": {
@@ -760,7 +803,7 @@
       "autoEconomy": "Economy mode near the limit",
       "autoEconomyDescription": "Above 90% of the limit, streams are capped at 1080p and 8 Mbps. Turn it off to keep full quality until the limit.",
       "cycleDay": "Billing cycle reset day",
-      "cycleDayDescription": "The day of the month your Cloudflare billing cycle turns over (1 to 31).",
+      "cycleDayDescription": "The day of the month your Cloudflare billing cycle turns over (1 to 31). Used only when the billing cycle cannot be read from your Cloudflare account (Workers Paid with Billing Read).",
       "overheads": "Include measured overheads",
       "overheadsDescription": "Count about 1.5× the bitrate plus about 15 MB per viewer join, as measured during development. Turn it off for the plain formula.",
       "save": "Save",
@@ -830,7 +873,91 @@
           "title": "Cloudflare plan",
           "description": "Your Workers plan, for the Durable Objects limits."
         }
-      }
+      },
+      "description": "What every space and room on this instance may use, the monthly bandwidth limit, who can join, and the Cloudflare plan. Changes that affect cost wait for Save.",
+      "listLabel": "Platform settings sections",
+      "groups": {
+        "quality": "Live quality",
+        "protection": "Cost protection",
+        "access": "Access",
+        "cloudflare": "Cloudflare",
+        "estimate": "Estimate"
+      },
+      "screens": {
+        "streams": {
+          "title": "Streams and quality",
+          "description": "The highest resolution, frame rate and bitrate a stream may use, how many people can watch one stream, and how many streams a room holds. Together they set the most one stream can cost: viewers × bitrate × time."
+        },
+        "av1": {
+          "title": "AV1",
+          "description": "A second video track in AV1 for viewers whose browser decodes it, per quality preset: about 35 % less bandwidth for those viewers, or a sharper picture at the same cost. Off by default."
+        },
+        "voice": {
+          "title": "Voice, camera and chat",
+          "description": "What rooms on this instance may have, and how many cameras can be on at once in a room. Voice and cameras use Realtime bandwidth too, so they count toward the monthly limit."
+        },
+        "budget": {
+          "title": "Monthly limit",
+          "description": "How much Realtime bandwidth the instance may use each billing cycle, and what happens near and at that limit. Realtime is the only part billed per GB: the first 1,000 GB a month are free, each GB above costs US$ 0.05, and Cloudflare never stops it on its own."
+        },
+        "cycle": {
+          "title": "Billing cycle and measurement",
+          "description": "The current billing cycle, read from your Cloudflare account on Workers Paid, the reset day to fall back on when it cannot be read, and how the meter estimates bandwidth. The monthly limit and the limits brake count over this cycle."
+        },
+        "viewers": {
+          "title": "Viewer brakes",
+          "description": "Two brakes that stop sending video nobody is watching. They save bandwidth without ending anyone's stream or taking their place."
+        },
+        "access": {
+          "title": "Access",
+          "description": "Who may create an account and who may create a space. Every new space streams on this instance's bandwidth, so these also decide who can add to the bill."
+        },
+        "cloudflare": {
+          "title": "Workers plan",
+          "description": "Your Cloudflare Workers plan. Workers Free has daily limits that stop the instance when they run out; Workers Paid includes monthly amounts and bills the rest. The limits brake, the limits page and the estimate check against it."
+        },
+        "estimate": {
+          "title": "Monthly estimate",
+          "description": "What a typical month would use and cost with the settings as they are on these screens, unsaved changes included. Edit the scenario to try your group's habits; nothing here is saved."
+        }
+      },
+      "values": {
+        "quality": "{{resolution}}{{fps}} · {{mbps}} Mbps",
+        "inviteOnly": "Invite only",
+        "open": "Open sign-up",
+        "cycleDay": "Day {{day}}",
+        "cameras_one": "{{count}} camera",
+        "cameras_other": "{{count}} cameras",
+        "perMonth": "{{value}} a month",
+        "cycleDates": "{{start}} – {{end}}"
+      },
+      "rows": {
+        "limitsBrake": "Limits brake",
+        "howItWorks": "How cost protection works"
+      },
+      "resolutionDescription": "Streamers are offered the quality presets that fit these. Higher presets look sharper and cost more per viewer.",
+      "maxBitrateDescription": "The most a stream's top layer may send. Each Mbps is about 0.45 GB an hour for every viewer, so lowering it caps the cost of every stream.",
+      "maxViewersDescription": "How many people can watch one stream at once; the rest wait in line for a slot. The main cost brake: a stream costs at most viewers × bitrate × time.",
+      "maxStreamsDescription": "How many people can stream in one room at the same time. Each stream has its own viewers, so this multiplies what a room can cost.",
+      "leaveTitle": "Leave without saving?",
+      "leaveBody": "Your changes to the platform settings are not saved yet. Leaving discards them.",
+      "leave": "Discard and leave",
+      "stay": "Stay",
+      "liveStreams": {
+        "label": "Maximum live streams across the instance",
+        "off": "No limit",
+        "number": "Live streams at once",
+        "help": "The most streams that can be live at the same time across all spaces and rooms. When this many are live, anyone who tries to go live is told the server is full until a stream ends. Streams already live are never stopped by this, even if you lower the number. On a paid budget this caps how fast the bill can grow: Cloudflare Realtime has no spending cap, and one full stream (25 Mbps, 6 viewers) uses about 101 GB an hour, about $5 an hour above the free 1,000 GB. The monthly budget only reacts after a few minutes.",
+        "now": "Now: {{value}}."
+      },
+      "cycleNow": "Current billing cycle",
+      "cycleDayUse": {
+        "detected": "Not in use now: the cycle above is read from your subscription.",
+        "manual": "In use now: the subscription could not be read.",
+        "calendar": "In use now: day 1 is the calendar month."
+      },
+      "budgetScope": "This one is Realtime bandwidth, billed per GB, not covered by Cloudflare's spend caps. The USD caps for Workers and Durable Objects are on the limits brake.",
+      "budgetScopeLink": "Open the limits brake"
     },
     "calculator": {
       "title": "Cost calculator",
@@ -1143,6 +1270,202 @@
         "preset": "Preset",
         "av1Share": "Viewers that decode AV1"
       }
+    },
+    "platform": {
+      "label": "Platform sections",
+      "description": "Usage, cost protection, Cloudflare limits, spaces and accounts of this instance. Stream content is never visible here.",
+      "groups": {
+        "usage": "Usage",
+        "protection": "Cost protection",
+        "cloudflare": "Cloudflare",
+        "status": "Status",
+        "spaces": "Spaces",
+        "accounts": "Accounts",
+        "setup": "Setup",
+        "settings": "Settings"
+      },
+      "rows": {
+        "usage": "This billing cycle",
+        "usageHint": "{{usd}} so far · projected {{projected}}",
+        "howItWorks": "How cost protection works",
+        "howItWorksHint": "The layers in order, and what each one stops",
+        "viewerCeiling": "Viewers per stream",
+        "viewerCeilingHint": "Caps what one stream can cost",
+        "liveStreams": "Live streams across the instance",
+        "liveStreamsHint": "Caps how many streams are live at once",
+        "breaker": "Circuit breaker",
+        "breakerHint": "Stops one Durable Object that runs wild",
+        "limitsBrake": "Limits brake",
+        "limitsBrakeHint": "Pauses the instance before a Cloudflare limit",
+        "budget": "Monthly bandwidth limit",
+        "budgetHint": "Realtime bandwidth the instance may use each cycle",
+        "atLimit": "At the limit",
+        "atLimitHint": "What happens when the monthly limit is reached",
+        "viewerBrakes": "Viewer brakes",
+        "viewerBrakesHint": "Hidden tabs and idle viewers stop receiving video",
+        "workersPlan": "Workers plan",
+        "spend": "Cloudflare spending limits",
+        "spendHint": "Outside Openlive, in Cloudflare's dashboard",
+        "limits": "Cloudflare limits",
+        "limitsHint": "The account's use of each Cloudflare limit",
+        "status": "Playback and helpers",
+        "statusHint": "First frame, freezes, drops and errors",
+        "spaces": "Spaces",
+        "spacesHint": "Usage per space; suspend a space",
+        "users": "Users",
+        "usersHint": "Every account; ban or delete",
+        "unattached": "Accounts in no space",
+        "unattachedHint": "People who signed in but belong nowhere",
+        "setup": "Setup wizard",
+        "setupHint": "The six first steps of the instance",
+        "settings": "Platform settings",
+        "settingsHint": "Quality ceilings, monthly limit, access, Workers plan"
+      },
+      "value": {
+        "on": "On",
+        "off": "Off",
+        "alwaysOn": "Always on",
+        "noData": "No data",
+        "notConfigured": "Trips not tracked",
+        "working": "Working",
+        "trips_one": "{{count}} trip in 24 h",
+        "trips_other": "{{count}} trips in 24 h",
+        "used": "{{share}} used",
+        "limitReached": "Limit reached",
+        "unlimited": "No limit",
+        "block": "Blocks new streams",
+        "alertsOnly": "Alerts only",
+        "economy": "Economy mode near the limit",
+        "noEconomy": "No economy mode",
+        "viewers_one": "{{count}} at most",
+        "viewers_other": "{{count}} at most",
+        "brakesOn": "{{on}} of {{total}} on",
+        "brakeFree": "Daily, at {{share}}",
+        "brakePaid": "Per cycle, at {{share}}",
+        "brakePaidDaily": "Daily overage only",
+        "brakePaidUsd": "{{usd}} a day cap",
+        "brakeUntil": "Until {{time}}",
+        "highest": "Highest: {{share}}",
+        "spaces_one": "{{count}} space",
+        "spaces_other": "{{count}} spaces",
+        "suspended_one": "{{count}} suspended",
+        "suspended_other": "{{count}} suspended",
+        "setupDone": "Done",
+        "setupSkipped": "Skipped",
+        "setupStep": "Step {{step}} of {{total}}",
+        "planUnknown": "Unknown",
+        "planDetected": "Detected",
+        "planChosen": "Chosen here",
+        "edited": "Unsaved",
+        "liveStreams": "{{live}} of {{limit}} live",
+        "liveCap_one": "At most {{count}} live",
+        "liveCap_other": "At most {{count}} live",
+        "liveFull": "Full",
+        "brakePaidCycleUsd": "{{usd}} a cycle cap",
+        "brakeReleased": "{{metric}} held back until {{time}}",
+        "brakeBlind": "No figures since {{time}}"
+      },
+      "screens": {
+        "usage": {
+          "title": "This billing cycle",
+          "description": "How much Realtime bandwidth every space used since the cycle began, what it cost above the free tier, and where the month is heading. The monthly limit and its brakes act on these numbers."
+        },
+        "howItWorks": {
+          "title": "How cost protection works",
+          "description": "Several layers keep a busy month or a bug from costing money or taking the instance down. Each one watches something different and acts at a different moment; this is what each stops, in order."
+        },
+        "breaker": {
+          "title": "Circuit breaker",
+          "description": "Inside every Durable Object (each room, each space and each person's hub), a counter stops that one object for 10 minutes when it is invoked far beyond normal use. It is always on and has nothing to set."
+        },
+        "limits": {
+          "title": "Cloudflare limits",
+          "description": "What this Cloudflare account uses of each limit the instance can reach, from Cloudflare's own analytics. The limits brake acts on the same figures; this page asks Cloudflare again for the details."
+        },
+        "status": {
+          "title": "Playback and helpers",
+          "description": "How playback went for viewers and what the helpers sent, across the instance and per space, from the metrics every player and helper reports. Nothing here changes a setting."
+        },
+        "spaces": {
+          "title": "Spaces",
+          "description": "Every space with its members and estimated bandwidth this cycle. Suspending a space closes its rooms and keeps its members out until you lift it; nothing is deleted."
+        }
+      },
+      "breaker": {
+        "stateTitle": "State",
+        "alwaysOn": "Always on in every room, space and personal hub. It counts in memory and costs nothing in normal use.",
+        "tripsTitle": "Trips",
+        "tripsHint": "Read from the instance's metrics (Analytics Engine), the same source as the status page.",
+        "whatTitle": "What trips it",
+        "what": {
+          "alarms": "More than 120 alarms in a minute, or 1,200 in an hour: a timer that keeps re-arming itself.",
+          "requests": "More than 1,800 requests in a minute, or 18,000 in an hour.",
+          "messages": "More messages than the people connected could send: 3,000 a minute plus 480 for each connection.",
+          "socket": "One connection sending more than 10 messages a second for a while is closed on its own; the room stays open."
+        },
+        "effectTitle": "What happens when it trips",
+        "effect": "That object refuses everything for 10 minutes: its connections close, people in that room see that it is paused and try again later, and its timer is deleted. It logs one line naming the object and writes one metric. After 10 minutes the next event serves it again as usual.",
+        "whyTitle": "Why it exists",
+        "why": "Twice a single object in a loop used up a whole daily Cloudflare limit and took the instance down for a day. Cloudflare's figures lag minutes, so only a counter inside the object can stop that within seconds."
+      },
+      "howItWorks": {
+        "stops": "Stops",
+        "when": "When",
+        "open": "Open",
+        "openCloudflare": "Open Cloudflare's dashboard",
+        "docs": "Cloudflare's guide",
+        "relateTitle": "How they relate",
+        "relate": "The viewer ceiling, the live-stream cap and the viewer brakes keep normal use cheap and bound how fast the bill can grow. The monthly limit watches Realtime bandwidth, the only part billed per GB, which the other layers do not see. The circuit breaker acts in seconds on one object; the limits brake acts within 5 minutes on the whole instance, from Cloudflare's figures. Cloudflare's own spending limits come last and stop the whole account.",
+        "layers": {
+          "viewerCeiling": {
+            "title": "Viewer ceiling",
+            "stops": "One stream costing more than viewers × bitrate × time. The rest wait in line for a slot.",
+            "when": "Always, as viewers join."
+          },
+          "liveStreams": {
+            "title": "Live streams across the instance",
+            "stops": "Too many streams live at the same time, which the per-stream and per-room limits do not bound. Realtime has no spending cap, and one full stream uses about 101 GB an hour.",
+            "when": "At go-live, when the cap is set (off by default): at the cap, new go-lives are refused until a stream ends. Streams already live are never stopped."
+          },
+          "viewerBrakes": {
+            "title": "Viewer brakes",
+            "stops": "Video sent to nobody: a tab hidden for 60 seconds, or a viewer idle for 2 hours.",
+            "when": "Per viewer, while they watch."
+          },
+          "budget": {
+            "title": "Monthly bandwidth limit",
+            "stops": "The month's Realtime bandwidth going past the limit you chose. Realtime is billed per GB above 1,000 GB and Cloudflare never stops it on its own.",
+            "when": "Alerts at 70 % and 90 %, economy mode above 90 %, new streams blocked at the limit (or only alerts)."
+          },
+          "breaker": {
+            "title": "Circuit breaker",
+            "stops": "One room, space or hub caught in a loop, before it uses up a Cloudflare limit.",
+            "when": "Within seconds, far beyond normal use; that object closes for 10 minutes."
+          },
+          "limitsBrake": {
+            "title": "Limits brake",
+            "stops": "The whole account running out of a Workers, Durable Objects or D1 limit, or, on Workers Paid, the overage passing your USD caps (per day, per billing cycle).",
+            "when": "Checked every 5 minutes; pauses the instance at the share you set, until 00:00 UTC (or the billing cycle's end)."
+          },
+          "workersPlan": {
+            "title": "Workers plan",
+            "stops": "Nothing by itself: it tells the limits brake, the limits page and the estimate which limits apply (Free: daily caps; Paid: amounts included per billing cycle).",
+            "when": "Detected from the account, or chosen by hand."
+          },
+          "spend": {
+            "title": "Cloudflare spending limits",
+            "stops": "Billing past a cap you set in Cloudflare's dashboard (Billing › Spend Management). It covers only Workers and Durable Objects, not Realtime, D1 or R2.",
+            "when": "When the cap is reached Cloudflare blocks those products for the whole account, every project in it, until the next billing period."
+          }
+        }
+      },
+      "brake": {
+        "settingTitle": "Setting",
+        "settingHint": "Changes take effect at the monitor's next run, within 5 minutes.",
+        "unsaved": "Unsaved brake changes",
+        "saved": "Brake saved.",
+        "discard": "Discard"
+      }
     }
   },
   "download": {
@@ -1272,6 +1595,7 @@
     "stream_not_found": "This stream has ended or does not exist.",
     "stream_permission_required": "You do not have permission to stream in this room.",
     "stream_limit_reached": "This room already has the maximum of {{limit}} streams.",
+    "instance_stream_limit_reached": "This server already has its maximum of {{limit}} live streams at once. Try again when one ends.",
     "stream_paused": "This stream is paused.",
     "pings_disabled": "The streamer has not allowed pointer pings.",
     "preset_not_allowed": "The {{preset}} quality is not allowed in this room.",
@@ -1828,7 +2152,6 @@
   "metrics": {
     "spaceTitle": "Status",
     "spaceIntro": "How streams in this space played: first frame, freezes, drops, the helpers and the most frequent errors.",
-    "adminTitle": "Status",
     "adminIntro": "How streams played across the instance, and per space.",
     "range": {
       "label": "Period",
@@ -1997,11 +2320,14 @@
       "description": "Your microphone, speakers and push-to-talk for voice channels, on this browser.",
       "key": "Push-to-talk key",
       "changeKey": "Change",
-      "hint": "Device names show once you have allowed the microphone.",
+      "hint": "The microphone people in your voice hear. Device names show once you have allowed the microphone.",
       "globalShortcuts": {
         "title": "Global shortcuts",
         "body": "The Openlive helper on {{devices}} gives you push-to-talk, mute and deafen shortcuts that work while a game has the focus. By default: Ctrl+Alt+Shift+T (push-to-talk, when it is on), Ctrl+Alt+Shift+M (mute) and Ctrl+Alt+Shift+D (deafen). To change them, edit the \"shortcuts\" block of the helper's config file (talk, mute, deafen), or the desktop's shortcut settings on KDE."
-      }
+      },
+      "outputHint": "Where you hear the people in your voice.",
+      "pushToTalkHint": "On: your microphone sends only while you hold the key below. Off: it sends whenever you are not muted.",
+      "keyHint": "The key to hold for push to talk while this tab is focused."
     },
     "camera": {
       "turnOn": "Turn camera on",
@@ -2058,7 +2384,8 @@
         "6": "A little (−6 dB)",
         "12": "Some (−12 dB)",
         "18": "A lot (−18 dB)"
-      }
+      },
+      "amountHint": "How much quieter the stream gets while someone talks."
     },
     "boostWarning": "Above 100 % without headphones, echo cancellation may not cover this voice.",
     "tips": {
@@ -2154,7 +2481,10 @@
         "mention": "In a room whose chat is not open.",
         "voiceSelf": "A sound only: the button already shows it.",
         "voiceOthers": "In the voice you are in."
-      }
+      },
+      "muteAllDetail": "No sound for any of the notices below. The messages on screen stay.",
+      "volumeHint": "How loud these sounds play.",
+      "kindsIntro": "Turn each sound on or off. The speaker button plays it once."
     }
   },
   "pointer": {
@@ -2174,8 +2504,9 @@
       "description": "How your visual clicks look on someone's screen, when they allow them. For this browser.",
       "color": "Color",
       "shape": "Shape",
-      "shapeHint": "Your name shows under it.",
-      "preview": "Preview: {{color}} {{shape}}"
+      "shapeHint": "The mark others see where you click. Your name shows under it.",
+      "preview": "Preview: {{color}} {{shape}}",
+      "colorHint": "The color of your mark, as others see it."
     },
     "colors": {
       "olive": "Olive",

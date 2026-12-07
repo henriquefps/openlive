@@ -27,21 +27,15 @@ import {
 /** The space page's status tab, where a row's name links to. */
 const STATUS_TAB = { tab: 'status' } as const;
 
-/** /admin: the status numbers of the whole instance and of each space. */
+/** /admin/status: the status numbers of the whole instance and of each space. */
 export function AdminStatus() {
   const { t, number, percent, ms } = useStatusFormat();
   const [range, setRange] = useState<StatusRange>('24h');
   const status = useQuery(adminStatusQuery(range));
   const data = status.data;
   return (
-    <section className="flex flex-col gap-4" aria-labelledby="admin-status">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h2 id="admin-status" className="text-lg font-semibold">
-            {t('metrics.adminTitle')}
-          </h2>
-          <p className="text-sm text-muted-foreground">{t('metrics.adminIntro')}</p>
-        </div>
+    <div className="flex flex-col gap-4" data-testid="admin-status">
+      <div className="flex justify-end">
         <RangeToggle value={range} onChange={setRange} />
       </div>
       {status.isError ? (
@@ -171,6 +165,6 @@ export function AdminStatus() {
           )}
         </>
       )}
-    </section>
+    </div>
   );
 }

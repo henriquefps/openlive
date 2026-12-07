@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Field,
   FieldDescription,
@@ -36,27 +35,23 @@ import {
   renderAvatar,
 } from '../lib/avatar-image.ts';
 
-/** Settings → Profile: the display name and the photo others see (docs/PROTOCOL.md 11.5). */
-export function ProfileCard() {
-  const { t } = useTranslation();
+/**
+ * Settings → Profile: the display name and the photo others see (docs/PROTOCOL.md 11.5). The
+ * screen's title and description are the settings page's.
+ */
+export function ProfileSettings() {
   const me = useQuery(meQuery);
   const user = me.data?.user;
   return (
-    <Card data-testid="profile-card">
-      <CardHeader>
-        <CardTitle>{t('settings.profile.title')}</CardTitle>
-        <CardDescription>{t('settings.profile.description')}</CardDescription>
-      </CardHeader>
+    <div data-testid="profile-card">
       {user && (
-        <CardContent>
-          <FieldGroup>
-            <NameField user={user} />
-            <FieldSeparator />
-            <PhotoField user={user} avatar={me.data?.avatar} />
-          </FieldGroup>
-        </CardContent>
+        <FieldGroup>
+          <NameField user={user} />
+          <FieldSeparator />
+          <PhotoField user={user} avatar={me.data?.avatar} />
+        </FieldGroup>
       )}
-    </Card>
+    </div>
   );
 }
 

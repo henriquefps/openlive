@@ -23,6 +23,7 @@
         "stream_not_found",
         "stream_permission_required",
         "stream_limit_reached",
+        "instance_stream_limit_reached",
         "stream_paused",
         "pings_disabled",
         "preset_not_allowed",

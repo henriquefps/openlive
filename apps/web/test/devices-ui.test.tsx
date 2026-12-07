@@ -84,7 +84,7 @@ describe('Settings > Devices', () => {
         return new Response(null, { status: 204 });
       },
     });
-    renderApp('/settings');
+    renderApp('/settings/devices');
     expect(await screen.findByText('Desk')).toBeInTheDocument();
     expect(screen.getByText('Linux (amd64), helper 0.1.0')).toBeInTheDocument();
     expect(screen.getByText(/^Last active /)).toBeInTheDocument();

@@ -19,6 +19,11 @@ afterEach(async () => {
 /** Intl puts narrow no-break spaces in some units; compare with plain spaces. */
 const plain = (text: string | null | undefined) => text?.replace(/[\u00a0\u202f]/g, ' ');
 
+/** The screen shown next to the list (1024 px and up, the tests' default width). */
+const detail = () => within(screen.getByTestId('settings-detail'));
+/** The month the footer's estimate summary shows ("542 GB a month"). */
+const summary = () => plain(screen.getByTestId('estimate-summary').firstElementChild?.textContent);
+
 /** The value (<dd>) under a metric label (<dt>). */
 const metric = (label: string) => {
   const dt = screen.getByText(label, { selector: 'dt' });
@@ -49,6 +54,7 @@ const SETTINGS: PlatformSettings = {
   capabilities: { stream: true, voice: true, camera: true, text: true },
   allowAv1: false,
   presetCodecs: {},
+  maxLiveStreams: null,
 };
 
 describe('CostCalculator', () => {
@@ -112,10 +118,11 @@ describe('/admin/settings', () => {
         return Response.json({ settings: body });
       },
     });
-    renderApp('/admin/settings');
+    renderApp('/admin/settings/streams');
     const user = userEvent.setup();
     // 1 streamer and 4 friends on Game (7.4 Mb/s under the 12 Mb/s cap), 5 in voice, 2 h, 20 days.
-    expect(plain((await screen.findByTestId('estimate-total')).textContent)).toBe('542 GB');
+    await screen.findByTestId('estimate-summary');
+    expect(summary()).toBe('542 GB a month');
 
     const viewers = screen.getByLabelText('Viewers per stream', {
       selector: '[id$="-maxViewersPerStream"]',
@@ -123,10 +130,14 @@ describe('/admin/settings', () => {
     await user.clear(viewers);
     await user.type(viewers, '2');
     // The scenario's 4 friends are held to 2.
-    expect(plain(screen.getByTestId('estimate-total').textContent)).toBe('277 GB');
+    expect(summary()).toBe('277 GB a month');
+    // The overheads are on another screen: the draft follows.
+    await user.click(screen.getByTestId('row-cycle'));
+    await user.click(await screen.findByRole('switch', { name: 'Include measured overheads' }));
+    expect(summary()).toBe('416 GB a month');
+    await user.click(screen.getByTestId('row-estimate'));
+    expect(plain((await screen.findByTestId('estimate-total')).textContent)).toBe('416 GB');
     expect(screen.getByText('Your settings allow 2 viewers per stream.')).toBeInTheDocument();
-    await user.click(screen.getByRole('switch', { name: 'Include measured overheads' }));
-    expect(plain(screen.getByTestId('estimate-total').textContent)).toBe('416 GB');
 
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Settings saved.')).toBeInTheDocument();
@@ -141,7 +152,7 @@ describe('/admin/settings', () => {
         Response.json({ settings: { ...SETTINGS, maxFps: 120, maxBitrateKbps: 13_000 } }),
       'GET /api/admin/overview': () => Response.json({}),
     });
-    renderApp('/admin/settings');
+    renderApp('/admin/settings/streams');
     const user = userEvent.setup();
     const max120 = await screen.findByTestId('fps120-max120');
     // 20 + 3.5 + 1 Mb/s and the sound; 13 Mb/s leave the top layer ~8.4.
@@ -169,7 +180,7 @@ describe('/admin/settings', () => {
         }),
       'GET /api/admin/overview': () => Response.json({}),
     });
-    renderApp('/admin/settings');
+    renderApp('/admin/settings/streams');
     const user = userEvent.setup();
     const native = await screen.findByTestId('cap-native');
     expect(plain(native.textContent)).toContain('Raise to 30 Mb/s');
@@ -189,7 +200,7 @@ describe('/admin/settings', () => {
         Response.json({ settings: { ...SETTINGS, maxFps: 120, maxBitrateKbps: 13_000 } }),
       'GET /api/admin/overview': () => Response.json({}),
     });
-    renderApp('/admin/settings');
+    renderApp('/admin/settings/streams');
     const user = userEvent.setup();
     const max120 = await screen.findByTestId('fps120-max120');
     await user.click(within(max120).getByRole('button', { name: 'Raise to 25 Mb/s' }));
@@ -218,7 +229,7 @@ describe('/admin/settings', () => {
         return Response.json({ settings: body });
       },
     });
-    renderApp('/admin/settings');
+    renderApp('/admin/settings/access');
     const user = userEvent.setup();
     const inviteOnly = await screen.findByRole('switch', { name: 'Invite-only sign-up' });
     const adminSpaces = screen.getByRole('switch', {
@@ -246,7 +257,7 @@ describe('/admin/settings', () => {
         return Response.json({ settings: body });
       },
     });
-    renderApp('/admin/settings');
+    renderApp('/admin/settings/av1');
     const user = userEvent.setup();
     const allow = await screen.findByRole('switch', { name: 'Allow AV1' });
     expect(allow).not.toBeChecked();
@@ -300,7 +311,7 @@ describe('/admin/settings', () => {
         return Response.json({ settings: body });
       },
     });
-    renderApp('/admin/settings');
+    renderApp('/admin/settings/budget');
     const user = userEvent.setup();
     const free = await screen.findByRole('radio', { name: /Free tier/ });
     expect(free).toBeChecked();
@@ -314,10 +325,15 @@ describe('/admin/settings', () => {
     expect(card('5000')).toContain('Up to $200.00 a month');
     expect(card('5000')).toContain('About 154.3 hours');
     expect(card('unlimited')).toContain('No cap on the cost');
-    // The estimate follows the chosen limit.
-    expect(screen.getByTestId('estimate-fit')).toHaveTextContent('Fits your 1,000 GB limit');
+    // The estimate follows the chosen limit, and the list shows it.
+    expect(screen.getByTestId('row-budget')).toHaveTextContent('1,000 GB');
     await user.click(screen.getByRole('radio', { name: /2,000 GB/ }));
-    expect(screen.getByTestId('estimate-fit')).toHaveTextContent('Fits your 2,000 GB limit');
+    expect(screen.getByTestId('row-budget')).toHaveTextContent('2,000 GB');
+    expect(screen.getByTestId('row-budget')).toHaveTextContent('Unsaved');
+    await user.click(screen.getByTestId('estimate-bar'));
+    const sheet = await screen.findByRole('dialog', { name: 'Monthly estimate' });
+    expect(within(sheet).getByTestId('estimate-fit')).toHaveTextContent('Fits your 2,000 GB limit');
+    await user.keyboard('{Escape}');
 
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Settings saved.')).toBeInTheDocument();
@@ -334,7 +350,7 @@ describe('/admin/settings', () => {
         return Response.json({ settings: body });
       },
     });
-    renderApp('/admin/settings');
+    renderApp('/admin/settings/budget');
     const user = userEvent.setup();
     await user.click(await screen.findByRole('radio', { name: /Custom/ }));
     const gb = screen.getByLabelText('Limit (GB)');
@@ -368,7 +384,7 @@ describe('/admin/settings', () => {
       'GET /api/me': me({}, { isPlatformAdmin: true }),
       'GET /api/admin/settings': () => Response.json({ settings: SETTINGS }),
     });
-    renderApp('/admin/settings');
+    renderApp('/admin/settings/budget');
     const user = userEvent.setup();
     expect(await screen.findByLabelText('When the limit is reached')).toBeInTheDocument();
     await user.click(screen.getByRole('radio', { name: /Unlimited/ }));
@@ -384,7 +400,7 @@ describe('/admin/settings', () => {
       'GET /api/me': me({}, { isPlatformAdmin: true }),
       'GET /api/admin/settings': () => Response.json({ settings: SETTINGS }),
     });
-    renderApp('/admin/settings');
+    renderApp('/admin/settings/cycle');
     const user = userEvent.setup();
     const day = await screen.findByLabelText('Billing cycle reset day');
     await user.clear(day);
@@ -489,6 +505,7 @@ const OVERVIEW: Overview = {
       streamMinutes: 0,
     },
   ],
+  liveStreams: { count: null, limit: null },
 };
 
 describe('/admin overview', () => {
@@ -508,7 +525,10 @@ describe('/admin overview', () => {
     });
     renderApp('/admin');
     const user = userEvent.setup();
-    expect(await screen.findByText('412 of 1,000 GB')).toBeInTheDocument();
+    // From 1024 px the cycle's usage is the screen shown next to the list.
+    expect(await screen.findByTestId('usage-summary')).toBeInTheDocument();
+    expect(detail().getByText('412 of 1,000 GB')).toBeInTheDocument();
+    expect(screen.getByTestId('row-usage')).toHaveTextContent('412 of 1,000 GB');
     expect(screen.getByText('412 GB estimated')).toBeInTheDocument();
     expect(screen.getByText('398.5 GB reported')).toBeInTheDocument();
     expect(screen.getByText('5 days')).toBeInTheDocument();
@@ -521,7 +541,8 @@ describe('/admin overview', () => {
       '412 of 1,000 GB · $0.00 so far · projected $0.00 this month',
     );
 
-    await user.click(screen.getByRole('button', { name: 'Suspend Friends' }));
+    await user.click(screen.getByTestId('row-spaces'));
+    await user.click(await screen.findByRole('button', { name: 'Suspend Friends' }));
     expect(
       await screen.findByRole('button', { name: 'Lift the suspension of Friends' }),
     ).toBeInTheDocument();
@@ -529,6 +550,8 @@ describe('/admin overview', () => {
     expect(
       calls.some((c) => c.method === 'POST' && c.path === '/api/admin/spaces/s_1/suspend'),
     ).toBe(true);
+    // The list's row counts the suspended space.
+    expect(screen.getByTestId('row-spaces')).toHaveTextContent('1 suspended');
   });
 });
 
@@ -618,7 +641,7 @@ describe('/admin Cloudflare limits', () => {
           debug: DEBUG,
         }),
     });
-    renderApp('/admin');
+    renderApp('/admin/limits');
     expect(await screen.findByText('72,000 of 100,000 (72%)')).toBeInTheDocument();
     expect(screen.getByTestId('limits-plan').textContent).toBe('Workers Free');
     expect(screen.getByText("Detected from the account's subscriptions")).toBeInTheDocument();
@@ -652,7 +675,7 @@ describe('/admin Cloudflare limits', () => {
       screen.getByText('Estimated: Worker and Durable Object invocations × 10% sampling'),
     ).toBeInTheDocument();
     expect(screen.getByTestId('limits-logs-note').textContent).toContain(
-      'Cloudflare keeps only 1 % of the logs until 00:00 UTC; Openlive keeps working',
+      'stops keeping them at the limit until 00:00 UTC; Openlive keeps working',
     );
   });
 
@@ -679,7 +702,7 @@ describe('/admin Cloudflare limits', () => {
         }),
       'PUT /api/admin/workers-plan': () => Response.json({ plan: 'paid' }),
     });
-    renderApp('/admin');
+    renderApp('/admin/limits');
     expect(await screen.findByText('Plan unknown: choose your plan')).toBeInTheDocument();
     expect(
       screen.getByText('Not detected (the API token needs Billing Read); choose it here'),
@@ -699,6 +722,51 @@ describe('/admin Cloudflare limits', () => {
           JSON.stringify(c.body) === '{"plan":"paid"}',
       ),
     ).toBe(true);
+  });
+});
+
+describe('/admin Cloudflare limits on Workers Paid', () => {
+  it('counts over the detected billing cycle and adds the Worker CPU time', async () => {
+    const MONTH_FIGURES = { ...TODAY, workerCpuMs: { used: 36_000_000 } };
+    fakeApi({
+      'GET /api/me': me({}, { isPlatformAdmin: true }),
+      'GET /api/admin/overview': () => Response.json(OVERVIEW),
+      'GET /api/admin/limits': () =>
+        Response.json({
+          plan: { setting: 'detect', detected: 'paid', detection: null, effective: 'paid' },
+          fetchedAt: Date.UTC(2026, 10, 28, 12),
+          resetsAt: Date.UTC(2026, 10, 29),
+          today: TODAY,
+          last24h: LAST_24H,
+          month: {
+            start: '2026-11-11',
+            end: '2026-12-11',
+            source: 'detected',
+            figures: MONTH_FIGURES,
+            overageUsd: 0.12,
+          },
+          limits: {
+            ...LIMITS,
+            paidMonthly: { ...LIMITS.paidMonthly, workerCpuMs: 30_000_000 },
+            paidUsdPerMillion: { ...LIMITS.paidUsdPerMillion, workerCpuMs: 0.02 },
+          },
+          logs: { ...LOGS, month: { used: 1_000 } },
+          debug: [],
+        }),
+    });
+    renderApp('/admin/limits');
+    expect(await screen.findByTestId('limits-freshness')).toHaveTextContent(
+      'Billing cycle Nov 11, 2026 – Dec 11, 2026: detected from your Workers Paid subscription',
+    );
+    const cpu = document.querySelector('tr[data-metric="workerCpuMs"]');
+    expect(cpu).not.toBeNull();
+    expect(cpu).toHaveTextContent('Worker CPU time (ms)');
+    // 6 M ms beyond the 30 M included, at $0.02 a million.
+    expect(cpu).toHaveTextContent('$0.12');
+    expect(screen.getByText('This billing cycle', { selector: 'th' })).toBeInTheDocument();
+    expect(screen.getByTestId('limits-logs-note')).toHaveTextContent(
+      '50 GB included per billing cycle',
+    );
   });
 });
 
@@ -726,13 +794,19 @@ describe('/admin overview with a larger limit', () => {
           },
         }),
     });
-    renderApp('/admin');
+    renderApp('/admin/usage');
     expect(await screen.findByTestId('quota-strip')).toBeInTheDocument();
     expect(plain(screen.getByTestId('quota-strip').textContent)).toBe(
       '1,200 of 1,500 GB · $10.00 so far · projected $25.00 this month',
     );
     expect(screen.getByText('1,500 GB: new streams stop at the limit')).toBeInTheDocument();
-    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(detail().getByRole('progressbar')).toBeInTheDocument();
+    // The list says how much of the limit is used, as a warning above 70 %.
+    expect(screen.getByTestId('row-budget')).toHaveTextContent('1,500 GB');
+    expect(within(screen.getByTestId('row-budget')).getByText('80% used')).toHaveAttribute(
+      'data-tone',
+      'warning',
+    );
   });
 
   it('says there is no limit when unlimited', async () => {
@@ -746,7 +820,8 @@ describe('/admin overview with a larger limit', () => {
     });
     renderApp('/admin');
     expect(await screen.findByText('412 GB, no limit')).toBeInTheDocument();
-    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    expect(detail().queryByRole('progressbar')).not.toBeInTheDocument();
+    expect(screen.getByTestId('row-budget')).toHaveTextContent('No limit');
     expect(screen.getByText(/No limit: new streams are never blocked/)).toBeInTheDocument();
   });
 });
@@ -758,11 +833,20 @@ describe('/admin accounts in no space', () => {
       'GET /api/admin/overview': () => Response.json(OVERVIEW),
     });
     renderApp('/admin');
-    expect(
-      await screen.findByRole('heading', { name: 'Accounts in no space' }),
-    ).toBeInTheDocument();
-    const link = screen.getByRole('link', { name: 'Review accounts in no space' });
+    const link = await screen.findByTestId('row-unattached');
+    expect(link).toHaveTextContent('Accounts in no space');
     expect(link).toHaveAttribute('href', '/admin/users?filter=no_space');
+    expect(screen.getByTestId('row-users')).toHaveAttribute('href', '/admin/users');
+  });
+
+  it('sends the old #admin-unattached anchor to the filtered users page', async () => {
+    fakeApi({
+      'GET /api/me': me({}, { isPlatformAdmin: true }),
+      'GET /api/admin/users': () => Response.json({ users: [], nextCursor: null }),
+    });
+    const router = renderApp('/admin#admin-unattached');
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/users'));
+    expect(router.state.location.search).toEqual({ filter: 'no_space' });
   });
 });
 

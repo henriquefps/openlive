@@ -13,7 +13,9 @@
 //   100,000/day; Paid 25 billion/month + $0.001/million read, 50 million/month + $1.00/million
 //   written.
 // - developers.cloudflare.com/workers/platform/limits/ and /pricing/: Free 100,000 requests/day;
-//   Paid 10 million/month + $0.30/million (and a $5 monthly minimum).
+//   Paid 10 million/month + $0.30/million (and a $5 monthly minimum). Paid also bills CPU time:
+//   30 million CPU ms/month included + $0.02/million (checked 2026-12-03). Workers Free has no
+//   daily CPU total, only 10 ms per invocation, so CPU is a Paid-only figure (PAID_METRICS).
 // Free limits are hard caps that Cloudflare documents as resetting at 00:00 UTC: past one, every
 // further operation of that kind fails until then. A block has been seen to outlast 00:00 UTC
 //. Paid amounts are included each month and billed beyond.
@@ -40,7 +42,15 @@ export const FREE_TIER_DAILY = {
   workerRequests: 100_000,
 } as const satisfies Record<LimitMetric, number>;
 
-/** Workers Paid: included per month. */
+/**
+ * Workers Paid also counts these, against the included amounts of the billing cycle: the daily
+ * limits plus the Worker's CPU time (ms), which Workers Free has no daily total for. They are read
+ * only on Workers Paid, so a Free instance makes the same queries as before.
+ */
+export const PAID_METRICS = [...LIMIT_METRICS, 'workerCpuMs'] as const;
+export type PaidMetric = (typeof PAID_METRICS)[number];
+
+/** Workers Paid: included per billing cycle (Cloudflare says "monthly"). */
 export const PAID_MONTHLY_INCLUDED = {
   doRowsWritten: 50_000_000,
   doRowsRead: 25_000_000_000,
@@ -49,7 +59,8 @@ export const PAID_MONTHLY_INCLUDED = {
   d1RowsWritten: 50_000_000,
   d1RowsRead: 25_000_000_000,
   workerRequests: 10_000_000,
-} as const satisfies Record<LimitMetric, number>;
+  workerCpuMs: 30_000_000,
+} as const satisfies Record<PaidMetric, number>;
 
 /** Workers Paid: USD per million beyond the included amount (list prices). */
 export const PAID_USD_PER_MILLION = {
@@ -60,28 +71,42 @@ export const PAID_USD_PER_MILLION = {
   d1RowsWritten: 1,
   d1RowsRead: 0.001,
   workerRequests: 0.3,
-} as const satisfies Record<LimitMetric, number>;
+  workerCpuMs: 0.02,
+} as const satisfies Record<PaidMetric, number>;
 
 /** The admin panel warns from this share of a limit, and shows it as critical from the next. */
 export const LIMIT_WARN_RATIO = 0.7;
 export const LIMIT_CRITICAL_RATIO = 0.9;
 
-// Workers Logs, checked on 2026-10-28:
-// - developers.cloudflare.com/workers/platform/pricing/ ("Log Events Written"): Workers Free
-//   200,000 a day (3 days kept); Workers Paid 20 million a month, then $0.60 per million.
+// Workers Logs, checked on 2026-12-03:
+// - developers.cloudflare.com/observability/pricing/: since 2026-12-01 Workers Logs are billed by
+//   volume as Observability: Workers Free ingests 0.5 GB a day (ingestion stops at the limit until
+//   00:00 UTC; requests are not refused), Workers Paid includes 50 GB per billing cycle, then
+//   $0.25 per GB. Storage (10 GB-month included on Paid, 7 days kept) is left out: it follows
+//   ingestion.
 // - developers.cloudflare.com/workers/observability/logs/workers-logs/: one invocation log per
 //   invocation plus each console line; head_sampling_rate keeps that share of invocations with
-//   all their logs. Past the limit "a 1% head-based sample will be applied for the remainder of
-//   the day": logs are thinned, requests are not refused.
-// - developers.cloudflare.com/observability/pricing/: from 2026-12-01 Workers Logs move to
-//   Observability pricing, Free 0.5 GB ingested a day (ingestion stops at the limit until
-//   00:00 UTC), Paid 50 GB a month then $0.25 per GB. Measured in bytes, not events.
+//   all their logs.
+// Cloudflare reports no log volume to the API, so the panel estimates events (invocations times
+// the sampling) and turns the limits into events at LOG_EVENT_BYTES each. 2,500 bytes is on the
+// large side for an invocation log, so the estimate reaches the limits early: on Free the
+// 0.5 GB a day are 200,000 events, the limit the panel used before the change.
 
-/** Workers Free: log events written a day. */
-export const LOGS_FREE_DAILY = 200_000;
-/** Workers Paid: log events included a month, and USD per million beyond. */
-export const LOGS_PAID_MONTHLY_INCLUDED = 20_000_000;
-export const LOGS_PAID_USD_PER_MILLION = 0.6;
+/** Bytes one log event is counted as (an invocation log with its fields; conservative). */
+export const LOG_EVENT_BYTES = 2_500;
+/** Workers Free: GB of logs ingested a day. */
+export const LOGS_FREE_DAILY_GB = 0.5;
+/** Workers Paid: GB of logs included per billing cycle, and USD per GB beyond. */
+export const LOGS_PAID_INCLUDED_GB = 50;
+export const LOGS_PAID_USD_PER_GB = 0.25;
+
+/** The same limits in estimated events (the panel's unit). */
+export const LOGS_FREE_DAILY = Math.floor((LOGS_FREE_DAILY_GB * 1e9) / LOG_EVENT_BYTES);
+export const LOGS_PAID_MONTHLY_INCLUDED = Math.floor(
+  (LOGS_PAID_INCLUDED_GB * 1e9) / LOG_EVENT_BYTES,
+);
+/** USD per million estimated events beyond the included amount. */
+export const LOGS_PAID_USD_PER_MILLION = ((1e6 * LOG_EVENT_BYTES) / 1e9) * LOGS_PAID_USD_PER_GB;
 /** The template's head_sampling_rate (wrangler.jsonc env.production). */
 export const DEFAULT_LOG_SAMPLING = 0.1;
 

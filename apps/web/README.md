@@ -42,6 +42,12 @@ pnpm --filter @openlive/web dev   # web on http://localhost:5179, /api proxied t
 - `src/components/ui/` is shadcn source added by its CLI. After `pnpm dlx shadcn@latest add`,
   replace any `from "cn"` import with `@/lib/utils`, remove the `cn` package it adds, run
   Prettier, and keep the label props added to `sidebar.tsx` and `sheet.tsx` (no English literals).
+- Settings pages (`/settings`, and the platform admin's) are a short list of rows that each open
+  their own screen (`/settings/<screen>`): one page per screen below 1024 px, list and screen side
+  by side from 1024 px. The list, the layout and the URL helpers live in `src/components/settings`
+  (API in its `index.ts`); the screens of `/settings` and the old links they replace are in
+  `src/routes/settings-screens.ts`. Each screen has a line under its title and each control a
+  line saying what it changes.
 - `/dev/components` shows `StreamCard` and `StatusBadge` with fixture data. It exists in the dev
   server and in `vite build --mode development`; a production build drops it.
 

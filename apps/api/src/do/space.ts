@@ -17,7 +17,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { CONNECT_PATH, decodeConnectContext } from '../room/connect';
 import { maySee, presenceAccess } from '../space/access';
 import type { RoomPresenceUpdate, SpaceAttachment, SpaceConnectContext } from '../space/types';
-import { brakeUntil, Dormancy } from './limits-brake';
+import { brakeStops, brakeUntil, Dormancy } from './limits-brake';
 import {
   BREAKER_CLOSE_CODE,
   BREAKER_CLOSE_REASON,
@@ -113,9 +113,12 @@ export class SpaceDO extends DurableObject<Env> {
 
   // --- WebSocket events ---
 
-  override webSocketMessage(ws: WebSocket, frame: string | ArrayBuffer): void {
+  override async webSocketMessage(ws: WebSocket, frame: string | ArrayBuffer): Promise<void> {
     const me = attachmentOf(ws);
     if (me.closing) return;
+    // The limits brake, at every message like the room: brakeSleep reaches only
+    // the objects the cron lists, so one awake outside the list stops here.
+    if (await brakeStops(this.ctx, this.env.DB, this.dormancy)) return;
     if (!this.breaker.enter('message') || !this.breaker.socketMessage(me.connectionId)) {
       this.disconnect(ws, BREAKER_CLOSE_CODE);
       return;

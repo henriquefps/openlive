@@ -145,6 +145,55 @@ export function billingCycle(now: Date, resetDay: number): BillingCycle {
   };
 }
 
+/**
+ * Where a billing cycle came from: `detected` from the Cloudflare account's Workers Paid
+ * subscription (its current period), `manual` from the admin's reset day, `calendar` the calendar
+ * month (reset day 1, the default).
+ */
+export type CycleSource = 'detected' | 'manual' | 'calendar';
+
+export interface ResolvedCycle extends BillingCycle {
+  source: CycleSource;
+}
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** A detected cycle as stored: two UTC days, `start` before `end`; anything else is null. */
+export function cycleOf(value: unknown): BillingCycle | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const { start, end } = value as Record<string, unknown>;
+  if (typeof start !== 'string' || typeof end !== 'string') return null;
+  if (!ISO_DAY.test(start) || !ISO_DAY.test(end)) return null;
+  const s = Date.parse(`${start}T00:00:00Z`);
+  const e = Date.parse(`${end}T00:00:00Z`);
+  return Number.isFinite(s) && Number.isFinite(e) && s < e ? { start, end } : null;
+}
+
+/**
+ * The billing cycle containing `now`, in this order: the cycle detected from the account (moved on
+ * month by month from its start day once `now` is past it, until the next detection), the admin's
+ * reset day (`manualDay`, 2–31), then the calendar month. A reset day of 1 is the calendar month.
+ */
+export function resolveCycle(
+  now: Date,
+  detected: BillingCycle | null,
+  manualDay: number | null,
+): ResolvedCycle {
+  const known = cycleOf(detected);
+  if (known) {
+    const t = now.getTime();
+    if (t >= Date.parse(`${known.start}T00:00:00Z`) && t < Date.parse(`${known.end}T00:00:00Z`)) {
+      return { ...known, source: 'detected' };
+    }
+    const day = Number(known.start.slice(8, 10));
+    return { ...billingCycle(now, day), source: 'detected' };
+  }
+  if (manualDay !== null && Number.isInteger(manualDay) && manualDay >= 2 && manualDay <= 31) {
+    return { ...billingCycle(now, manualDay), source: 'manual' };
+  }
+  return { ...billingCycle(now, 1), source: 'calendar' };
+}
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**

@@ -5,7 +5,6 @@ import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { revokeSession, type Session, sessionsQuery } from '../api/auth.ts';
 import { errorBodyOf } from '../api/client.ts';
@@ -15,33 +14,28 @@ import { describeUserAgent } from '../lib/user-agent.ts';
 
 /**
  * Settings > Sessions: the browsers and mobile apps signed in to this account, each with a revoke
- * button. Revoking an app also closes its connections at once.
+ * button. Revoking an app also closes its connections at once. The screen's title and description
+ * are the settings page's.
  */
-export function SessionsCard() {
+export function SessionsSettings() {
   const { t } = useTranslation();
   const sessions = useQuery(sessionsQuery);
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('settings.sessions.title')}</CardTitle>
-        <CardDescription>{t('settings.sessions.description')}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        {sessions.isPending ? (
-          <Skeleton className="h-14 w-full" />
-        ) : sessions.isError ? (
-          <p className="text-sm text-destructive" role="alert">
-            {translateError(errorBodyOf(sessions.error), t)}
-          </p>
-        ) : (
-          <ul className="flex flex-col divide-y">
-            {sessions.data.sessions.map((session) => (
-              <SessionRow key={session.id} session={session} />
-            ))}
-          </ul>
-        )}
-      </CardContent>
-    </Card>
+    <div data-testid="sessions-settings">
+      {sessions.isPending ? (
+        <Skeleton className="h-14 w-full" />
+      ) : sessions.isError ? (
+        <p className="text-sm text-destructive" role="alert">
+          {translateError(errorBodyOf(sessions.error), t)}
+        </p>
+      ) : (
+        <ul className="flex flex-col divide-y rounded-lg border px-4 py-3">
+          {sessions.data.sessions.map((session) => (
+            <SessionRow key={session.id} session={session} />
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 

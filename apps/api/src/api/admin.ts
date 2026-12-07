@@ -15,6 +15,7 @@ import { instanceClaimable } from '../auth/signup';
 import { auditStatement } from '../db/audit';
 import {
   FRAME_RATES,
+  LIVE_STREAM_CAP_BOUNDS,
   platformCapabilities,
   PRESET_CODECS,
   type PlatformSettings,
@@ -28,6 +29,7 @@ import { allOpenRoomIds, openRoomIds } from '../db/rooms';
 import { getSpace } from '../db/spaces';
 import { getUser, type User } from '../db/users';
 import { ApiError } from '../errors';
+import { countLiveStreams } from '../usage/live-streams';
 import { monthTotalsBySpace } from '../usage/meter';
 import { instanceQuota } from '../usage/quota';
 import { type AppEnv, body, type Ctx, requireUser } from './context';
@@ -110,8 +112,10 @@ export const adminClaimable = (c: Ctx): Promise<boolean> => instanceClaimable(c.
 admin.get('/admin/overview', async (c) => {
   await platformAdmin(c, 'platform.usage.view', {});
   const db = c.env.DB;
-  const quota = await instanceQuota(db, new Date());
-  const [{ results: spaces }, totals] = await Promise.all([
+  const settings = await platformSettings(db);
+  const quota = await instanceQuota(db, new Date(), settings);
+  const liveLimit = settings.maxLiveStreams;
+  const [{ results: spaces }, totals, live] = await Promise.all([
     db
       .prepare(
         `SELECT s.id, s.name, s.slug, s.created_at, s.suspended_at,
@@ -128,6 +132,8 @@ admin.get('/admin/overview', async (c) => {
         members: number;
       }>(),
     monthTotalsBySpace(db, quota.cycle),
+    // Only counted while the cap is set: the rows are refreshed only then.
+    liveLimit === null ? Promise.resolve(null) : countLiveStreams(db, Date.now()),
   ]);
   const bySpace = new Map(totals.map((t) => [t.spaceId, t]));
   const { state } = quota;
@@ -154,6 +160,11 @@ admin.get('/admin/overview', async (c) => {
         cost: quota.projection.cost,
       },
     },
+    /**
+     * Streams live across the instance against the cap. Both null while the cap
+     * is off: the count is kept only while a cap is set, so the default writes nothing for it.
+     */
+    liveStreams: { count: live, limit: liveLimit },
     usage: {
       estimatedGB: quota.estimate.egressGB,
       realGB: quota.realGB,
@@ -213,6 +224,8 @@ const settingsInput = z.strictObject({
   backgroundPause: z.boolean(),
   idleCheck: z.boolean(),
   cycleResetDay: z.number().int().min(1).max(31),
+  // Null turns the cap off; optional so that a client from before the cap keeps the current value.
+  maxLiveStreams: int(LIVE_STREAM_CAP_BOUNDS).nullable().optional(),
   overheads: z.boolean(),
   signup: z.enum(SIGNUP_POLICIES),
   spaceCreation: z.enum(SPACE_CREATION_POLICIES),
@@ -228,8 +241,12 @@ const settingsInput = z.strictObject({
     )
     .optional(),
 }) satisfies z.ZodType<
-  Omit<PlatformSettings, 'capabilities' | 'maxCamerasPerRoom' | 'allowAv1' | 'presetCodecs'> & {
+  Omit<
+    PlatformSettings,
+    'capabilities' | 'maxCamerasPerRoom' | 'allowAv1' | 'presetCodecs' | 'maxLiveStreams'
+  > & {
     capabilities?: PlatformSettings['capabilities'] | undefined;
+    maxLiveStreams?: number | null | undefined;
     maxCamerasPerRoom?: number | undefined;
     allowAv1?: boolean | undefined;
     presetCodecs?: PlatformSettings['presetCodecs'] | undefined;
@@ -255,10 +272,13 @@ admin.put('/admin/settings', async (c) => {
   const maxCamerasPerRoom = input.maxCamerasPerRoom ?? camerasBefore;
   const allowAv1 = input.allowAv1 ?? before.allowAv1;
   const presetCodecs = input.presetCodecs ?? before.presetCodecs;
+  // A lower cap never ends a live stream: it only refuses go-lives while the count is at it.
+  const maxLiveStreams =
+    input.maxLiveStreams === undefined ? before.maxLiveStreams : input.maxLiveStreams;
   const now = Date.now();
   const saved = await savePlatformSettings(
     c.env.DB,
-    { ...input, capabilities, maxCamerasPerRoom, allowAv1, presetCodecs },
+    { ...input, capabilities, maxCamerasPerRoom, allowAv1, presetCodecs, maxLiveStreams },
     user.id,
     now,
   );

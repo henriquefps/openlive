@@ -5,7 +5,7 @@ import { useSyncExternalStore } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HubContext } from '../src/hub/use-hub.ts';
 import { HubNotices, NoticeProvider } from '../src/notices/AppNotices.tsx';
-import { NotificationSettingsCard } from '../src/notices/NotificationSettingsCard.tsx';
+import { NotificationSettings } from '../src/notices/NotificationSettingsCard.tsx';
 import {
   loadNoticeSettings,
   noticeSettings,
@@ -16,7 +16,7 @@ import type { VoiceClient } from '../src/voice/client.ts';
 import { DEFAULT_DUCKING, loadDucking, streamDucking } from '../src/voice/ducking.ts';
 import { VoiceBar } from '../src/voice/VoiceBar.tsx';
 import { VoicePresence } from '../src/voice/VoicePeople.tsx';
-import { VoiceSettingsCard } from '../src/voice/VoiceSettingsCard.tsx';
+import { VoiceSettings } from '../src/voice/VoiceSettingsCard.tsx';
 import en from '@openlive/client/locales/en/translation.json';
 import ptBR from '@openlive/client/locales/pt-BR/translation.json';
 import { connectedHub } from './hub-fakes.ts';
@@ -43,7 +43,7 @@ afterEach(() => {
 describe('Settings → Notifications', () => {
   it('lists each notice with its default, and remembers a change', async () => {
     const user = userEvent.setup();
-    render(<NotificationSettingsCard />);
+    render(<NotificationSettings />);
     const card = screen.getByTestId('notification-settings');
     const toggle = (name: string) => within(card).getByRole('switch', { name });
     expect(toggle('Someone starts streaming')).toBeChecked();
@@ -61,7 +61,7 @@ describe('Settings → Notifications', () => {
 
   it('"mute all" keeps the toggles and turns the volume and the previews off', async () => {
     const user = userEvent.setup();
-    render(<NotificationSettingsCard />);
+    render(<NotificationSettings />);
     const card = screen.getByTestId('notification-settings');
     expect(within(card).getByRole('slider', { name: /Volume/ })).not.toHaveAttribute(
       'data-disabled',
@@ -79,7 +79,7 @@ describe('Settings → Notifications', () => {
 describe('Settings → Voice: ducking', () => {
   it('on by default at −12 dB; off is remembered and disables the amount', async () => {
     const user = userEvent.setup();
-    render(<VoiceSettingsCard />);
+    render(<VoiceSettings />);
     const card = screen.getByTestId('voice-settings');
     const duck = within(card).getByRole('switch', {
       name: 'Lower the stream while someone speaks',

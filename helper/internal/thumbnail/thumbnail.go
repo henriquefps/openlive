@@ -94,16 +94,32 @@ func (p *Policy) Next(now time.Time) Action {
 // attempt waits a full interval (a failing instance is never hammered); a refused
 // placeholder is not tried again.
 func (p *Policy) Done(a Action, now time.Time, err error) {
+	wait := p.interval
+	var we *WaitError
+	if errors.As(err, &we) {
+		wait = max(wait, we.Wait)
+	}
 	switch a {
 	case Snapshot:
-		p.next = now.Add(p.interval)
+		p.next = now.Add(wait)
 	case Placeholder:
 		if err == nil || !Retryable(err) {
 			p.placeholderDue = false
 		}
-		p.next = now.Add(p.interval)
+		p.next = now.Add(wait)
 	}
 }
+
+// WaitError wraps an answer that asks to wait before the next upload (429, or 503
+// do_quota_exceeded: the instance's quota or limits brake). Until Wait is over the runner
+// sends nothing, so a limited instance is not asked every 10 s.
+type WaitError struct {
+	Wait time.Duration
+	Err  error
+}
+
+func (e *WaitError) Error() string { return e.Err.Error() }
+func (e *WaitError) Unwrap() error { return e.Err }
 
 // Retryable tells a transient upload failure (network, 5xx, rate limit) from a refusal.
 // The uploader marks refusals with ErrRefused.

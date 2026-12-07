@@ -11,9 +11,18 @@ import {
   nextUtcMidnight,
   overageUsd,
   resetLimitsCache,
+  resolvePlan,
   SUBSCRIPTIONS_ENDPOINT,
 } from '../src/usage/cloudflare-limits';
-import { LIMIT_METRICS, logSamplingOf, PAID_MONTHLY_INCLUDED } from '../src/usage/free-tier';
+import {
+  LIMIT_METRICS,
+  LOGS_FREE_DAILY,
+  LOGS_PAID_MONTHLY_INCLUDED,
+  LOGS_PAID_USD_PER_MILLION,
+  logSamplingOf,
+  PAID_METRICS,
+  PAID_MONTHLY_INCLUDED,
+} from '../src/usage/free-tier';
 import { GRAPHQL_ENDPOINT } from '../src/usage/realtime-usage';
 
 // The admin's Cloudflare limits panel against mocked Cloudflare APIs: never a real
@@ -62,7 +71,7 @@ function fakeCloudflare(
     }
     expect(String(url)).toBe(GRAPHQL_ENDPOINT);
     const { query } = JSON.parse(body) as { query: string };
-    const metric = LIMIT_METRICS.find((m) => {
+    const metric = PAID_METRICS.find((m) => {
       const s = METRIC_SOURCES[m];
       return query.includes(`${s.dataset}(`) && query.includes(`sum { ${s.field} }`);
     });
@@ -110,6 +119,7 @@ describe('Cloudflare limits', () => {
       detected: null,
       detection: { reason: 'not_configured', missing: ['CLOUDFLARE_API_TOKEN'] },
       effective: 'paid',
+      detectedCycle: null,
     });
     expect(report.today.doRowsWritten).toEqual({
       used: null,
@@ -201,14 +211,28 @@ describe('Cloudflare limits', () => {
     expect(bare.logs.today).toMatchObject({ used: null, reason: 'not_configured' });
   });
 
-  it('on Paid: log events beyond 20 million a month are billed at $0.60 a million', async () => {
+  it('prices Workers Logs by volume: 0.5 GB a day on Free, 50 GB a cycle then $0.25 a GB on Paid', () => {
+    // At 2,500 bytes an event, the Free day stays at the 200,000 events the panel always used.
+    expect(LOGS_FREE_DAILY).toBe(200_000);
+    expect(LOGS_PAID_MONTHLY_INCLUDED).toBe(20_000_000);
+    // A million events are 2.5 GB, $0.625.
+    expect(LOGS_PAID_USD_PER_MILLION).toBeCloseTo(0.625, 9);
+  });
+
+  it('on Paid: log events beyond the included 20 million cost $0.625 a million', async () => {
     const { fetchFn } = fakeCloudflare({ doRequests: 25_000_000, workerRequests: 5_000_000 }, [
       { state: 'Paid', rate_plan: { id: 'workers_paid', public_name: 'Workers Paid' } },
     ]);
     const report = await loadLimits({ ...config, logSampling: 1 }, 'detect', NOW, fetchFn);
     expect(report.logs.month).toEqual({ used: 30_000_000 });
-    // 24 million DO requests over the included 1 million at $0.15, 10 million log events at $0.60.
-    expect(report.month?.overageUsd).toBeCloseTo(24 * 0.15 + 10 * 0.6, 6);
+    // 24 million DO requests over the included 1 million at $0.15, 10 million log events at $0.625.
+    expect(report.month?.overageUsd).toBeCloseTo(24 * 0.15 + 10 * 0.625, 6);
+    expect(report.logs).toMatchObject({
+      bytesPerEvent: 2_500,
+      freeDailyGb: 0.5,
+      paidIncludedGb: 50,
+      paidUsdPerGb: 0.25,
+    });
     expect(logSamplingOf('0.25')).toBe(0.25);
     expect(logSamplingOf(undefined)).toBe(1);
     expect(logSamplingOf('2')).toBe(1);
@@ -218,20 +242,122 @@ describe('Cloudflare limits', () => {
   it('detects the plan from the subscriptions, or says which permission it needs', async () => {
     const plan = (subs: unknown[] | number) =>
       detectWorkersPlan('t', 'acc', fakeCloudflare({}, subs).fetchFn);
-    expect(await plan([])).toEqual({ plan: 'free' });
+    expect(await plan([])).toEqual({ plan: 'free', cycle: null });
     expect(
       await plan([{ state: 'Paid', rate_plan: { id: 'pro', public_name: 'Pro Plan' } }]),
-    ).toEqual({ plan: 'free' });
+    ).toEqual({ plan: 'free', cycle: null });
     expect(
       await plan([
         { state: 'Cancelled', rate_plan: { id: 'workers_paid', public_name: 'Workers Paid' } },
       ]),
-    ).toEqual({ plan: 'free' });
+    ).toEqual({ plan: 'free', cycle: null });
     expect(await plan([{ state: 'Paid', rate_plan: { public_name: 'Workers Bundled' } }])).toEqual({
       plan: 'paid',
+      cycle: null,
     });
+    // The billing cycle: the Workers Paid subscription's current period, not another product's.
+    expect(
+      await plan([
+        {
+          state: 'Paid',
+          current_period_start: '2026-11-03T00:00:00Z',
+          current_period_end: '2026-12-03T00:00:00Z',
+          rate_plan: { id: 'r2_paid', public_name: 'R2 Paid' },
+        },
+        {
+          state: 'Paid',
+          frequency: 'monthly',
+          current_period_start: '2026-11-11T00:00:00Z',
+          current_period_end: '2026-12-11T00:00:00Z',
+          rate_plan: { id: 'workers_paid', public_name: 'Workers Paid' },
+        },
+      ]),
+    ).toEqual({ plan: 'paid', cycle: { start: '2026-11-11', end: '2026-12-11' } });
+    // A malformed or missing period is no cycle.
+    expect(
+      await plan([
+        {
+          state: 'Paid',
+          current_period_start: 'soon',
+          current_period_end: null,
+          rate_plan: { id: 'workers_paid' },
+        },
+      ]),
+    ).toEqual({ plan: 'paid', cycle: null });
     expect(await plan(403)).toEqual({ reason: 'permission', permission: 'Billing Read' });
     expect(await plan(500)).toEqual({ reason: 'failed', detail: 'HTTP 500' });
+  });
+
+  it('on Paid reads the cycle since its start, and the CPU time in ms', async () => {
+    const subs = [
+      {
+        state: 'Paid',
+        current_period_start: '2026-10-11T00:00:00Z',
+        current_period_end: '2026-11-11T00:00:00Z',
+        rate_plan: { id: 'workers_paid', public_name: 'Workers Paid' },
+      },
+    ];
+    // cpuTimeUs comes in microseconds: 45 million µs are 45,000 ms.
+    const { fetchFn, requests } = fakeCloudflare(
+      { workerRequests: 1_000, workerCpuMs: 45e6 },
+      subs,
+    );
+    const report = await loadLimits(config, 'detect', NOW, fetchFn);
+    expect(report.plan.detectedCycle).toEqual({ start: '2026-10-11', end: '2026-11-11' });
+    expect(report.month).toMatchObject({
+      start: '2026-10-11',
+      end: '2026-11-11',
+      source: 'detected',
+      figures: { workerCpuMs: { used: 45_000 } },
+    });
+    const sinces = requests
+      .filter((r) => r.url === GRAPHQL_ENDPOINT)
+      .map((r) => (JSON.parse(r.body) as { variables: { since: string } }).variables.since);
+    expect(sinces).toContain('2026-10-11');
+    // The panel's today and last 24 hours stay the daily limits.
+    expect(Object.keys(report.today)).toEqual([...LIMIT_METRICS]);
+    // Unreadable subscriptions: the admin's day, then the calendar month.
+    resetLimitsCache();
+    const manual = await loadLimits(
+      { ...config, manualCycleDay: 20 },
+      'paid',
+      NOW,
+      fakeCloudflare({}, 403).fetchFn,
+    );
+    expect(manual.month).toMatchObject({
+      start: '2026-10-20',
+      end: '2026-11-20',
+      source: 'manual',
+    });
+    resetLimitsCache();
+    const calendar = await loadLimits(config, 'paid', NOW, fakeCloudflare({}, 403).fetchFn);
+    expect(calendar.month).toMatchObject({ start: '2026-10-01', source: 'calendar' });
+  });
+
+  it('asks for the cycle when the plan is chosen as Paid, and nothing when chosen as Free', async () => {
+    const { fetchFn, requests } = fakeCloudflare({}, [
+      {
+        state: 'Paid',
+        current_period_start: '2026-10-11T00:00:00Z',
+        current_period_end: '2026-11-11T00:00:00Z',
+        rate_plan: { id: 'workers_paid' },
+      },
+    ]);
+    expect(await resolvePlan('t', 'acc', 'free', NOW, fetchFn)).toEqual({
+      setting: 'free',
+      detected: null,
+      detection: null,
+      effective: 'free',
+      detectedCycle: null,
+    });
+    expect(requests).toHaveLength(0);
+    expect(await resolvePlan('t', 'acc', 'paid', NOW, fetchFn)).toMatchObject({
+      effective: 'paid',
+      detectedCycle: { start: '2026-10-11', end: '2026-11-11' },
+    });
+    // Cached for an hour.
+    await resolvePlan('t', 'acc', 'detect', NOW + 60_000, fetchFn);
+    expect(requests).toHaveLength(1);
   });
 
   it('a token without Account Analytics: Read leaves the figures not available', async () => {

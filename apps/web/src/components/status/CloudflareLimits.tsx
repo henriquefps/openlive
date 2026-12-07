@@ -35,12 +35,13 @@ import {
   type WorkersPlanSetting,
 } from '../../api/status.ts';
 import { translateError } from '../../i18n/errors.ts';
+import { useCycleLine } from './cycle.ts';
 import { DataCard, DataList } from '../data-list.tsx';
 import { formatUsd } from '../admin/format.ts';
 import { StatusBadge, type StatusTone } from '../StatusBadge.tsx';
 
 /**
- * /admin: the Cloudflare limits this instance can reach. On Workers Free, each
+ * /admin/limits: the Cloudflare limits this instance can reach. On Workers Free, each
  * daily cap's use today (UTC) and over the last 24 hours: Cloudflare documents a reset at 00:00
  * UTC, but a block has outlasted it, so both are shown; the app stops at 100 %. On Workers Paid,
  * the month so far against the included amounts with the overage at list prices, plus whether
@@ -51,13 +52,7 @@ export function CloudflareLimits() {
   const { t } = useTranslation();
   const limits = useQuery(limitsQuery);
   return (
-    <section className="flex flex-col gap-4" aria-labelledby="cloudflare-limits">
-      <div className="flex flex-col gap-1">
-        <h2 id="cloudflare-limits" className="text-lg font-semibold">
-          {t('admin.limits.title')}
-        </h2>
-        <p className="text-sm text-muted-foreground">{t('admin.limits.intro')}</p>
-      </div>
+    <div className="flex flex-col gap-4" data-testid="cloudflare-limits">
       {limits.isError ? (
         <Alert variant="destructive">
           <AlertDescription>{translateError(errorBodyOf(limits.error), t)}</AlertDescription>
@@ -67,7 +62,7 @@ export function CloudflareLimits() {
       ) : (
         <Report data={limits.data} />
       )}
-    </section>
+    </div>
   );
 }
 
@@ -96,24 +91,43 @@ function useFormat() {
   return { t, locale, number, percent, time };
 }
 
-const ROWS: readonly (LimitMetric | 'logEvents')[] = [...LIMIT_METRICS, 'logEvents'];
+type RowId = LimitMetric | 'workerCpuMs' | 'logEvents';
+
+/**
+ * The Worker's CPU time on Workers Paid: included per billing cycle, then billed per
+ * million ms. Workers Free has no daily CPU total, so it is a Paid-only line; null elsewhere.
+ */
+function cpuOf(data: LimitsReport, paid: boolean) {
+  const figure = data.month?.figures.workerCpuMs;
+  const included = data.limits.paidMonthly.workerCpuMs;
+  const perMillion = data.limits.paidUsdPerMillion.workerCpuMs;
+  if (!paid || !figure || included === undefined || perMillion === undefined) return null;
+  const over = figure.used === null ? null : Math.max(0, figure.used - included);
+  return { figure, included, overUsd: over === null ? null : (over / 1_000_000) * perMillion };
+}
 
 function Report({ data }: { data: LimitsReport }) {
   const { t, time, locale } = useFormat();
+  const cycleLine = useCycleLine();
   const paid = data.plan.effective === 'paid';
+  const cpu = cpuOf(data, paid);
+  const rows: RowId[] = [...LIMIT_METRICS, ...(cpu ? (['workerCpuMs'] as const) : []), 'logEvents'];
+  const month = data.month;
   return (
     <>
       <Plan data={data} />
       <p className="text-sm text-muted-foreground" data-testid="limits-freshness">
         {[
           paid
-            ? t('admin.limits.monthSoFar', { start: data.month?.start ?? '' })
+            ? month?.end && month.source
+              ? cycleLine({ start: month.start, end: month.end, source: month.source })
+              : t('admin.limits.monthSoFar', { start: month?.start ?? '' })
             : t('admin.limits.resets', { time: time.format(data.resetsAt) }),
           t('admin.limits.updated', { time: time.format(data.fetchedAt) }),
         ].join(' · ')}
       </p>
       <DataList
-        items={ROWS}
+        items={rows}
         getKey={(row) => row}
         renderTable={() => (
           <Table className="table-fixed">
@@ -138,11 +152,18 @@ function Report({ data }: { data: LimitsReport }) {
               {LIMIT_METRICS.map((metric) => (
                 <Row key={metric} metric={metric} data={data} paid={paid} />
               ))}
+              {cpu && <CpuRow cpu={cpu} />}
               <LogsRow data={data} paid={paid} />
             </TableBody>
           </Table>
         )}
-        renderCard={(row) => <LimitCard row={row} data={data} paid={paid} />}
+        renderCard={(row) =>
+          row === 'workerCpuMs' ? (
+            cpu && <CpuCard cpu={cpu} />
+          ) : (
+            <LimitCard row={row} data={data} paid={paid} />
+          )
+        }
       />
       {paid && data.month && (
         <p className="text-sm tabular-nums" data-testid="limits-overage">
@@ -225,6 +246,43 @@ function LimitCard({
           ].join(' · ')}
         </p>
       )}
+    </DataCard>
+  );
+}
+
+/** Worker CPU time on Workers Paid: this cycle against what is included, and the overage. */
+function CpuRow({ cpu }: { cpu: NonNullable<ReturnType<typeof cpuOf>> }) {
+  const { t, locale } = useFormat();
+  return (
+    <TableRow data-metric="workerCpuMs">
+      <TableCell className="pl-4 align-top font-medium whitespace-normal">
+        {t('admin.limits.metric.workerCpuMs')}
+      </TableCell>
+      <TableCell className="align-top whitespace-normal">
+        <Usage figure={cpu.figure} limit={cpu.included} />
+      </TableCell>
+      <TableCell className="text-right align-top tabular-nums">
+        {cpu.overUsd === null ? '—' : formatUsd(cpu.overUsd, locale)}
+      </TableCell>
+      {/* Workers Free has no daily CPU total to compare with. */}
+      <TableCell className="hidden pr-4 text-right align-top tabular-nums md:table-cell">
+        —
+      </TableCell>
+    </TableRow>
+  );
+}
+
+function CpuCard({ cpu }: { cpu: NonNullable<ReturnType<typeof cpuOf>> }) {
+  const { t, locale } = useFormat();
+  return (
+    <DataCard data-metric="workerCpuMs" title={t('admin.limits.metric.workerCpuMs')} meta={[]}>
+      <div className="mt-2 flex flex-col gap-1">
+        <span className="text-xs text-muted-foreground">{t('admin.limits.monthUse')}</span>
+        <Usage figure={cpu.figure} limit={cpu.included} />
+      </div>
+      <p className="mt-2 text-[0.8125rem] text-muted-foreground tabular-nums">
+        {`${t('admin.limits.overage')} ${cpu.overUsd === null ? '—' : formatUsd(cpu.overUsd, locale)}`}
+      </p>
     </DataCard>
   );
 }

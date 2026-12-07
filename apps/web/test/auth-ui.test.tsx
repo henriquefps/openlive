@@ -83,7 +83,7 @@ describe('Settings > Sessions', () => {
         return new Response(null, { status: 204 });
       },
     });
-    renderApp('/settings');
+    renderApp('/settings/sessions');
     const user = userEvent.setup();
     expect(await screen.findByText('Firefox on Linux')).toBeInTheDocument();
     expect(screen.getByText('This browser')).toBeInTheDocument();

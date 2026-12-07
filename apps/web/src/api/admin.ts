@@ -55,6 +55,11 @@ export interface PlatformSettings {
    * `av1Quality` or `h264` (H.264 only).
    */
   presetCodecs: Partial<Record<Preset, PresetCodec>>;
+  /**
+   * The most streams live at once across the instance, or null for no cap. Go-live
+   * is refused at the cap; streams already live are never ended by it.
+   */
+  maxLiveStreams: number | null;
 }
 
 export { PRESET_CODECS, type PresetCodec };
@@ -78,6 +83,8 @@ export const SETTINGS_BOUNDS = {
   maxStreamsPerRoom: { min: 1, max: 20 },
   maxCamerasPerRoom: { min: 0, max: 12 },
   cycleResetDay: { min: 1, max: 31 },
+  /** LIVE_STREAM_CAP_BOUNDS in apps/api/src/db/platform.ts; null (no cap) is allowed too. */
+  maxLiveStreams: { min: 1, max: 10_000 },
 } as const;
 
 export interface SpaceUsage {
@@ -93,7 +100,16 @@ export interface SpaceUsage {
 }
 
 export interface Overview {
-  cycle: { start: string; end: string; daysLeft: number };
+  /**
+   * The billing cycle. `source` says where it came from: the account's Workers Paid
+   * subscription, the admin's reset day or the calendar month.
+   */
+  cycle: {
+    start: string;
+    end: string;
+    daysLeft: number;
+    source?: 'detected' | 'manual' | 'calendar';
+  };
   quota: {
     budget: BudgetKind;
     /** The monthly limit in GB, null when unlimited. */
@@ -126,6 +142,11 @@ export interface Overview {
     streamMinutes: number;
   };
   spaces: SpaceUsage[];
+  /**
+   * Streams live across the instance against the cap. Both null while the cap is
+   * off: the count is kept only while a cap is set.
+   */
+  liveStreams: { count: number | null; limit: number | null };
 }
 
 const ADMIN_KEY = ['admin'] as const;

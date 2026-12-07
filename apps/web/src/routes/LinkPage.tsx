@@ -116,7 +116,9 @@ function Confirm({ code, onBack }: { code: string; onBack: () => void }) {
         description={t('link.pairedDescription')}
       >
         <Button asChild variant="outline">
-          <Link to="/settings">{t('link.toDevices')}</Link>
+          <Link to="/settings/$screen" params={{ screen: 'devices' }}>
+            {t('link.toDevices')}
+          </Link>
         </Button>
       </EmptyState>
     );

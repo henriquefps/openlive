@@ -1,11 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
+  ArrowRightIcon,
+  BroadcastIcon,
+  CalculatorIcon,
+  CalendarDotsIcon,
   CaretUpIcon,
   CloudIcon,
+  EyeSlashIcon,
   FilmStripIcon,
-  type Icon,
+  HandPalmIcon,
   MicrophoneIcon,
   MonitorPlayIcon,
+  ShieldCheckIcon,
   UsersIcon,
   WalletIcon,
 } from '@phosphor-icons/react';
@@ -17,16 +23,27 @@ import {
   type WorkersPlan,
 } from '@openlive/usage';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { type ReactNode, useEffect, useId, useState } from 'react';
+import { Link, useBlocker, useParams } from '@tanstack/react-router';
+import { type ReactNode, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Field,
   FieldContent,
   FieldDescription,
   FieldError,
+  FieldGroup,
   FieldLabel,
 } from '@/components/ui/field';
 import {
@@ -45,10 +62,16 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
-import { cn } from '@/lib/utils';
-import { type PlatformSettings, presetsFor, saveSettings, settingsQuery } from '../../api/admin.ts';
+import {
+  overviewQuery,
+  type PlatformSettings,
+  presetsFor,
+  saveSettings,
+  settingsQuery,
+} from '../../api/admin.ts';
 import { errorBodyOf } from '../../api/client.ts';
 import {
+  brakeQuery,
   limitsQuery,
   setWorkersPlan,
   WORKERS_PLANS,
@@ -62,43 +85,68 @@ import {
   type ScenarioDraft,
   scenarioOf,
 } from '../../components/admin/EstimatePanel.tsx';
+import { formatGigabytes } from '../../components/admin/format.ts';
 import {
-  AccessFields,
   Av1Fields,
-  BudgetFields,
+  AccessFields,
+  BudgetLimitFields,
   CameraLimitField,
+  CycleFields,
+  LiveStreamCapField,
   StreamFields,
   useSettingsDraft,
+  ViewerBrakeFields,
 } from '../../components/admin/SettingsFields.tsx';
 import { platformTrail } from '../../components/breadcrumbs.ts';
 import { CapabilityFields } from '../../components/capabilities/CapabilityFields.tsx';
 import { Page } from '../../components/Page.tsx';
+import {
+  screenOf,
+  SettingsBadge,
+  SettingsGroup,
+  SettingsLayout,
+  SettingsList,
+  SettingsRow,
+  type SettingsScreen,
+  SettingsScreenFooter,
+  useSettingsMode,
+} from '../../components/settings/index.ts';
+import { useCycleDates } from '../../components/status/cycle.ts';
 import { translateError } from '../../i18n/errors.ts';
 import { useTutorialScreen } from '../../tutorial/context.ts';
+import {
+  DEFAULT_ADMIN_SETTINGS_SCREEN,
+  ADMIN_SETTINGS_SCREENS,
+  type SettingsScreenId,
+} from './screens.ts';
 
 /**
- * /admin/settings: the platform ceilings, the monthly limit, access and the Workers plan in
- * sections, beside an estimate that follows every edit before it is saved. Wide screens: a section
- * list, the form and a sticky estimate; narrower ones a section switcher, and on phones the
- * estimate is a bottom bar that opens a sheet.
+ * /admin/settings and /admin/settings/<screen>: the platform settings as a list
+ * of screens (components/settings): live quality, cost protection, access, the Workers plan and
+ * the monthly estimate. Every screen edits one draft, kept while moving between screens and saved
+ * together from the footer (Save / Discard, as the one-page form did); the estimate follows every
+ * unsaved edit, as a summary in the footer of the screens that change it and as a screen of its
+ * own. Leaving the settings with unsaved changes asks first.
  */
 export function AdminSettingsPage() {
   const { t } = useTranslation();
+  const params = useParams({ strict: false }) as { screen?: string };
+  const screen = screenOf(ADMIN_SETTINGS_SCREENS, params.screen);
   const settings = useQuery(settingsQuery);
-  useTutorialScreen('admin-settings', settings.isSuccess);
+  // The tutorial's step points at the monthly limit's cards, on their screen.
+  useTutorialScreen('admin-settings', settings.isSuccess && screen === 'budget');
   const trail = platformTrail(t, 'settings');
+  if (settings.data) return <SettingsForm initial={settings.data} screen={screen} />;
   return (
     <Page
       title={t('admin.settings.title')}
-      description={t('admin.settings.intro')}
+      description={t('admin.settings.description')}
       breadcrumbs={trail}
     >
       {settings.isError ? (
         <Alert variant="destructive">
           <AlertDescription>{translateError(errorBodyOf(settings.error), t)}</AlertDescription>
         </Alert>
-      ) : settings.data ? (
-        <SettingsForm initial={settings.data} />
       ) : (
         <Skeleton className="h-64 w-full" />
       )}
@@ -106,45 +154,39 @@ export function AdminSettingsPage() {
   );
 }
 
-const SECTIONS = [
-  { id: 'streams', icon: MonitorPlayIcon },
-  { id: 'av1', icon: FilmStripIcon },
-  { id: 'voice', icon: MicrophoneIcon },
-  { id: 'budget', icon: WalletIcon },
-  { id: 'access', icon: UsersIcon },
-  { id: 'cloudflare', icon: CloudIcon },
-] as const satisfies { id: string; icon: Icon }[];
-type SectionId = (typeof SECTIONS)[number]['id'];
+/** The screens whose settings change the estimate: their footer shows it. */
+const ESTIMATE_SCREENS: ReadonlySet<SettingsScreenId> = new Set([
+  'streams',
+  'av1',
+  'voice',
+  'budget',
+  'cycle',
+  'viewers',
+  'cloudflare',
+]);
 
-const anchorOf = (id: SectionId) => `settings-${id}`;
+/** The settings each screen edits, for its "Unsaved" badge in the list. */
+const SCREEN_KEYS: Partial<Record<SettingsScreenId, readonly (keyof PlatformSettings)[]>> = {
+  streams: [
+    'maxResolution',
+    'maxFps',
+    'maxBitrateKbps',
+    'maxViewersPerStream',
+    'maxStreamsPerRoom',
+    'maxLiveStreams',
+  ],
+  av1: ['allowAv1', 'presetCodecs'],
+  voice: ['capabilities', 'maxCamerasPerRoom'],
+  budget: ['budget', 'quotaMode', 'autoEconomy'],
+  cycle: ['cycleResetDay', 'overheads'],
+  viewers: ['backgroundPause', 'idleCheck'],
+  access: ['signup', 'spaceCreation'],
+};
 
-function scrollToSection(id: SectionId) {
-  document.getElementById(anchorOf(id))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
+const SETTINGS_LINK = { to: '/admin/settings' } as const;
+const STREAMS_LINK = { to: '/admin/settings/$screen', params: { screen: 'streams' } } as const;
 
-/** The section in view, for the section list and switcher (none where IntersectionObserver is not). */
-function useSectionInView(): SectionId {
-  const [current, setCurrent] = useState<SectionId>(SECTIONS[0].id);
-  useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries.filter((e) => e.isIntersecting);
-        const top = visible.sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-        const section = SECTIONS.find((s) => anchorOf(s.id) === top?.target.id);
-        if (section) setCurrent(section.id);
-      },
-      // A section counts once its top passes the upper third of the screen.
-      { rootMargin: '-20% 0px -60% 0px' },
-    );
-    for (const s of SECTIONS) {
-      const el = document.getElementById(anchorOf(s.id));
-      if (el) observer.observe(el);
-    }
-    return () => observer.disconnect();
-  }, []);
-  return current;
-}
+const sameValue = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /** The plan the estimate's Workers note uses: the chosen one, or the detected one on "detect". */
 function workersPlanOf(
@@ -155,10 +197,20 @@ function workersPlanOf(
   return detected;
 }
 
-function SettingsForm({ initial }: { initial: PlatformSettings }) {
-  const { t } = useTranslation();
+function SettingsForm({
+  initial,
+  screen,
+}: {
+  initial: PlatformSettings;
+  screen: SettingsScreenId | null;
+}) {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.resolvedLanguage ?? i18n.language;
   const formId = useId();
   const limits = useQuery(limitsQuery);
+  const brake = useQuery(brakeQuery);
+  const overview = useQuery(overviewQuery);
+  const cycleDates = useCycleDates();
   const [saved, setSaved] = useState(initial);
   const savedPlan = limits.data?.plan.setting ?? null;
   const [planDraft, setPlanDraft] = useState<WorkersPlanSetting | null>(null);
@@ -185,6 +237,13 @@ function SettingsForm({ initial }: { initial: PlatformSettings }) {
     setPlanDraft(null);
     save.reset();
   };
+  // Platform, above the list (the list's own title is the last crumb).
+  const trail = platformTrail(t, 'settings').slice(0, -1);
+  const leave = useBlocker({
+    shouldBlockFn: ({ next }) => dirty && !next.pathname.startsWith('/admin/settings'),
+    enableBeforeUnload: dirty,
+    withResolver: true,
+  });
 
   // The estimate reads the form as it is now; an invalid field counts at its saved value.
   const presets = presetsFor(values.maxResolution, values.maxFps);
@@ -215,140 +274,328 @@ function SettingsForm({ initial }: { initial: PlatformSettings }) {
     presets,
     av1: values.allowAv1,
   };
-  const inView = useSectionInView();
   const fields = { draft, set, invalid };
   const setCapabilities = (next: PlatformSettings['capabilities']) => set('capabilities', next);
+  const edited = (id: SettingsScreenId) =>
+    id === 'cloudflare'
+      ? planDirty
+      : (SCREEN_KEYS[id] ?? []).some((key) => !sameValue(values[key], saved[key]));
 
-  const sections: Record<SectionId, ReactNode> = {
-    streams: <StreamFields {...fields} />,
-    av1: <Av1Fields draft={draft} set={set} />,
-    voice: (
+  /** A screen's fields in the shared form, then its footer. */
+  const formScreen = (id: SettingsScreenId, body: ReactNode, tour?: string): SettingsScreen => ({
+    title: t(`admin.settings.screens.${id}.title`),
+    description: t(`admin.settings.screens.${id}.description`),
+    render: () => (
       <>
-        <CapabilityFields value={draft.capabilities} onChange={setCapabilities} allowList />
-        <CameraLimitField {...fields} />
-      </>
-    ),
-    budget: <BudgetFields {...fields} ceiling={ceiling} />,
-    access: <AccessFields draft={draft} set={set} />,
-    cloudflare: (
-      <WorkersPlanField
-        value={plan}
-        detected={limits.data?.plan.detected ?? null}
-        error={limits.isError ? translateError(errorBodyOf(limits.error), t) : null}
-        onChange={setPlanDraft}
-      />
-    ),
-  };
-
-  return (
-    <div className="@container flex flex-col">
-      <div className="grid items-start gap-6 @3xl:grid-cols-[minmax(0,1fr)_20rem] @5xl:grid-cols-[10rem_minmax(0,1fr)_21rem]">
-        <nav
-          aria-label={t('admin.settings.sections.label')}
-          className="sticky top-[calc(var(--header-height)+1.5rem)] hidden @5xl:block"
-          data-testid="settings-nav"
-        >
-          <ul className="flex flex-col gap-0.5">
-            {SECTIONS.map(({ id, icon: SectionIcon }) => (
-              <li key={id}>
-                <a
-                  href={`#${anchorOf(id)}`}
-                  onClick={(event) => {
-                    event.preventDefault();
-                    scrollToSection(id);
-                  }}
-                  aria-current={inView === id ? 'location' : undefined}
-                  className={cn(
-                    'flex items-center gap-2 rounded-md px-2.5 py-2 text-sm text-muted-foreground hover:bg-muted/50 hover:text-foreground',
-                    'aria-[current=location]:bg-muted aria-[current=location]:font-medium aria-[current=location]:text-foreground',
-                  )}
-                >
-                  <SectionIcon />
-                  {t(`admin.settings.sections.${id}.title`)}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
         <form
           id={formId}
-          className="flex min-w-0 flex-col gap-4"
+          className="flex flex-col gap-6"
+          data-testid={`section-${id}`}
+          data-tour={tour}
           onSubmit={(event) => {
             event.preventDefault();
             if (!hasErrors) save.mutate({ values, plan });
           }}
         >
-          <SectionSwitcher current={inView} />
-          {SECTIONS.map(({ id, icon: SectionIcon }) => (
-            <Card
-              key={id}
-              id={anchorOf(id)}
-              className="scroll-mt-[calc(var(--header-height)+4.5rem)] @5xl:scroll-mt-[calc(var(--header-height)+1.5rem)]"
-              data-testid={`section-${id}`}
-              data-tour={id === 'voice' ? 'admin-settings-capabilities' : undefined}
-            >
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <SectionIcon className="text-muted-foreground" />
-                  {t(`admin.settings.sections.${id}.title`)}
-                </CardTitle>
-                <CardDescription>{t(`admin.settings.sections.${id}.description`)}</CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-6">{sections[id]}</CardContent>
-            </Card>
-          ))}
+          <FieldGroup>{body}</FieldGroup>
         </form>
+        <Footer
+          formId={formId}
+          dirty={dirty}
+          hasErrors={hasErrors}
+          saving={save.isPending}
+          saved={save.isSuccess}
+          error={save.isError ? translateError(errorBodyOf(save.error), t) : null}
+          onDiscard={discard}
+          panel={ESTIMATE_SCREENS.has(id) ? panel : null}
+        />
+      </>
+    ),
+  });
 
-        <aside
-          aria-label={t('admin.estimate.title')}
-          className="sticky top-[calc(var(--header-height)+1.5rem)] hidden max-h-[calc(100dvh-var(--header-height)-3rem)] overflow-y-auto rounded-xl border bg-card p-4 @3xl:block"
-          data-testid="estimate-aside"
-        >
-          <EstimatePanel {...panel} />
-        </aside>
-      </div>
+  const screens: Record<SettingsScreenId, SettingsScreen> = {
+    streams: formScreen(
+      'streams',
+      <>
+        <StreamFields {...fields} />
+        <LiveStreamCapField {...fields} live={overview.data?.liveStreams} />
+      </>,
+    ),
+    av1: formScreen('av1', <Av1Fields draft={draft} set={set} />),
+    voice: formScreen(
+      'voice',
+      <>
+        <CapabilityFields value={draft.capabilities} onChange={setCapabilities} allowList />
+        <CameraLimitField {...fields} />
+      </>,
+      'admin-settings-capabilities',
+    ),
+    budget: formScreen(
+      'budget',
+      <>
+        <BudgetScope />
+        <BudgetLimitFields {...fields} ceiling={ceiling} intro={false} />
+      </>,
+    ),
+    cycle: formScreen('cycle', <CycleFields {...fields} cycle={overview.data?.cycle} />),
+    viewers: formScreen('viewers', <ViewerBrakeFields draft={draft} set={set} />),
+    access: formScreen('access', <AccessFields draft={draft} set={set} />),
+    cloudflare: formScreen(
+      'cloudflare',
+      <WorkersPlanField
+        value={plan}
+        detected={limits.data?.plan.detected ?? null}
+        error={limits.isError ? translateError(errorBodyOf(limits.error), t) : null}
+        onChange={setPlanDraft}
+      />,
+    ),
+    estimate: {
+      title: t('admin.settings.screens.estimate.title'),
+      description: t('admin.settings.screens.estimate.description'),
+      render: () => (
+        <>
+          <EstimatePanel {...panel} heading={false} />
+          <Footer
+            formId={formId}
+            dirty={dirty}
+            hasErrors={hasErrors}
+            saving={save.isPending}
+            saved={save.isSuccess}
+            error={save.isError ? translateError(errorBodyOf(save.error), t) : null}
+            onDiscard={discard}
+            panel={null}
+            // No form on this screen: Save submits the draft itself.
+            onSave={() => {
+              if (!hasErrors) save.mutate({ values, plan });
+            }}
+          />
+        </>
+      ),
+    },
+  };
 
-      <Dock
-        formId={formId}
-        dirty={dirty}
-        hasErrors={hasErrors}
-        saving={save.isPending}
-        saved={save.isSuccess}
-        error={save.isError ? translateError(errorBodyOf(save.error), t) : null}
-        onDiscard={discard}
-        panel={panel}
-      />
-    </div>
-  );
-}
+  // The live-stream cap as drafted; once saved and set, the overview's count against it.
+  const live = overview.data?.liveStreams;
+  const liveStreamsValue =
+    values.maxLiveStreams === null
+      ? t('admin.platform.value.unlimited')
+      : live && live.limit === values.maxLiveStreams && live.count !== null
+        ? t('admin.platform.value.liveStreams', {
+            live: new Intl.NumberFormat(locale).format(live.count),
+            limit: new Intl.NumberFormat(locale).format(live.limit),
+          })
+        : invalid.maxLiveStreams
+          ? undefined
+          : t('admin.platform.value.liveCap', { count: values.maxLiveStreams });
+  const viewerBrakesOn = [values.backgroundPause, values.idleCheck].filter(Boolean).length;
+  const brakeState = brake.data
+    ? brake.data.state.engaged
+      ? { tone: 'danger', text: t('admin.limits.brake.state.engaged') }
+      : !brake.data.setting.enabled
+        ? { tone: 'warning', text: t('admin.limits.brake.state.off') }
+        : brake.data.state.releasedUntil !== null
+          ? { tone: 'warning', text: t('admin.limits.brake.state.released') }
+          : { tone: 'ok', text: t('admin.limits.brake.state.armed') }
+    : null;
 
-/** Below the wide layout: the sections in a compact menu that stays at the top. */
-function SectionSwitcher({ current }: { current: SectionId }) {
-  const { t } = useTranslation();
+  const list = (current: SettingsScreenId | null) => {
+    // Each screen's row target, current mark, test id and unsaved badge (no literals in the JSX).
+    const rows = Object.fromEntries(
+      ADMIN_SETTINGS_SCREENS.map((id) => [
+        id,
+        {
+          link: { to: '/admin/settings/$screen', params: { screen: id } } as const,
+          current: current === id,
+          testId: `row-${id}`,
+          ...(edited(id)
+            ? {
+                badge: (
+                  <SettingsBadge tone="warning">{t('admin.platform.value.edited')}</SettingsBadge>
+                ),
+              }
+            : {}),
+        },
+      ]),
+    ) as Record<
+      SettingsScreenId,
+      {
+        link: { to: '/admin/settings/$screen'; params: { screen: SettingsScreenId } };
+        current: boolean;
+        testId: string;
+        badge?: ReactNode;
+      }
+    >;
+    return (
+      <SettingsList label={t('admin.settings.listLabel')}>
+        <SettingsGroup label={t('admin.settings.groups.quality')}>
+          <SettingsRow
+            icon={<MonitorPlayIcon />}
+            {...rows.streams}
+            value={t('admin.settings.values.quality', {
+              resolution: values.maxResolution,
+              fps: values.maxFps,
+              mbps: draft.maxBitrateMbps,
+            })}
+          >
+            {t('admin.settings.screens.streams.title')}
+          </SettingsRow>
+          <SettingsRow
+            icon={<FilmStripIcon />}
+            {...rows.av1}
+            value={t(values.allowAv1 ? 'admin.platform.value.on' : 'admin.platform.value.off')}
+          >
+            {t('admin.settings.screens.av1.title')}
+          </SettingsRow>
+          <SettingsRow
+            icon={<MicrophoneIcon />}
+            {...rows.voice}
+            value={t('admin.settings.values.cameras', { count: values.maxCamerasPerRoom })}
+          >
+            {t('admin.settings.screens.voice.title')}
+          </SettingsRow>
+        </SettingsGroup>
+
+        <SettingsGroup label={t('admin.settings.groups.protection')}>
+          <SettingsRow
+            icon={<WalletIcon />}
+            {...rows.budget}
+            value={
+              limitGB === null
+                ? t('admin.platform.value.unlimited')
+                : formatGigabytes(limitGB, locale, 0)
+            }
+          >
+            {t('admin.settings.screens.budget.title')}
+          </SettingsRow>
+          <SettingsRow
+            icon={<CalendarDotsIcon />}
+            {...rows.cycle}
+            value={
+              overview.data?.cycle?.source === 'detected'
+                ? t('admin.settings.values.cycleDates', cycleDates(overview.data.cycle))
+                : t('admin.settings.values.cycleDay', { day: draft.cycleResetDay })
+            }
+          >
+            {t('admin.settings.screens.cycle.title')}
+          </SettingsRow>
+          <SettingsRow
+            icon={<EyeSlashIcon />}
+            {...rows.viewers}
+            value={t('admin.platform.value.brakesOn', { on: viewerBrakesOn, total: 2 })}
+          >
+            {t('admin.settings.screens.viewers.title')}
+          </SettingsRow>
+          <SettingsRow
+            icon={<BroadcastIcon />}
+            link={STREAMS_LINK}
+            testId="row-live-streams"
+            value={liveStreamsValue}
+          >
+            {t('admin.platform.rows.liveStreams')}
+          </SettingsRow>
+          <SettingsRow
+            icon={<HandPalmIcon />}
+            link={{ to: '/admin/$screen', params: { screen: 'limits-brake' } }}
+            testId="row-limits-brake"
+            badge={
+              brakeState && (
+                <SettingsBadge tone={brakeState.tone as 'ok' | 'warning' | 'danger'}>
+                  {brakeState.text}
+                </SettingsBadge>
+              )
+            }
+          >
+            {t('admin.settings.rows.limitsBrake')}
+          </SettingsRow>
+          <SettingsRow
+            icon={<ShieldCheckIcon />}
+            link={{ to: '/admin/$screen', params: { screen: 'how-it-works' } }}
+            testId="row-how-it-works"
+          >
+            {t('admin.settings.rows.howItWorks')}
+          </SettingsRow>
+        </SettingsGroup>
+
+        <SettingsGroup label={t('admin.settings.groups.access')}>
+          <SettingsRow
+            icon={<UsersIcon />}
+            {...rows.access}
+            value={t(
+              values.signup === 'invite_only'
+                ? 'admin.settings.values.inviteOnly'
+                : 'admin.settings.values.open',
+            )}
+          >
+            {t('admin.settings.screens.access.title')}
+          </SettingsRow>
+        </SettingsGroup>
+
+        <SettingsGroup label={t('admin.settings.groups.cloudflare')}>
+          <SettingsRow
+            icon={<CloudIcon />}
+            {...rows.cloudflare}
+            value={plan === null ? undefined : t(`admin.limits.plan.option.${plan}`)}
+          >
+            {t('admin.settings.screens.cloudflare.title')}
+          </SettingsRow>
+        </SettingsGroup>
+
+        <SettingsGroup label={t('admin.settings.groups.estimate')}>
+          <SettingsRow
+            icon={<CalculatorIcon />}
+            {...rows.estimate}
+            value={t('admin.settings.values.perMonth', {
+              value: formatGigabytes(estimate.totalGB, locale, 0),
+            })}
+          >
+            {t('admin.settings.screens.estimate.title')}
+          </SettingsRow>
+        </SettingsGroup>
+      </SettingsList>
+    );
+  };
+
   return (
-    <div className="sticky top-(--header-height) z-10 -mx-1 bg-card px-1 py-2 @5xl:hidden">
-      <Select value={current} onValueChange={(value) => scrollToSection(value as SectionId)}>
-        <SelectTrigger className="w-full" aria-label={t('admin.settings.sections.label')}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent position="popper">
-          {SECTIONS.map(({ id }) => (
-            <SelectItem key={id} value={id}>
-              {t(`admin.settings.sections.${id}.title`)}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
+    <>
+      <SettingsLayout<SettingsScreenId>
+        title={t('admin.settings.title')}
+        description={t('admin.settings.description')}
+        trail={trail}
+        listLink={SETTINGS_LINK}
+        screen={screen}
+        defaultScreen={DEFAULT_ADMIN_SETTINGS_SCREEN}
+        screens={screens}
+        list={list}
+      />
+      <AlertDialog
+        open={leave.status === 'blocked'}
+        onOpenChange={(open) => !open && leave.reset?.()}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('admin.settings.leaveTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>{t('admin.settings.leaveBody')}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => leave.reset?.()}>
+              {t('admin.settings.stay')}
+            </AlertDialogCancel>
+            <AlertDialogAction variant="destructive" onClick={() => leave.proceed?.()}>
+              {t('admin.settings.leave')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
 
 /**
- * The bar at the bottom of the screen: unsaved changes with Save and Discard (or how the last save
- * went), and on phones the estimate's summary, which opens the full estimate in a sheet.
+ * The screen's footer: unsaved changes with Save and Discard (or how the last save went), and on
+ * the screens that change it the estimate's summary, which opens the full estimate in a sheet
+ * (from the bottom below 1024 px, from the side beside the list).
  */
-function Dock({
+function Footer({
   formId,
   dirty,
   hasErrors,
@@ -356,6 +603,7 @@ function Dock({
   saved,
   error,
   onDiscard,
+  onSave,
   panel,
 }: {
   formId: string;
@@ -365,21 +613,22 @@ function Dock({
   saved: boolean;
   error: string | null;
   onDiscard: () => void;
-  panel: EstimatePanelProps;
+  /** Without a form on the screen: what Save does. */
+  onSave?: () => void;
+  panel: EstimatePanelProps | null;
 }) {
   const { t } = useTranslation();
+  const split = useSettingsMode() === 'split';
   const status = dirty || saving || saved || error !== null;
+  if (!status && !panel) return null;
   return (
-    <div
-      className={cn(
-        'sticky bottom-0 z-10 -mx-4 mt-4 flex flex-col border-t bg-card md:-mx-6',
-        !status && '@3xl:hidden',
-      )}
-      data-testid="settings-dock"
+    <SettingsScreenFooter
+      className="flex-col flex-nowrap items-stretch gap-3"
+      testId="settings-dock"
     >
       {status && (
         <div
-          className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 md:px-6"
+          className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2"
           data-testid="unsaved-bar"
         >
           <div className="min-w-0 text-sm">
@@ -398,45 +647,82 @@ function Dock({
               <Button type="button" variant="outline" onClick={onDiscard} disabled={saving}>
                 {t('admin.settings.discard')}
               </Button>
-              <Button type="submit" form={formId} disabled={saving || hasErrors}>
-                {saving ? t('admin.settings.saving') : t('admin.settings.save')}
-              </Button>
+              {onSave ? (
+                <Button type="button" onClick={onSave} disabled={saving || hasErrors}>
+                  {saving ? t('admin.settings.saving') : t('admin.settings.save')}
+                </Button>
+              ) : (
+                <Button type="submit" form={formId} disabled={saving || hasErrors}>
+                  {saving ? t('admin.settings.saving') : t('admin.settings.save')}
+                </Button>
+              )}
             </div>
           )}
         </div>
       )}
-      <Sheet>
-        <SheetTrigger asChild>
-          <button
-            type="button"
-            className="flex w-full items-center justify-between gap-3 border-t px-4 py-3 text-left first:border-t-0 hover:bg-muted/50 @3xl:hidden"
-            data-testid="estimate-bar"
+      {panel && (
+        <Sheet>
+          <SheetTrigger asChild>
+            <button
+              type="button"
+              className="-mx-2 flex items-center justify-between gap-3 rounded-md px-2 py-1 text-left hover:bg-muted/50"
+              data-testid="estimate-bar"
+            >
+              <span className="flex min-w-0 flex-col gap-0.5">
+                <span className="eyebrow text-muted-foreground">{t('admin.estimate.title')}</span>
+                <EstimateSummary estimate={panel.estimate} />
+              </span>
+              <span className="flex shrink-0 items-center gap-1 text-sm font-medium">
+                {t('admin.estimate.open')}
+                <CaretUpIcon className={split ? 'rotate-90' : undefined} />
+              </span>
+            </button>
+          </SheetTrigger>
+          <SheetContent
+            side={split ? 'right' : 'bottom'}
+            className={
+              split
+                ? 'w-full overflow-y-auto sm:max-w-md'
+                : 'max-h-[85dvh] overflow-y-auto rounded-t-xl'
+            }
           >
-            <span className="flex min-w-0 flex-col gap-0.5">
-              <span className="eyebrow text-muted-foreground">{t('admin.estimate.title')}</span>
-              <EstimateSummary estimate={panel.estimate} />
-            </span>
-            <span className="flex shrink-0 items-center gap-1 text-sm font-medium">
-              {t('admin.estimate.open')}
-              <CaretUpIcon />
-            </span>
-          </button>
-        </SheetTrigger>
-        <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto rounded-t-xl">
-          <SheetHeader className="sr-only">
-            <SheetTitle>{t('admin.estimate.title')}</SheetTitle>
-            <SheetDescription>{t('admin.estimate.intro')}</SheetDescription>
-          </SheetHeader>
-          <div className="px-4 pt-4 pb-6 [&_h2]:pr-8">
-            <EstimatePanel {...panel} />
-          </div>
-        </SheetContent>
-      </Sheet>
-    </div>
+            <SheetHeader className="sr-only">
+              <SheetTitle>{t('admin.estimate.title')}</SheetTitle>
+              <SheetDescription>{t('admin.estimate.intro')}</SheetDescription>
+            </SheetHeader>
+            <div className="px-4 pt-4 pb-6 [&_h2]:pr-8">
+              <EstimatePanel {...panel} />
+            </div>
+          </SheetContent>
+        </Sheet>
+      )}
+    </SettingsScreenFooter>
   );
 }
 
-/** The Workers plan: the limits panel's setting, saved with the rest. */
+/**
+ * What the monthly limit covers, in one line, against the limits brake: Realtime bandwidth, billed
+ * per GB, which Cloudflare's spend caps do not cover; the USD caps for Workers and Durable Objects
+ * are the brake's.
+ */
+function BudgetScope() {
+  const { t } = useTranslation();
+  return (
+    <p className="text-sm text-pretty text-muted-foreground" data-testid="budget-scope">
+      {t('admin.settings.budgetScope')}{' '}
+      <Link
+        to="/admin/$screen"
+        params={{ screen: 'limits-brake' }}
+        className="inline-flex items-center gap-1 font-medium text-primary underline-offset-4 hover:underline [&>svg]:size-3.5"
+      >
+        {t('admin.settings.budgetScopeLink')}
+        <ArrowRightIcon aria-hidden />
+      </Link>
+    </p>
+  );
+}
+
+/** The Workers plan: the limits screen's setting, saved with the rest. */
 function WorkersPlanField({
   value,
   detected,

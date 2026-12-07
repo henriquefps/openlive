@@ -52,6 +52,8 @@ import {
   RESOLUTIONS,
   SETTINGS_BOUNDS,
 } from '../../api/admin.ts';
+import type { CycleSource } from '../../api/status.ts';
+import { useCycleLine } from '../status/cycle.ts';
 import { formatGigabytes, formatHours, formatMbps, formatUsd } from './format.ts';
 import type { CalculatorCeiling } from './CostCalculator.tsx';
 
@@ -74,6 +76,7 @@ export interface Draft extends Omit<
   | 'maxCamerasPerRoom'
   | 'cycleResetDay'
   | 'budget'
+  | 'maxLiveStreams'
 > {
   maxBitrateMbps: string;
   maxViewersPerStream: string;
@@ -84,7 +87,13 @@ export interface Draft extends Omit<
   /** The custom limit in GB, and the same limit as a monthly amount in US$. */
   customGB: string;
   customUsd: string;
+  /** Whether the instance-wide cap on live streams is on, and its number as typed. */
+  liveStreamCap: boolean;
+  maxLiveStreams: string;
 }
+
+/** What the live-stream cap's field shows when it is turned on from "No limit". */
+const DEFAULT_LIVE_STREAM_CAP = 5;
 
 const choiceOf = (b: Budget): BudgetChoice =>
   b.kind === 'preset' ? (String(b.limitGB) as BudgetChoice) : b.kind;
@@ -103,6 +112,8 @@ const toDraft = (s: PlatformSettings): Draft => {
     budget: choiceOf(s.budget),
     customGB: String(customGB),
     customUsd: usdText(customGB),
+    liveStreamCap: s.maxLiveStreams != null,
+    maxLiveStreams: String(s.maxLiveStreams ?? DEFAULT_LIVE_STREAM_CAP),
   };
 };
 
@@ -132,6 +143,7 @@ const fromDraft = (d: Draft): PlatformSettings => ({
   capabilities: d.capabilities,
   allowAv1: d.allowAv1,
   presetCodecs: d.presetCodecs,
+  maxLiveStreams: d.liveStreamCap ? Number(d.maxLiveStreams) : null,
 });
 
 /** Key order apart, the same settings (the API may order the keys differently). */
@@ -161,7 +173,8 @@ export type Invalid = Record<
   | 'maxCamerasPerRoom'
   | 'cycleResetDay'
   | 'customGB'
-  | 'capabilities',
+  | 'capabilities'
+  | 'maxLiveStreams',
   boolean
 >;
 
@@ -185,6 +198,8 @@ export function useSettingsDraft(initial: PlatformSettings, onChange?: () => voi
     cycleResetDay: !isCount(values.cycleResetDay, SETTINGS_BOUNDS.cycleResetDay),
     customGB: draft.budget === 'custom' && !isCount(Number(draft.customGB), CUSTOM_BUDGET_GB),
     capabilities: !isValidCapabilities(draft.capabilities),
+    maxLiveStreams:
+      draft.liveStreamCap && !isCount(Number(draft.maxLiveStreams), SETTINGS_BOUNDS.maxLiveStreams),
   };
   // While a field is invalid the calculator keeps the last saved value.
   const ceiling: CalculatorCeiling = {
@@ -242,14 +257,31 @@ type NumberKey =
   'maxBitrateMbps' | 'maxViewersPerStream' | 'maxStreamsPerRoom' | 'maxCamerasPerRoom';
 
 const NUMBERS = {
-  maxBitrateMbps: { label: 'maxBitrate', bounds: BITRATE_BOUNDS, step: 0.5 },
+  maxBitrateMbps: {
+    label: 'maxBitrate',
+    description: 'maxBitrateDescription',
+    bounds: BITRATE_BOUNDS,
+    step: 0.5,
+  },
   maxViewersPerStream: {
     label: 'maxViewers',
+    description: 'maxViewersDescription',
     bounds: SETTINGS_BOUNDS.maxViewersPerStream,
     step: 1,
   },
-  maxStreamsPerRoom: { label: 'maxStreams', bounds: SETTINGS_BOUNDS.maxStreamsPerRoom, step: 1 },
-  maxCamerasPerRoom: { label: 'maxCameras', bounds: SETTINGS_BOUNDS.maxCamerasPerRoom, step: 1 },
+  maxStreamsPerRoom: {
+    label: 'maxStreams',
+    description: 'maxStreamsDescription',
+    bounds: SETTINGS_BOUNDS.maxStreamsPerRoom,
+    step: 1,
+  },
+  // What cameras cost is said below the field (CameraCostNote).
+  maxCamerasPerRoom: {
+    label: 'maxCameras',
+    description: null,
+    bounds: SETTINGS_BOUNDS.maxCamerasPerRoom,
+    step: 1,
+  },
 } as const satisfies Record<NumberKey, unknown>;
 
 const STREAM_NUMBERS = ['maxBitrateMbps', 'maxViewersPerStream', 'maxStreamsPerRoom'] as const;
@@ -265,7 +297,7 @@ function NumberField({
 }: FieldsProps & { name: NumberKey; children?: ReactNode }) {
   const { t } = useTranslation();
   const id = useId();
-  const { label, bounds, step } = NUMBERS[name];
+  const { label, description, bounds, step } = NUMBERS[name];
   return (
     <Field data-invalid={invalid[name] || undefined}>
       <FieldLabel htmlFor={`${id}-${name}`}>{t(`admin.settings.${label}`)}</FieldLabel>
@@ -282,6 +314,7 @@ function NumberField({
         className="sm:max-w-40"
       />
       <FieldDescription>
+        {description && `${t(`admin.settings.${description}`)} `}
         {t('admin.settings.range', { min: bounds.min, max: bounds.max })}
       </FieldDescription>
       {children}
@@ -336,6 +369,9 @@ export function StreamFields({ draft, set, invalid }: FieldsProps) {
             </SelectContent>
           </Select>
         </Field>
+        <FieldDescription className="col-span-2">
+          {t('admin.settings.resolutionDescription')}
+        </FieldDescription>
       </div>
       <HighFrameRateNote draft={draft} set={set} invalid={invalid} />
       <BitrateCapNote draft={draft} set={set} invalid={invalid} />
@@ -629,13 +665,33 @@ export function BudgetCard(props: FieldsProps & { ceiling: CalculatorCeiling }) 
   );
 }
 
-/** The monthly limit and what happens near and at it, the cycle day, overheads and brakes 5–6. */
-export function BudgetFields({
+/**
+ * The monthly limit and what happens near and at it, the cycle day, overheads and brakes 5–6: the
+ * wizard's step 5 in one group. /admin/settings shows each part on its own screen.
+ */
+export function BudgetFields(props: FieldsProps & { ceiling: CalculatorCeiling }) {
+  return (
+    <FieldGroup>
+      <BudgetLimitFields {...props} />
+      <FieldSeparator />
+      <CycleFields {...props} />
+      <FieldSeparator />
+      <ViewerBrakeFields draft={props.draft} set={props.set} />
+    </FieldGroup>
+  );
+}
+
+/**
+ * The monthly limit, and what happens near and at it. `intro: false`
+ * leaves out the opening line where the screen's own description already says it.
+ */
+export function BudgetLimitFields({
   draft,
   set,
   invalid,
   ceiling,
-}: FieldsProps & { ceiling: CalculatorCeiling }) {
+  intro = true,
+}: FieldsProps & { ceiling: CalculatorCeiling; intro?: boolean }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage ?? i18n.language;
   const id = useId();
@@ -663,15 +719,11 @@ export function BudgetFields({
       if (value === 'block' || value === 'alerts_only') set('quotaMode', value);
     },
     autoEconomy: (checked: boolean) => set('autoEconomy', checked),
-    cycleResetDay: (value: string) => set('cycleResetDay', value),
-    overheads: (checked: boolean) => set('overheads', checked),
-    backgroundPause: (checked: boolean) => set('backgroundPause', checked),
-    idleCheck: (checked: boolean) => set('idleCheck', checked),
   };
   return (
-    <FieldGroup>
+    <>
       <Field>
-        <FieldDescription>{t('admin.settings.budget.intro')}</FieldDescription>
+        {intro && <FieldDescription>{t('admin.settings.budget.intro')}</FieldDescription>}
         <RadioGroup
           value={draft.budget}
           onValueChange={on.budget}
@@ -766,7 +818,41 @@ export function BudgetFields({
           </Field>
         </>
       )}
-      <FieldSeparator />
+    </>
+  );
+}
+
+/**
+ * The billing cycle and the meter. On Workers Paid the cycle is read
+ * from the account's subscription; `cycle` is the one in use now (from the overview), shown above
+ * the reset day, which is only the fallback: the field says whether it is in use now.
+ */
+export function CycleFields({
+  draft,
+  set,
+  invalid,
+  cycle,
+}: FieldsProps & {
+  cycle?: { start: string; end: string; source?: CycleSource | undefined } | undefined;
+}) {
+  const { t } = useTranslation();
+  const id = useId();
+  const cycleLine = useCycleLine();
+  const on = {
+    cycleResetDay: (value: string) => set('cycleResetDay', value),
+    overheads: (checked: boolean) => set('overheads', checked),
+  };
+  const source = cycle?.source;
+  return (
+    <>
+      {cycle && source && (
+        <div className="flex flex-col gap-1" data-testid="cycle-now">
+          <span className="text-sm font-medium">{t('admin.settings.cycleNow')}</span>
+          <p className="text-sm text-pretty text-muted-foreground" data-cycle-source={source}>
+            {cycleLine({ start: cycle.start, end: cycle.end, source })}
+          </p>
+        </div>
+      )}
       <Field data-invalid={invalid.cycleResetDay || undefined}>
         <FieldLabel htmlFor={`${id}-day`}>{t('admin.settings.cycleDay')}</FieldLabel>
         <Input
@@ -780,7 +866,10 @@ export function BudgetFields({
           aria-invalid={invalid.cycleResetDay || undefined}
           className="sm:max-w-40"
         />
-        <FieldDescription>{t('admin.settings.cycleDayDescription')}</FieldDescription>
+        <FieldDescription>
+          {t('admin.settings.cycleDayDescription')}
+          {source && ` ${t(`admin.settings.cycleDayUse.${source}`)}`}
+        </FieldDescription>
       </Field>
       <FieldSeparator />
       <Field orientation="horizontal">
@@ -790,7 +879,20 @@ export function BudgetFields({
         </FieldContent>
         <Switch id={`${id}-overheads`} checked={draft.overheads} onCheckedChange={on.overheads} />
       </Field>
-      <FieldSeparator />
+    </>
+  );
+}
+
+/** Brakes 5 and 6: pause hidden tabs, ask "Still watching?". */
+export function ViewerBrakeFields({ draft, set }: Omit<FieldsProps, 'invalid'>) {
+  const { t } = useTranslation();
+  const id = useId();
+  const on = {
+    backgroundPause: (checked: boolean) => set('backgroundPause', checked),
+    idleCheck: (checked: boolean) => set('idleCheck', checked),
+  };
+  return (
+    <>
       <Field orientation="horizontal">
         <FieldContent>
           <FieldLabel htmlFor={`${id}-background`}>
@@ -811,7 +913,77 @@ export function BudgetFields({
         </FieldContent>
         <Switch id={`${id}-idle`} checked={draft.idleCheck} onCheckedChange={on.idleCheck} />
       </Field>
-    </FieldGroup>
+    </>
+  );
+}
+
+/**
+ * The instance-wide cap on live streams: off ("No limit") or a number from 1 to
+ * 10,000. At the cap, go-live is refused until a stream ends; streams already live never end
+ * because of it. `live` is the overview's count against the saved cap, shown while one is set.
+ */
+export function LiveStreamCapField({
+  draft,
+  set,
+  invalid,
+  live,
+}: FieldsProps & { live?: { count: number | null; limit: number | null } | undefined }) {
+  const { t, i18n } = useTranslation();
+  const id = useId();
+  const locale = i18n.resolvedLanguage ?? i18n.language;
+  const bounds = SETTINGS_BOUNDS.maxLiveStreams;
+  const number = new Intl.NumberFormat(locale);
+  const on = {
+    cap: (checked: boolean) => set('liveStreamCap', checked),
+    value: (value: string) => set('maxLiveStreams', value),
+  };
+  return (
+    <div className="flex flex-col gap-3" data-testid="live-stream-cap">
+      <Field orientation="horizontal">
+        <FieldContent>
+          <FieldLabel htmlFor={`${id}-cap`}>{t('admin.settings.liveStreams.label')}</FieldLabel>
+          <FieldDescription>{t('admin.settings.liveStreams.help')}</FieldDescription>
+        </FieldContent>
+        <Switch id={`${id}-cap`} checked={draft.liveStreamCap} onCheckedChange={on.cap} />
+      </Field>
+      {draft.liveStreamCap ? (
+        <Field data-invalid={invalid.maxLiveStreams || undefined}>
+          <FieldLabel htmlFor={`${id}-max`}>{t('admin.settings.liveStreams.number')}</FieldLabel>
+          <Input
+            id={`${id}-max`}
+            type="number"
+            inputMode="numeric"
+            min={bounds.min}
+            max={bounds.max}
+            step={1}
+            value={draft.maxLiveStreams}
+            onChange={(event) => on.value(event.target.value)}
+            aria-invalid={invalid.maxLiveStreams || undefined}
+            className="sm:max-w-40"
+          />
+          <FieldDescription>
+            {t('admin.settings.range', {
+              min: number.format(bounds.min),
+              max: number.format(bounds.max),
+            })}
+          </FieldDescription>
+        </Field>
+      ) : (
+        <p className="text-sm font-medium" data-testid="live-stream-cap-off">
+          {t('admin.settings.liveStreams.off')}
+        </p>
+      )}
+      {live && live.limit !== null && live.count !== null && (
+        <p className="text-sm text-muted-foreground" data-testid="live-stream-count">
+          {t('admin.settings.liveStreams.now', {
+            value: t('admin.platform.value.liveStreams', {
+              live: number.format(live.count),
+              limit: number.format(live.limit),
+            }),
+          })}
+        </p>
+      )}
+    </div>
   );
 }
 

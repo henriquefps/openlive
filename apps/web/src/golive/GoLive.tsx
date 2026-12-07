@@ -419,7 +419,11 @@ function InstallView({
                 {t('golive.browser.install.download')}
               </Link>
             </Button>
-            <Link to="/settings" className="text-sm underline underline-offset-4">
+            <Link
+              to="/settings/$screen"
+              params={{ screen: 'devices' }}
+              className="text-sm underline underline-offset-4"
+            >
               {t('golive.browser.install.devices')}
             </Link>
           </div>
@@ -731,7 +735,11 @@ function BlockerView({
           <Link to="/download" className="underline underline-offset-4">
             {t('golive.offline.download')}
           </Link>
-          <Link to="/settings" className="underline underline-offset-4">
+          <Link
+            to="/settings/$screen"
+            params={{ screen: 'devices' }}
+            className="underline underline-offset-4"
+          >
             {t('golive.offline.devices')}
           </Link>
         </p>

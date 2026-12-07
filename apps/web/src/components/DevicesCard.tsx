@@ -5,7 +5,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { errorBodyOf } from '../api/client.ts';
 import { devicesQuery, revokeDevice } from '../api/devices.ts';
@@ -19,34 +18,28 @@ import { isActive } from '../golive/state.ts';
  * Settings > Devices: the paired helpers, whether each is online and streaming now (the user hub),
  * last activity and a revoke button.
  */
-export function DevicesCard() {
+export function DevicesSettings() {
   const { t } = useTranslation();
   const devices = useQuery(devicesQuery);
   const { state: hub } = useHub();
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('settings.devices.title')}</CardTitle>
-        <CardDescription>{t('settings.devices.description')}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        {devices.isPending ? (
-          <Skeleton className="h-14 w-full" />
-        ) : devices.isError ? (
-          <p className="text-sm text-destructive" role="alert">
-            {translateError(errorBodyOf(devices.error), t)}
-          </p>
-        ) : devices.data.devices.length === 0 ? (
-          <p className="text-[0.9375rem] text-muted-foreground">{t('settings.devices.empty')}</p>
-        ) : (
-          <ul className="flex flex-col divide-y">
-            {devices.data.devices.map((device) => (
-              <DeviceRow key={device.deviceId} device={device} hub={hub} />
-            ))}
-          </ul>
-        )}
-      </CardContent>
-    </Card>
+    <div data-testid="devices-settings">
+      {devices.isPending ? (
+        <Skeleton className="h-14 w-full" />
+      ) : devices.isError ? (
+        <p className="text-sm text-destructive" role="alert">
+          {translateError(errorBodyOf(devices.error), t)}
+        </p>
+      ) : devices.data.devices.length === 0 ? (
+        <p className="text-[0.9375rem] text-muted-foreground">{t('settings.devices.empty')}</p>
+      ) : (
+        <ul className="flex flex-col divide-y rounded-lg border px-4 py-3">
+          {devices.data.devices.map((device) => (
+            <DeviceRow key={device.deviceId} device={device} hub={hub} />
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 

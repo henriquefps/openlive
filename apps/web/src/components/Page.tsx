@@ -2,7 +2,7 @@
 import { ArrowLeftIcon } from '@phosphor-icons/react';
 import { Link } from '@tanstack/react-router';
 import type { TFunction } from 'i18next';
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Breadcrumb,
@@ -30,15 +30,21 @@ export function Page({
   actions,
   breadcrumbs,
   fill = false,
+  titleRef,
+  bodyClassName,
   children,
 }: {
   title: string;
   /** Buttons right after the title (the room's Go live and chat). */
   titleActions?: ReactNode;
-  description?: string;
+  description?: string | undefined;
   actions?: ReactNode;
   breadcrumbs?: Crumb[];
   fill?: boolean;
+  /** Makes the title focusable from script (tabIndex -1), to move focus to it on navigation. */
+  titleRef?: Ref<HTMLHeadingElement>;
+  /** Extra classes for the body (a master-detail page drops the padding). */
+  bodyClassName?: string;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -64,7 +70,13 @@ export function Page({
                 </Link>
               </Button>
             )}
-            <h1 className="min-w-0 truncate text-lg font-semibold">{title}</h1>
+            <h1
+              ref={titleRef}
+              tabIndex={titleRef ? -1 : undefined}
+              className="min-w-0 truncate text-lg font-semibold outline-none"
+            >
+              {title}
+            </h1>
             {titleActions && (
               <div className="ml-1 flex shrink-0 items-center gap-1">{titleActions}</div>
             )}
@@ -77,6 +89,7 @@ export function Page({
         className={cn(
           'flex flex-1 flex-col gap-6 px-4 py-4 md:px-6 md:py-6',
           fill && 'min-h-0 gap-3 overflow-hidden pb-3 md:pb-4',
+          bodyClassName,
         )}
       >
         {children}

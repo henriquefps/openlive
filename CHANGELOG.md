@@ -3,7 +3,60 @@
 All notable changes to Openlive. The server (Worker and web app) and the helper share one version.
 The wire protocol has its own version, in [docs/PROTOCOL.md](docs/PROTOCOL.md).
 
-## Unreleased
+## 0.1.9 (2026-12-06)
+
+**Added**
+
+- An optional cap on how many streams are live at once across the instance (protocol 1.23). Off
+  by default. When the platform admin sets it and
+  that many streams are live, a new go-live is refused with "This server already has its maximum
+  of N live streams at once"; streams already live are never ended by it. The admin overview API
+  reports the live streams against the cap. The platform admin sets it under Platform settings ›
+  Streams and quality ("Maximum live streams across the instance"); the platform page shows it as
+  its own cost protection row, with how many are live against the cap.
+
+**Changed**
+
+- Web settings are a short list of rows in groups (Account, Preferences, Voice and sounds, Devices
+  and apps, Help, then Log out), each opening its own screen with its own address
+  (`/settings/profile`, `/settings/voice`, `/settings/devices` and so on). On phones each screen is
+  a page with a back arrow; from 1024 px the list and the open screen sit side by side. Every
+  screen and every control says what it changes. Old links into the one-page settings (such as
+  `/settings#devices`) open the screen that holds the section now.
+- The platform page (`/admin`) and the platform settings (`/admin/settings`) are lists of screens
+  in the same pattern, each screen with its own address (`/admin/limits-brake`,
+  `/admin/settings/budget` and so on). A Cost protection group lists every layer with its state
+  now (viewers per stream, live streams, viewer brakes, the monthly limit, the circuit breaker, the
+  limits brake, the Workers plan, Cloudflare's spending limits), and a new "How cost protection
+  works" screen explains them in the order they act. The circuit breaker has a screen of its own.
+  The settings still save together from each screen's footer, and leaving with unsaved changes
+  asks first. Old links (such as `/admin#brake` or `/admin/settings#settings-budget`) open the
+  screen that holds the section now.
+- On Workers Paid the limits brake follows the account's real billing cycle, read from the
+  Workers Paid subscription (with Billing Read on the token; else the reset day in the platform
+  settings, else the calendar month). It also counts the Worker's CPU time, prices Workers Logs by
+  volume (GB), and has an optional cap on the overage per billing cycle in US$, next to the per-day
+  one, under Limits brake. Releasing the brake by hand now holds back only the trigger that engaged
+  it until 00:00 UTC: anything else still pauses it. When the monitor reads no figures for 30
+  minutes, the platform admins get one e-mail a day, and the brake's No data badge explains it.
+  The Billing cycle screen shows the cycle in use and where it came from, and says when the reset
+  day is used. The Limits brake and Monthly limit screens each say what they cover: Workers and
+  Durable Objects (what Cloudflare's spend caps cover) against Realtime bandwidth (billed per GB,
+  no spend cap).
+- After the limits brake or Cloudflare's Durable Object quota closes a connection (close 1013, or
+  503 `do_quota_exceeded`), the helper waits 15 minutes plus up to 20 % of jitter before it
+  reconnects, honours a `Retry-After` header, adds jitter to its normal reconnect backoff and
+  pauses thumbnail uploads during the wait. Spaces and user hubs now check the limits brake at
+  every message, as rooms do.
+- The limits brake's alert e-mails link to the brake's own screen (`/admin/limits-brake`).
+- The settings list and screen columns show a thin scrollbar only while you scroll, hover them or
+  move the keyboard focus inside them.
+
+**Android app (beta)**
+
+- Nothing changes on screen in the app in this release. It follows the server's protocol 1.23
+  (the instance-wide cap on live streams, which only refuses go-lives from the helper and the
+  browser).
 
 ## 0.1.8 (2026-11-10)
 

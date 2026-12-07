@@ -57,6 +57,10 @@ export const LIMIT_METRICS = [
   'workerRequests',
 ] as const;
 export type LimitMetric = (typeof LIMIT_METRICS)[number];
+/** Workers Paid only (no daily Free limit): the Worker's CPU time in ms. */
+export type PaidOnlyMetric = 'workerCpuMs';
+/** Where the billing cycle came from. */
+export type CycleSource = 'detected' | 'manual' | 'calendar';
 /** Warning and critical shares of a limit (same as the API). */
 export const LIMIT_WARN_RATIO = 0.7;
 export const LIMIT_CRITICAL_RATIO = 0.9;
@@ -80,7 +84,7 @@ export type LimitFigure = { used: number; empty?: true } | ({ used: null } & Lim
 
 /** One GraphQL query of the panel and Cloudflare's raw answer (the "raw responses" disclosure). */
 export interface LimitQueryTrace {
-  metric: LimitMetric;
+  metric: LimitMetric | PaidOnlyMetric;
   window: 'today' | 'last24h' | 'month';
   query: string;
   variables: { since: string; until?: string };
@@ -94,17 +98,27 @@ export interface LimitsReport {
     detected: 'free' | 'paid' | null;
     detection: LimitUnavailable | null;
     effective: 'free' | 'paid' | null;
+    /** The Workers Paid subscription's current billing period, when it could be read. */
+    detectedCycle?: { start: string; end: string } | null;
   };
   fetchedAt: number;
   resetsAt: number;
   today: Record<LimitMetric, LimitFigure>;
   /** The 24 hours before `fetchedAt` (D1 by whole hours). */
   last24h: Record<LimitMetric, LimitFigure>;
-  month: { start: string; figures: Record<LimitMetric, LimitFigure>; overageUsd: number } | null;
+  /** On Workers Paid: the billing cycle so far (`start`..`end`, from `source`). */
+  month: {
+    start: string;
+    end?: string;
+    source?: CycleSource;
+    figures: Record<LimitMetric, LimitFigure> & Partial<Record<PaidOnlyMetric, LimitFigure>>;
+    overageUsd: number;
+  } | null;
   limits: {
     freeDaily: Record<LimitMetric, number>;
-    paidMonthly: Record<LimitMetric, number>;
-    paidUsdPerMillion: Record<LimitMetric, number>;
+    /** Per billing cycle; Workers CPU time (ms) is a Paid-only line. */
+    paidMonthly: Record<LimitMetric, number> & Partial<Record<PaidOnlyMetric, number>>;
+    paidUsdPerMillion: Record<LimitMetric, number> & Partial<Record<PaidOnlyMetric, number>>;
   };
   /** Workers Logs events, estimated from the invocations and the sampling. */
   logs: {
@@ -115,6 +129,11 @@ export interface LimitsReport {
     freeDaily: number;
     paidMonthly: number;
     paidUsdPerMillion: number;
+    /** Since 2026-12-01 Cloudflare bills logs by volume: the limits above are these, in events. */
+    bytesPerEvent?: number;
+    freeDailyGb?: number;
+    paidIncludedGb?: number;
+    paidUsdPerGb?: number;
   };
   debug: LimitQueryTrace[];
 }
@@ -136,10 +155,15 @@ export interface BrakeSetting {
   enabled: boolean;
   /** Whole percent, 50-95. */
   percent: number;
-  paid: { includedShare: boolean; usdPerDay: number | null };
+  paid: {
+    includedShare: boolean;
+    usdPerDay: number | null;
+    /** USD of overage per billing cycle; null: no cap. Left out of a PUT, the stored one stays. */
+    usdPerCycle?: number | null;
+  };
 }
 
-export type BrakeMetric = LimitMetric | 'paidUsdPerDay';
+export type BrakeMetric = LimitMetric | PaidOnlyMetric | 'paidUsdPerDay' | 'paidUsdPerCycle';
 
 export interface BrakeEngagement {
   since: number;
@@ -155,23 +179,35 @@ export interface LimitsSnapshot {
   fetchedAt: number;
   day: string;
   plan: 'free' | 'paid' | null;
-  today: Record<LimitMetric, LimitFigure>;
+  today: Record<LimitMetric, LimitFigure> & Partial<Record<PaidOnlyMetric, LimitFigure>>;
+  /** The billing cycle and where it came from (on Free only shown; the brake uses the day). */
+  cycle?: { start: string; end: string; source: CycleSource };
   month: {
     start: string;
-    figures: Record<LimitMetric, LimitFigure>;
+    end?: string;
+    figures: Record<LimitMetric, LimitFigure> & Partial<Record<PaidOnlyMetric, LimitFigure>>;
     overageUsd: number;
     todayUsd: number;
   } | null;
-  shares: Record<LimitMetric, number | null>;
+  shares: Record<LimitMetric, number | null> & Partial<Record<PaidOnlyMetric, number | null>>;
+  /** The first of the current runs without any figure (null when the last run had figures). */
+  noDataSince?: number | null;
+  /** How many runs in a row had no figure (the admins are e-mailed at 6, once a day). */
+  blindRuns?: number;
 }
 
 export interface BrakeView {
   setting: BrakeSetting;
-  state: { engaged: BrakeEngagement | null; releasedUntil: number | null };
+  state: {
+    engaged: BrakeEngagement | null;
+    releasedUntil: number | null;
+    /** What a release by hand holds back until releasedUntil (only these triggers). */
+    released?: { metric: BrakeMetric; window: 'day' | 'month' }[];
+  };
   snapshot: LimitsSnapshot | null;
   alertLevels: number[];
   alertsSentToday: number[];
-  bounds: { percentMin: number; percentMax: number; usdPerDayMax: number };
+  bounds: { percentMin: number; percentMax: number; usdPerDayMax: number; usdPerCycleMax?: number };
   now: number;
 }
 

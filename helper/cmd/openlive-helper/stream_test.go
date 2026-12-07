@@ -67,6 +67,7 @@ func TestExplain(t *testing.T) {
 		{&api.Error{Status: 409, Payload: protocol.ErrorPayload{Code: protocol.ErrorCodeHelperBusy}}, "already streams"},
 		{&api.Error{Status: 403, Payload: protocol.ErrorPayload{Code: protocol.ErrorCodeBitrateNotAllowed, Limit: new(6000)}}, "at most 6000 kbit/s"},
 		{&api.ReplyError{Payload: protocol.ErrorPayload{Code: protocol.ErrorCodeStreamLimitReached, Limit: new(5)}}, "maximum of 5 streams"},
+		{&api.Error{Status: 409, Payload: protocol.ErrorPayload{Code: protocol.ErrorCodeInstanceStreamLimitReached, Limit: new(3)}}, "maximum of 3 streams live at once"},
 		{&api.Error{Status: 401, Payload: protocol.ErrorPayload{Code: protocol.ErrorCodeUnauthenticated}}, "pair again"},
 		{&api.CloseError{Code: protocol.CloseCodeKicked}, "removed from the room"},
 	} {

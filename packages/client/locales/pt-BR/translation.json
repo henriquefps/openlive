@@ -437,9 +437,11 @@
   },
   "settings": {
     "title": "Configurações",
-    "intro": "Idioma, aparência, voz, notificações, onde você está conectado e seus helpers pareados. Perfil vem depois.",
+    "intro": "Sua conta, como o Openlive aparece e soa neste navegador, e seus dispositivos. Cada linha abre uma tela que explica as configurações dela.",
     "language": {
-      "description": "O idioma da interface."
+      "description": "O idioma da interface.",
+      "screen": "O idioma em que o Openlive fala com você.",
+      "hint": "Muda menus, botões e mensagens na hora. Fica salvo na sua conta, então seus outros navegadores usam o mesmo."
     },
     "theme": {
       "description": "Sistema segue a configuração clara ou escura do seu dispositivo."
@@ -458,7 +460,8 @@
       "signedInAt": "Entrou em {{date}}",
       "lastUsedAt": "Usado por último em {{date}}",
       "revoke": "Revogar",
-      "revokeLabel": "Revogar a sessão em {{name}}"
+      "revokeLabel": "Revogar a sessão em {{name}}",
+      "screen": "Onde sua conta está conectada agora. Revogar desconecta esse navegador ou app na hora, e ele precisa entrar de novo. Revogue qualquer um que você não reconheça."
     },
     "mobileApp": {
       "title": "Usar o app no celular",
@@ -471,14 +474,14 @@
       "description": "Seu nome e sua foto, como as pessoas dos seus espaços os veem.",
       "name": {
         "label": "Nome de exibição",
-        "description": "Até {{max}} caracteres.",
+        "description": "O nome que as pessoas dos seus spaces veem nas suas transmissões, nas suas mensagens e na voz. Até {{max}} caracteres; Salvar aplica.",
         "required": "Digite um nome.",
         "tooLong": "Use no máximo {{max}} caracteres.",
         "saved": "Nome salvo."
       },
       "photo": {
         "label": "Foto",
-        "description": "PNG, JPEG ou WebP, até 5 MB. Ela é recortada num quadrado a partir do centro.",
+        "description": "A foto ao lado do seu nome nas salas, no chat e na voz. PNG, JPEG ou WebP, até 5 MB, recortada num quadrado a partir do centro.",
         "upload": "Enviar foto",
         "change": "Trocar foto",
         "remove": "Remover foto",
@@ -514,6 +517,32 @@
       "replay": "Rever tutorial",
       "replayed": "O tutorial vai aparecer de novo em cada tela.",
       "failed": "Não foi possível reiniciar o tutorial."
+    },
+    "list": {
+      "label": "Seções das configurações"
+    },
+    "groups": {
+      "account": "Conta",
+      "preferences": "Preferências",
+      "voice": "Voz e sons",
+      "devices": "Dispositivos e apps",
+      "help": "Ajuda"
+    },
+    "appearance": {
+      "title": "Aparência",
+      "description": "Como o Openlive aparece neste navegador. Cada navegador guarda a sua escolha.",
+      "themeHint": "Cores claras ou escuras. Sistema segue a configuração clara ou escura do seu dispositivo.",
+      "paletteHint": "A cor de destaque e o tom dos fundos. As cores de ao vivo, erro e aviso não mudam."
+    },
+    "rows": {
+      "download": "Baixar o helper",
+      "downloadHint": "O app que transmite do seu computador.",
+      "signOutHint": "Desconecta este navegador. Suas outras sessões continuam conectadas."
+    },
+    "values": {
+      "muted": "Sem som",
+      "devices_one": "{{count}} pareado",
+      "devices_other": "{{count}} pareados"
     }
   },
   "admin": {
@@ -549,7 +578,6 @@
     },
     "overview": {
       "title": "Plataforma",
-      "intro": "Uso de banda de todos os spaces neste ciclo de cobrança. O conteúdo das transmissões nunca aparece aqui.",
       "summary": "Este ciclo de cobrança",
       "used": "Usado",
       "usedOf": "{{used}} de {{quota}}",
@@ -581,7 +609,6 @@
         "alerts_only": "Em 100% do limite, só há alertas; o uso acima da cota grátis é cobrado.",
         "unlimited": "Sem limite: novas transmissões nunca são bloqueadas; tudo acima da cota grátis é cobrado."
       },
-      "settings": "Configurações e calculadora",
       "spaces": {
         "title": "Spaces",
         "name": "Space",
@@ -601,11 +628,6 @@
         "membersMeta_one": "{{count}} membro",
         "membersMeta_other": "{{count}} membros"
       },
-      "unattached": {
-        "title": "Contas sem espaço",
-        "hint": "Pessoas que entraram mas não pertencem a nenhum espaço ou sala. Revise-as na página Usuários, onde dá para banir ou excluir.",
-        "review": "Revisar contas sem espaço"
-      },
       "noEconomy": "O modo econômico está desligado."
     },
     "limits": {
@@ -614,14 +636,14 @@
       "limit": "Limite",
       "todayUse": "Hoje (UTC)",
       "last24hUse": "Últimas 24 horas",
-      "monthUse": "Este mês",
+      "monthUse": "Este ciclo de cobrança",
       "overage": "Excedente",
       "freeToday": "Plano gratuito hoje (comparação)",
       "resets": "A Cloudflare documenta que os limites gratuitos voltam às {{time}} (00:00 UTC); um bloqueio pode durar mais, até o uso das últimas 24 horas cair abaixo do limite (até 24 h)",
-      "monthSoFar": "Desde {{start}} (UTC), contra o que o Workers Paid inclui por mês",
+      "monthSoFar": "Ciclo de cobrança desde {{start}} (UTC), contra o que o Workers Paid inclui por ciclo",
       "updated": "Atualizado às {{time}}; as análises da Cloudflare atrasam alguns minutos",
       "usedOf": "{{used}} de {{limit}} ({{share}})",
-      "overageTotal": "Custo estimado além do incluído neste mês: {{usd}} (preços de tabela, mais o mínimo mensal de US$ 5).",
+      "overageTotal": "Custo estimado além do incluído neste ciclo de cobrança: {{usd}} (preços de tabela, mais o mínimo mensal de US$ 5).",
       "freeStops": "No Workers Free estes são limites rígidos: em 100 % aquela parte do Openlive para até a Cloudflare liberar. A Cloudflare documenta 00:00 UTC, mas já se viu o limite liberar só conforme o uso das últimas 24 horas cai, então conte com até 24 horas. Os Workers Logs são a exceção (abaixo).",
       "notAvailable": "Indisponível: {{reason}}",
       "cloudflareSaid": "Cloudflare: {{detail}}",
@@ -644,7 +666,10 @@
         "doDuration": "Duração de Durable Objects (GB-s)",
         "d1RowsWritten": "Linhas escritas no D1",
         "d1RowsRead": "Linhas lidas no D1",
-        "workerRequests": "Requisições ao Worker"
+        "workerRequests": "Requisições ao Worker",
+        "workerCpuMs": "Tempo de CPU do Worker (ms)",
+        "paidUsdPerCycle": "Excedente deste ciclo de cobrança (USD)",
+        "paidUsdPerDay": "Excedente de hoje (USD)"
       },
       "plan": {
         "free": "Workers Free",
@@ -663,8 +688,8 @@
       "logs": {
         "name": "Eventos do Workers Logs",
         "estimated": "Estimado: invocações do Worker e dos Durable Objects × amostragem de {{sampling}}",
-        "noteFree": "Workers Logs: depois de 200.000 eventos no dia a Cloudflare guarda só 1 % dos logs até 00:00 UTC; o Openlive continua funcionando. Reduza a amostragem com o --log-sampling do setup. A partir de 1º de dezembro de 2026 a Cloudflare limita os logs a 0,5 GB por dia e para de guardá-los no limite.",
-        "notePaid": "Workers Logs: 20 milhões de eventos por mês estão incluídos, depois US$ 0,60 por milhão. A partir de 1º de dezembro de 2026 a Cloudflare cobra os logs por volume (50 GB por mês incluídos, depois US$ 0,25 por GB)."
+        "noteFree": "Workers Logs: a Cloudflare recebe 0,5 GB de logs por dia (estimados aqui como 200.000 eventos de 2,5 KB) e para de guardá-los no limite até 00:00 UTC; o Openlive continua funcionando. Reduza a amostragem com o --log-sampling do setup.",
+        "notePaid": "Workers Logs: cobrados por volume desde 1º de dezembro de 2026, 50 GB incluídos por ciclo de cobrança (cerca de 20 milhões de eventos de 2,5 KB), depois US$ 0,25 por GB."
       },
       "raw": {
         "title_one": "Resposta bruta da Cloudflare ({{count}} consulta)",
@@ -690,7 +715,7 @@
         "byHand": "um admin, manualmente",
         "byMetric": "{{metric}} em {{share}}",
         "byUsd": "o excedente de hoje chegando a {{usd}}",
-        "releasedUntil": "Liberado manualmente: o monitor não aciona de novo antes de {{until}}. Os alertas continuam chegando.",
+        "releasedUntil": "Liberado até {{time}}: {{metric}} não pausa de novo hoje; qualquer outra coisa ainda pode.",
         "offHint": "Nada é pausado antes dos limites da própria Cloudflare; os alertas continuam chegando.",
         "release": "Liberar",
         "engage": "Acionar agora",
@@ -698,9 +723,9 @@
         "engageBody": "Todas as salas, spaces e conexões ao vivo ficam pausados até 00:00 UTC ou até você liberar. As pessoas veem que o freio de limites da instância pausou tudo. O login e o painel de admin continuam funcionando.",
         "noSnapshot": "Nenhum número guardado ainda: o monitor precisa de CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID, e roda a cada 5 minutos.",
         "snapshotFree": "Hoje (UTC) contra os limites diários gratuitos, como o monitor leu às {{time}}.",
-        "snapshotPaid": "Este mês contra o que o Workers Paid inclui, como o monitor leu às {{time}}.",
+        "snapshotPaid": "Este ciclo de cobrança contra o que o Workers Paid inclui, como o monitor leu às {{time}}.",
         "unknown": "indisponível",
-        "todayUsd": "Excedente hoje: {{usd}} (neste mês: {{month}}), a preço de tabela.",
+        "todayUsd": "Excedente hoje: {{usd}} (neste ciclo de cobrança: {{month}}), a preço de tabela.",
         "accountWide": "Estes números são da conta Cloudflare inteira, de todos os Workers dela, não só do Openlive: o freio para abaixo de 100 % para que os outros projetos da conta mantenham a parte deles.",
         "enabled": "Freio de limites",
         "enabledHint": "Pausa a instância antes que um limite da Cloudflare acabe.",
@@ -708,13 +733,31 @@
         "offWarning": "Sem o freio nada para antes da Cloudflare. No Workers Free um bug descontrolado pode esgotar um limite diário da conta inteira, desta instância e de todos os outros projetos nela, até a Cloudflare liberar (até 24 horas). No Workers Paid o uso acima do incluído é cobrado, e a Cloudflare não tem teto de gastos.",
         "turnOff": "Desligar",
         "percent": "Acionar em (% de um limite)",
-        "percentHint": "De {{min}} a {{max}}. No Workers Free, de cada limite diário gratuito; no Workers Paid, do incluído no mês (quando escolhido abaixo). Alertas em {{levels}}.",
-        "paidIncluded": "Workers Paid: o incluído no mês",
-        "paidIncludedHint": "Aplica a fração acima ao que o Workers Paid inclui por mês; o freio então vale até o mês virar.",
+        "percentHint": "De {{min}} a {{max}}. No Workers Free, de cada limite diário gratuito; no Workers Paid, do incluído no ciclo de cobrança (quando escolhido abaixo). Alertas em {{levels}}.",
+        "paidIncluded": "Workers Paid: o incluído no ciclo de cobrança",
+        "paidIncludedHint": "Aplica a fração acima ao que o Workers Paid inclui por ciclo de cobrança; o freio então vale até o ciclo virar.",
         "paidUsd": "Workers Paid: excedente por dia (USD)",
         "paidUsdNone": "Sem teto",
         "paidUsdHint": "Também pausa quando o uso de hoje acima do incluído chega a este valor a preço de tabela; vale até 00:00 UTC. Deixe vazio para não ter teto.",
-        "save": "Salvar freio"
+        "save": "Salvar freio",
+        "paidUsdCycle": "Workers Paid: excedente por ciclo de cobrança (USD)",
+        "paidUsdCycleHint": "Também pausa quando o uso deste ciclo de cobrança acima do incluído chega a este valor a preço de tabela; vale até o ciclo virar. Deixe abaixo do menor teto de gasto da Cloudflare. Deixe vazio para não ter teto.",
+        "byUsdCycle": "o excedente deste ciclo chegando a {{usd}}",
+        "releasedNothing": "Liberado até {{time}}: nada fica retido, então qualquer número pode pausar de novo.",
+        "releaseTitle": "Liberar o freio agora?",
+        "releaseBody": "{{metric}} não pausa de novo até {{time}}; qualquer outra coisa ainda pode, e os alertas continuam chegando.",
+        "releaseBodyNothing": "Foi acionado à mão, então nada fica retido: qualquer número pode pausar de novo na próxima execução do monitor.",
+        "blindTitle": "Sem números da Cloudflare",
+        "blind_one": "Sem números da Cloudflare desde {{time}} ({{count}} execução): o freio não aciona sozinho. Confira o Account Analytics: Read do token.",
+        "blind_other": "Sem números da Cloudflare desde {{time}} ({{count}} execuções): o freio não aciona sozinho. Confira o Account Analytics: Read do token.",
+        "blindEmail": "Depois de 6 execuções seguidas sem números (30 minutos), os admins da plataforma recebem um e-mail por dia UTC avisando.",
+        "scope": "Este é o das requisições de Workers e Durable Objects (e D1), o que os tetos de gasto da Cloudflare cobrem. A banda do Realtime, cobrada por GB, é com o limite mensal.",
+        "scopeLink": "Abrir o limite mensal"
+      },
+      "cycle": {
+        "detected": "Ciclo de cobrança {{start}} – {{end}}: detectado da sua assinatura Workers Paid",
+        "manual": "Ciclo de cobrança {{start}} – {{end}}: pelo dia de virada nas configurações (a assinatura não pôde ser lida: dê Billing Read ao token)",
+        "calendar": "Ciclo de cobrança {{start}} – {{end}}: mês do calendário (sem assinatura lida nem dia de virada definido)"
       }
     },
     "settings": {
@@ -760,7 +803,7 @@
       "autoEconomy": "Modo econômico perto do limite",
       "autoEconomyDescription": "Acima de 90% do limite, as transmissões vão até 1080p e 8 Mbps. Desligue para manter a qualidade máxima até o limite.",
       "cycleDay": "Dia em que o ciclo de cobrança vira",
-      "cycleDayDescription": "O dia do mês em que o ciclo de cobrança da sua conta Cloudflare vira (1 a 31).",
+      "cycleDayDescription": "O dia do mês em que o ciclo de cobrança da sua conta Cloudflare vira (1 a 31). Usado só quando o ciclo de cobrança não pode ser lido da sua conta Cloudflare (Workers Paid com Billing Read).",
       "overheads": "Incluir as folgas medidas",
       "overheadsDescription": "Conta cerca de 1,5× o bitrate mais cerca de 15 MB por entrada de espectador, como medido na Fase 0. Desligue para usar a fórmula simples.",
       "save": "Salvar",
@@ -830,7 +873,91 @@
           "title": "Plano da Cloudflare",
           "description": "Seu plano de Workers, para os limites de Durable Objects."
         }
-      }
+      },
+      "description": "O que cada space e sala desta instância pode usar, o limite mensal de banda, quem pode entrar e o plano da Cloudflare. Mudanças que afetam o custo esperam o Salvar.",
+      "listLabel": "Seções das configurações da plataforma",
+      "groups": {
+        "quality": "Qualidade ao vivo",
+        "protection": "Proteção de custo",
+        "access": "Acesso",
+        "cloudflare": "Cloudflare",
+        "estimate": "Estimativa"
+      },
+      "screens": {
+        "streams": {
+          "title": "Transmissões e qualidade",
+          "description": "A maior resolução, taxa de quadros e bitrate que uma transmissão pode usar, quantas pessoas podem assistir a uma transmissão e quantas transmissões cabem numa sala. Juntos, definem o máximo que uma transmissão pode custar: espectadores × bitrate × tempo."
+        },
+        "av1": {
+          "title": "AV1",
+          "description": "Uma segunda faixa de vídeo em AV1 para quem tem navegador que decodifica AV1, por preset de qualidade: cerca de 35 % menos banda para esses espectadores, ou uma imagem mais nítida pelo mesmo custo. Desligado por padrão."
+        },
+        "voice": {
+          "title": "Voz, câmera e chat",
+          "description": "O que as salas desta instância podem ter, e quantas câmeras podem ficar ligadas ao mesmo tempo numa sala. Voz e câmeras também usam banda do Realtime, então contam no limite mensal."
+        },
+        "budget": {
+          "title": "Limite mensal",
+          "description": "Quanta banda do Realtime a instância pode usar por ciclo de cobrança, e o que acontece perto do limite e ao atingi-lo. O Realtime é a única parte cobrada por GB: os primeiros 1.000 GB do mês são grátis, cada GB acima custa US$ 0,05, e a Cloudflare nunca o para sozinha."
+        },
+        "cycle": {
+          "title": "Ciclo de cobrança e medição",
+          "description": "O ciclo de cobrança atual, lido da sua conta Cloudflare no Workers Paid, o dia de virada para quando ele não puder ser lido, e como o medidor estima a banda. O limite mensal e o freio de limites contam sobre esse ciclo."
+        },
+        "viewers": {
+          "title": "Freios de espectador",
+          "description": "Dois freios que param de enviar vídeo que ninguém está vendo. Economizam banda sem encerrar a transmissão de ninguém nem tirar a vaga de ninguém."
+        },
+        "access": {
+          "title": "Acesso",
+          "description": "Quem pode criar conta e quem pode criar space. Cada space novo transmite na banda desta instância, então isso também decide quem pode aumentar a conta."
+        },
+        "cloudflare": {
+          "title": "Plano de Workers",
+          "description": "Seu plano de Workers da Cloudflare. O Workers Free tem limites diários que param a instância quando acabam; o Workers Paid inclui quantias mensais e cobra o resto. O freio de limites, a página de limites e a estimativa usam este plano."
+        },
+        "estimate": {
+          "title": "Estimativa mensal",
+          "description": "Quanto um mês típico usaria e custaria com as configurações como estão nestas telas, incluindo mudanças não salvas. Edite o cenário para testar os hábitos do seu grupo; nada aqui é salvo."
+        }
+      },
+      "values": {
+        "quality": "{{resolution}}{{fps}} · {{mbps}} Mbps",
+        "inviteOnly": "Só com convite",
+        "open": "Cadastro aberto",
+        "cycleDay": "Dia {{day}}",
+        "cameras_one": "{{count}} câmera",
+        "cameras_other": "{{count}} câmeras",
+        "perMonth": "{{value}} por mês",
+        "cycleDates": "{{start}} – {{end}}"
+      },
+      "rows": {
+        "limitsBrake": "Freio de limites",
+        "howItWorks": "Como funciona a proteção de custo"
+      },
+      "resolutionDescription": "Quem transmite vê os presets de qualidade que cabem nestes valores. Presets maiores ficam mais nítidos e custam mais por espectador.",
+      "maxBitrateDescription": "O máximo que a camada mais alta de uma transmissão pode enviar. Cada Mbps é cerca de 0,45 GB por hora para cada espectador, então baixar este valor limita o custo de toda transmissão.",
+      "maxViewersDescription": "Quantas pessoas podem assistir a uma transmissão ao mesmo tempo; as demais esperam na fila por uma vaga. É o principal freio de custo: uma transmissão custa no máximo espectadores × bitrate × tempo.",
+      "maxStreamsDescription": "Quantas pessoas podem transmitir numa sala ao mesmo tempo. Cada transmissão tem seus próprios espectadores, então isso multiplica quanto uma sala pode custar.",
+      "leaveTitle": "Sair sem salvar?",
+      "leaveBody": "Suas mudanças nas configurações da plataforma ainda não foram salvas. Sair descarta essas mudanças.",
+      "leave": "Descartar e sair",
+      "stay": "Ficar",
+      "liveStreams": {
+        "label": "Máximo de transmissões ao vivo na instância",
+        "off": "Sem limite",
+        "number": "Transmissões ao vivo ao mesmo tempo",
+        "help": "O máximo de transmissões ao vivo ao mesmo tempo, somando todos os spaces e salas. Quando esse número estiver no ar, quem tentar entrar ao vivo vê que o servidor está cheio até uma transmissão terminar. As transmissões que já estão no ar nunca são encerradas por isso, mesmo se você baixar o número. Num orçamento pago, isso limita a velocidade com que a conta cresce: o Realtime da Cloudflare não tem teto de gasto, e uma transmissão lotada (25 Mbps, 6 espectadores) usa cerca de 101 GB por hora, uns US$ 5 por hora acima dos 1.000 GB grátis. O orçamento do mês só reage depois de alguns minutos.",
+        "now": "Agora: {{value}}."
+      },
+      "cycleNow": "Ciclo de cobrança atual",
+      "cycleDayUse": {
+        "detected": "Fora de uso agora: o ciclo acima é lido da sua assinatura.",
+        "manual": "Em uso agora: a assinatura não pôde ser lida.",
+        "calendar": "Em uso agora: o dia 1 é o mês do calendário."
+      },
+      "budgetScope": "Este é o da banda do Realtime, cobrada por GB, que os tetos de gasto da Cloudflare não cobrem. Os tetos em USD de Workers e Durable Objects ficam no freio de limites.",
+      "budgetScopeLink": "Abrir o freio de limites"
     },
     "calculator": {
       "title": "Calculadora de custo",
@@ -1143,6 +1270,202 @@
         "preset": "Preset",
         "av1Share": "Espectadores que decodificam AV1"
       }
+    },
+    "platform": {
+      "label": "Seções da plataforma",
+      "description": "Uso, proteção de custo, limites da Cloudflare, spaces e contas desta instância. O conteúdo das transmissões nunca aparece aqui.",
+      "groups": {
+        "usage": "Uso",
+        "protection": "Proteção de custo",
+        "cloudflare": "Cloudflare",
+        "status": "Status",
+        "spaces": "Spaces",
+        "accounts": "Contas",
+        "setup": "Configuração inicial",
+        "settings": "Configurações"
+      },
+      "rows": {
+        "usage": "Este ciclo de cobrança",
+        "usageHint": "{{usd}} até agora · previsão de {{projected}}",
+        "howItWorks": "Como funciona a proteção de custo",
+        "howItWorksHint": "As camadas em ordem, e o que cada uma impede",
+        "viewerCeiling": "Espectadores por transmissão",
+        "viewerCeilingHint": "Limita quanto uma transmissão pode custar",
+        "liveStreams": "Transmissões ao vivo na instância",
+        "liveStreamsHint": "Limita quantas transmissões ficam ao vivo ao mesmo tempo",
+        "breaker": "Disjuntor",
+        "breakerHint": "Para um Durable Object descontrolado",
+        "limitsBrake": "Freio de limites",
+        "limitsBrakeHint": "Pausa a instância antes de um limite da Cloudflare",
+        "budget": "Limite mensal de banda",
+        "budgetHint": "Banda do Realtime que a instância pode usar por ciclo",
+        "atLimit": "Ao atingir o limite",
+        "atLimitHint": "O que acontece quando o limite mensal é atingido",
+        "viewerBrakes": "Freios de espectador",
+        "viewerBrakesHint": "Abas escondidas e espectadores inativos param de receber vídeo",
+        "workersPlan": "Plano de Workers",
+        "spend": "Limites de gasto da Cloudflare",
+        "spendHint": "Fora do Openlive, no painel da Cloudflare",
+        "limits": "Limites da Cloudflare",
+        "limitsHint": "O uso da conta em cada limite da Cloudflare",
+        "status": "Reprodução e helpers",
+        "statusHint": "Primeiro quadro, travamentos, quedas e erros",
+        "spaces": "Spaces",
+        "spacesHint": "Uso por space; suspender um space",
+        "users": "Usuários",
+        "usersHint": "Todas as contas; banir ou excluir",
+        "unattached": "Contas sem space",
+        "unattachedHint": "Pessoas que entraram mas não pertencem a nada",
+        "setup": "Assistente de configuração",
+        "setupHint": "Os seis primeiros passos da instância",
+        "settings": "Configurações da plataforma",
+        "settingsHint": "Tetos de qualidade, limite mensal, acesso, plano de Workers"
+      },
+      "value": {
+        "on": "Ligado",
+        "off": "Desligado",
+        "alwaysOn": "Sempre ligado",
+        "noData": "Sem dados",
+        "notConfigured": "Disparos não medidos",
+        "working": "Funcionando",
+        "trips_one": "{{count}} disparo em 24 h",
+        "trips_other": "{{count}} disparos em 24 h",
+        "used": "{{share}} usado",
+        "limitReached": "Limite atingido",
+        "unlimited": "Sem limite",
+        "block": "Bloqueia novas transmissões",
+        "alertsOnly": "Só alertas",
+        "economy": "Modo econômico perto do limite",
+        "noEconomy": "Sem modo econômico",
+        "viewers_one": "{{count}} no máximo",
+        "viewers_other": "{{count}} no máximo",
+        "brakesOn": "{{on}} de {{total}} ligados",
+        "brakeFree": "Diário, em {{share}}",
+        "brakePaid": "Por ciclo, em {{share}}",
+        "brakePaidDaily": "Só o excedente diário",
+        "brakePaidUsd": "teto de {{usd}} por dia",
+        "brakeUntil": "Até {{time}}",
+        "highest": "Maior: {{share}}",
+        "spaces_one": "{{count}} space",
+        "spaces_other": "{{count}} spaces",
+        "suspended_one": "{{count}} suspenso",
+        "suspended_other": "{{count}} suspensos",
+        "setupDone": "Concluído",
+        "setupSkipped": "Pulado",
+        "setupStep": "Passo {{step}} de {{total}}",
+        "planUnknown": "Desconhecido",
+        "planDetected": "Detectado",
+        "planChosen": "Escolhido aqui",
+        "edited": "Não salvo",
+        "liveStreams": "{{live}} de {{limit}} ao vivo",
+        "liveCap_one": "No máximo {{count}} ao vivo",
+        "liveCap_other": "No máximo {{count}} ao vivo",
+        "liveFull": "Lotado",
+        "brakePaidCycleUsd": "teto de {{usd}} por ciclo",
+        "brakeReleased": "{{metric}} retido até {{time}}",
+        "brakeBlind": "Sem números desde {{time}}"
+      },
+      "screens": {
+        "usage": {
+          "title": "Este ciclo de cobrança",
+          "description": "Quanta banda do Realtime todos os spaces usaram desde o início do ciclo, quanto isso custou acima do plano gratuito e para onde o mês está indo. O limite mensal e seus freios agem sobre estes números."
+        },
+        "howItWorks": {
+          "title": "Como funciona a proteção de custo",
+          "description": "Várias camadas impedem que um mês movimentado ou um bug gere custo ou derrube a instância. Cada uma observa uma coisa diferente e age num momento diferente; aqui está o que cada uma impede, em ordem."
+        },
+        "breaker": {
+          "title": "Disjuntor",
+          "description": "Dentro de cada Durable Object (cada sala, cada space e o hub de cada pessoa), um contador para aquele objeto por 10 minutos quando ele é chamado muito além do uso normal. Fica sempre ligado e não tem nada para configurar."
+        },
+        "limits": {
+          "title": "Limites da Cloudflare",
+          "description": "Quanto esta conta Cloudflare usa de cada limite que a instância pode atingir, pelas análises da própria Cloudflare. O freio de limites age sobre os mesmos números; esta página pergunta de novo à Cloudflare pelos detalhes."
+        },
+        "status": {
+          "title": "Reprodução e helpers",
+          "description": "Como foi a reprodução para os espectadores e o que os helpers enviaram, na instância inteira e por space, pelas métricas que cada player e helper reporta. Nada aqui muda uma configuração."
+        },
+        "spaces": {
+          "title": "Spaces",
+          "description": "Cada space com seus membros e a banda estimada neste ciclo. Suspender um space fecha as salas dele e deixa os membros de fora até você liberar; nada é apagado."
+        }
+      },
+      "breaker": {
+        "stateTitle": "Estado",
+        "alwaysOn": "Sempre ligado em cada sala, space e hub pessoal. Conta na memória e não custa nada no uso normal.",
+        "tripsTitle": "Disparos",
+        "tripsHint": "Lidos das métricas da instância (Analytics Engine), a mesma fonte da página de status.",
+        "whatTitle": "O que dispara",
+        "what": {
+          "alarms": "Mais de 120 alarmes num minuto, ou 1.200 numa hora: um timer que se rearma sem parar.",
+          "requests": "Mais de 1.800 chamadas num minuto, ou 18.000 numa hora.",
+          "messages": "Mais mensagens do que as pessoas conectadas conseguiriam mandar: 3.000 por minuto mais 480 por conexão.",
+          "socket": "Uma conexão que manda mais de 10 mensagens por segundo por um tempo é fechada sozinha; a sala continua aberta."
+        },
+        "effectTitle": "O que acontece quando dispara",
+        "effect": "Aquele objeto recusa tudo por 10 minutos: as conexões fecham, quem está na sala vê que ela foi pausada e tenta de novo depois, e o timer dele é apagado. Ele registra uma linha de log com o objeto e grava uma métrica. Depois de 10 minutos o próximo evento volta a ser atendido normalmente.",
+        "whyTitle": "Por que existe",
+        "why": "Duas vezes um único objeto em loop esgotou um limite diário inteiro da Cloudflare e derrubou a instância por um dia. Os números da Cloudflare atrasam minutos, então só um contador dentro do objeto consegue parar isso em segundos."
+      },
+      "howItWorks": {
+        "stops": "Impede",
+        "when": "Quando",
+        "open": "Abrir",
+        "openCloudflare": "Abrir o painel da Cloudflare",
+        "docs": "Guia da Cloudflare",
+        "relateTitle": "Como elas se relacionam",
+        "relate": "O teto de espectadores, o teto de transmissões ao vivo e os freios de espectador mantêm o uso normal barato e limitam a velocidade com que a conta cresce. O limite mensal observa a banda do Realtime, a única parte cobrada por GB, que as outras camadas não veem. O disjuntor age em segundos sobre um objeto; o freio de limites age em até 5 minutos sobre a instância inteira, pelos números da Cloudflare. Os limites de gasto da própria Cloudflare vêm por último e param a conta inteira.",
+        "layers": {
+          "viewerCeiling": {
+            "title": "Teto de espectadores",
+            "stops": "Uma transmissão custar mais que espectadores × bitrate × tempo. Os demais esperam na fila por uma vaga.",
+            "when": "Sempre, conforme os espectadores entram."
+          },
+          "liveStreams": {
+            "title": "Transmissões ao vivo na instância",
+            "stops": "Transmissões demais ao vivo ao mesmo tempo, o que os limites por transmissão e por sala não seguram. O Realtime não tem teto de gasto, e uma transmissão lotada usa cerca de 101 GB por hora.",
+            "when": "Ao entrar ao vivo, quando o teto está definido (desligado por padrão): no teto, quem tenta entrar ao vivo é recusado até uma transmissão terminar. As que já estão no ar nunca são encerradas."
+          },
+          "viewerBrakes": {
+            "title": "Freios de espectador",
+            "stops": "Vídeo enviado para ninguém: uma aba escondida por 60 segundos, ou um espectador inativo por 2 horas.",
+            "when": "Por espectador, enquanto ele assiste."
+          },
+          "budget": {
+            "title": "Limite mensal de banda",
+            "stops": "A banda do Realtime no mês passar do limite que você escolheu. O Realtime é cobrado por GB acima de 1.000 GB e a Cloudflare nunca o para sozinha.",
+            "when": "Alertas em 70 % e 90 %, modo econômico acima de 90 %, novas transmissões bloqueadas no limite (ou só alertas)."
+          },
+          "breaker": {
+            "title": "Disjuntor",
+            "stops": "Uma sala, space ou hub preso num loop, antes que ele esgote um limite da Cloudflare.",
+            "when": "Em segundos, muito além do uso normal; aquele objeto fecha por 10 minutos."
+          },
+          "limitsBrake": {
+            "title": "Freio de limites",
+            "stops": "A conta inteira esgotar um limite de Workers, Durable Objects ou D1, ou, no Workers Paid, o excedente passar dos seus tetos em USD (por dia, por ciclo de cobrança).",
+            "when": "Verificado a cada 5 minutos; pausa a instância na fração que você define, até 00:00 UTC (ou o fim do ciclo de cobrança)."
+          },
+          "workersPlan": {
+            "title": "Plano de Workers",
+            "stops": "Nada sozinho: diz ao freio de limites, à página de limites e à estimativa quais limites valem (Free: tetos diários; Paid: quantias incluídas por ciclo de cobrança).",
+            "when": "Detectado pela conta, ou escolhido à mão."
+          },
+          "spend": {
+            "title": "Limites de gasto da Cloudflare",
+            "stops": "Cobrança acima de um teto que você define no painel da Cloudflare (Billing › Spend Management). Cobre só Workers e Durable Objects, não Realtime, D1 ou R2.",
+            "when": "Quando o teto é atingido a Cloudflare bloqueia esses produtos na conta inteira, em todos os projetos dela, até o próximo período de cobrança."
+          }
+        }
+      },
+      "brake": {
+        "settingTitle": "Configuração",
+        "settingHint": "As mudanças valem na próxima execução do monitor, em até 5 minutos.",
+        "unsaved": "Mudanças no freio não salvas",
+        "saved": "Freio salvo.",
+        "discard": "Descartar"
+      }
     }
   },
   "download": {
@@ -1272,6 +1595,7 @@
     "stream_not_found": "Esta transmissão terminou ou não existe.",
     "stream_permission_required": "Você não tem permissão para transmitir nesta sala.",
     "stream_limit_reached": "Esta sala já tem o máximo de {{limit}} transmissões.",
+    "instance_stream_limit_reached": "Este servidor já tem o máximo de {{limit}} transmissões ao vivo ao mesmo tempo. Tente de novo quando uma terminar.",
     "stream_paused": "Esta transmissão está pausada.",
     "pings_disabled": "Quem transmite não permitiu cliques visuais.",
     "preset_not_allowed": "A qualidade {{preset}} não é permitida nesta sala.",
@@ -1828,7 +2152,6 @@
   "metrics": {
     "spaceTitle": "Status",
     "spaceIntro": "Como as transmissões deste space rodaram: primeiro quadro, congelamentos, quedas, os helpers e os erros mais frequentes.",
-    "adminTitle": "Status",
     "adminIntro": "Como as transmissões rodaram na instância toda e em cada space.",
     "range": {
       "label": "Período",
@@ -1997,11 +2320,14 @@
       "description": "Seu microfone, saída de áudio e aperte para falar nos canais de voz, neste navegador.",
       "key": "Tecla do aperte para falar",
       "changeKey": "Trocar",
-      "hint": "Os nomes dos dispositivos aparecem depois que você libera o microfone.",
+      "hint": "O microfone que as pessoas da sua voz ouvem. Os nomes dos dispositivos aparecem depois que você libera o microfone.",
       "globalShortcuts": {
         "title": "Atalhos globais",
         "body": "O helper do Openlive em {{devices}} dá atalhos de aperte para falar, silenciar e ensurdecer que funcionam com um jogo em foco. Por padrão: Ctrl+Alt+Shift+T (aperte para falar, quando ligado), Ctrl+Alt+Shift+M (silenciar) e Ctrl+Alt+Shift+D (ensurdecer). Para trocá-los, edite o bloco \"shortcuts\" do arquivo de configuração do helper (talk, mute, deafen) ou os atalhos do desktop no KDE."
-      }
+      },
+      "outputHint": "Onde você ouve as pessoas da sua voz.",
+      "pushToTalkHint": "Ligado: seu microfone só transmite enquanto você segura a tecla abaixo. Desligado: transmite sempre que você não está mudo.",
+      "keyHint": "A tecla que você segura para falar enquanto esta aba está em foco."
     },
     "camera": {
       "turnOn": "Ligar câmera",
@@ -2058,7 +2384,8 @@
         "6": "Um pouco (−6 dB)",
         "12": "Médio (−12 dB)",
         "18": "Bastante (−18 dB)"
-      }
+      },
+      "amountHint": "Quanto a transmissão fica mais baixa enquanto alguém fala."
     },
     "boostWarning": "Acima de 100 % sem fone de ouvido, o cancelamento de eco pode não cobrir esta voz.",
     "tips": {
@@ -2154,7 +2481,10 @@
         "mention": "Numa sala cujo chat não está aberto.",
         "voiceSelf": "Só o som: o botão já mostra.",
         "voiceOthers": "Na voz em que você está."
-      }
+      },
+      "muteAllDetail": "Nenhum som para os avisos abaixo. As mensagens na tela continuam.",
+      "volumeHint": "O volume desses sons.",
+      "kindsIntro": "Ligue ou desligue cada som. O botão de alto-falante toca o som uma vez."
     }
   },
   "pointer": {
@@ -2174,8 +2504,9 @@
       "description": "Como seus cliques visuais aparecem na tela de alguém, quando a pessoa permite. Neste navegador.",
       "color": "Cor",
       "shape": "Formato",
-      "shapeHint": "Seu nome aparece embaixo.",
-      "preview": "Prévia: {{shape}} {{color}}"
+      "shapeHint": "A marca que os outros veem onde você clica. Seu nome aparece embaixo.",
+      "preview": "Prévia: {{shape}} {{color}}",
+      "colorHint": "A cor da sua marca, como os outros a veem."
     },
     "colors": {
       "olive": "Oliva",

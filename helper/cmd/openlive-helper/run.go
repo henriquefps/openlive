@@ -7,6 +7,8 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"log/slog"
+	"math/rand/v2"
 	"os"
 	"os/signal"
 	"syscall"
@@ -157,9 +159,9 @@ func runHub(args []string) error {
 			if !api.Retryable(err) {
 				return fmt.Errorf("hub: %w", explain(err))
 			}
-			wait := api.HubBackoff(attempt)
+			wait := api.RetryDelay(err, attempt, rand.Float64)
 			attempt++
-			log.Warn("hub unreachable, retrying", "err", err, "in", wait)
+			hubWaitLog(log, "hub unreachable", err, wait)
 			select {
 			case <-time.After(wait):
 				continue
@@ -184,7 +186,16 @@ func runHub(args []string) error {
 			// Revoked (4001), replaced by another instance of this device (4002) or too old (4006).
 			return fmt.Errorf("hub: %w", explain(cause))
 		}
-		log.Warn("hub connection dropped, reconnecting (a live stream goes on)", "err", cause)
+		// A close 1013 (the limits brake, a circuit breaker, Cloudflare's quota) waits as long as
+		// the web does; any other drop retries after a short jittered wait, so a socket that
+		// opens and closes at once is not redialled in a tight loop.
+		wait := api.RetryDelay(cause, 0, rand.Float64)
+		hubWaitLog(log, "hub connection dropped", cause, wait)
+		select {
+		case <-time.After(wait):
+		case <-ctx.Done():
+			return nil
+		}
 	}
 }
 
@@ -281,4 +292,15 @@ func (b *sourceBackends) backendFor(req protocol.HelperStartStreamPayload, src m
 		audioApp = "window"
 	}
 	return b.screen(audioApp)
+}
+
+// hubWaitLog says why the helper waits before the next hub try: a quota or brake wait is
+// minutes long, so it names the reason; the rest is the usual short retry.
+func hubWaitLog(log *slog.Logger, what string, err error, wait time.Duration) {
+	if api.IsQuota(err) {
+		log.Warn(what+": the instance asks to try again later ("+api.QuotaReason(err)+"); the helper waits and reconnects by itself (a live stream goes on)",
+			"err", err, "in", wait.Round(time.Second))
+		return
+	}
+	log.Warn(what+", retrying", "err", err, "in", wait)
 }

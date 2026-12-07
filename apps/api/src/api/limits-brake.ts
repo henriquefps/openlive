@@ -14,6 +14,7 @@ import {
   engagedByHand,
   forgetBrakeState,
   isEngaged,
+  PAID_USD_PER_CYCLE_MAX,
   PAID_USD_PER_DAY_MAX,
   putSetting,
   readBrakeRows,
@@ -33,14 +34,14 @@ export const limitsBrake = new Hono<AppEnv>();
 async function view(c: Ctx, now: number) {
   const rows = await readBrakeRows(c.env.DB);
   const engaged = isEngaged(rows.state, now) ? rows.state.engaged : null;
+  const released = rows.state.releasedUntil !== null && now < rows.state.releasedUntil;
   return {
     setting: rows.setting,
     state: {
       engaged,
-      releasedUntil:
-        rows.state.releasedUntil !== null && now < rows.state.releasedUntil
-          ? rows.state.releasedUntil
-          : null,
+      releasedUntil: released ? rows.state.releasedUntil : null,
+      // The triggers held back until releasedUntil (a release holds back only what it released).
+      released: released ? rows.state.released : [],
     },
     snapshot: rows.snapshot,
     alertLevels: alertLevels(rows.setting),
@@ -50,6 +51,7 @@ async function view(c: Ctx, now: number) {
       percentMin: BRAKE_PERCENT_MIN,
       percentMax: BRAKE_PERCENT_MAX,
       usdPerDayMax: PAID_USD_PER_DAY_MAX,
+      usdPerCycleMax: PAID_USD_PER_CYCLE_MAX,
     },
     now,
   };
@@ -68,6 +70,8 @@ const settingInput = z.strictObject({
   paid: z.strictObject({
     includedShare: z.boolean(),
     usdPerDay: z.number().positive().max(PAID_USD_PER_DAY_MAX).nullable(),
+    // Optional so a client that does not know the per-cycle cap yet keeps the stored one.
+    usdPerCycle: z.number().positive().max(PAID_USD_PER_CYCLE_MAX).nullable().optional(),
   }),
 });
 
@@ -77,11 +81,22 @@ const settingInput = z.strictObject({
  */
 limitsBrake.put('/admin/limits/brake', async (c) => {
   const user = await platformAdmin(c, 'platform.settings.update', {});
-  const setting: BrakeSetting = await body(c, settingInput);
+  const input = await body(c, settingInput);
   const now = Date.now();
   const before = await readBrakeRows(c.env.DB);
+  const setting: BrakeSetting = {
+    ...input,
+    paid: {
+      includedShare: input.paid.includedShare,
+      usdPerDay: input.paid.usdPerDay,
+      usdPerCycle:
+        input.paid.usdPerCycle === undefined
+          ? before.setting.paid.usdPerCycle
+          : input.paid.usdPerCycle,
+    },
+  };
   const release = !setting.enabled && isEngaged(before.state, now);
-  const state = release ? releasedState(now) : null;
+  const state = release ? releasedState(now, before.state) : null;
   await c.env.DB.batch([
     putSetting(c.env.DB, BRAKE_SETTING_KEY, setting, user.id, now),
     ...(state ? [putSetting(c.env.DB, BRAKE_STATE_KEY, state, user.id, now)] : []),
@@ -114,11 +129,21 @@ async function saveState(c: Ctx, state: BrakeState, action: string, actorId: str
   forgetBrakeState(state, now);
 }
 
-/** POST /api/admin/limits/brake/release: released until the next 00:00 UTC (audited). */
+/**
+ * POST /api/admin/limits/brake/release: released, and the trigger that engaged it (its figure and
+ * window) held back until the next 00:00 UTC; any other trigger still engages it (audited).
+ */
 limitsBrake.post('/admin/limits/brake/release', async (c) => {
   const user = await platformAdmin(c, 'platform.settings.update', {});
   const now = Date.now();
-  await saveState(c, releasedState(now), 'platform.limits_brake.release', user.id, now);
+  const before = await readBrakeRows(c.env.DB);
+  await saveState(
+    c,
+    releasedState(now, before.state),
+    'platform.limits_brake.release',
+    user.id,
+    now,
+  );
   return c.json(await view(c, now));
 });
 

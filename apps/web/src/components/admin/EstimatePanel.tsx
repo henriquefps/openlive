@@ -329,9 +329,11 @@ export interface EstimatePanelProps {
   onChange: (next: ScenarioDraft) => void;
   presets: readonly QualityPreset[];
   av1: boolean;
+  /** False where the page already titles it (the settings' estimate screen). */
+  heading?: boolean;
 }
 
-/** The whole panel: the right column on wide screens, the bottom sheet on phones. */
+/** The whole panel: the settings' estimate screen, and the sheet the other screens open. */
 export function EstimatePanel({
   estimate,
   workers,
@@ -339,14 +341,17 @@ export function EstimatePanel({
   onChange,
   presets,
   av1,
+  heading = true,
 }: EstimatePanelProps) {
   const { t } = useLocale();
   return (
     <div className="flex flex-col gap-5" data-testid="estimate">
-      <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold">{t('admin.estimate.title')}</h2>
-        <p className="text-sm text-muted-foreground">{t('admin.estimate.intro')}</p>
-      </div>
+      {heading && (
+        <div className="flex flex-col gap-1">
+          <h2 className="text-lg font-semibold">{t('admin.estimate.title')}</h2>
+          <p className="text-sm text-muted-foreground">{t('admin.estimate.intro')}</p>
+        </div>
+      )}
       <Headline estimate={estimate} />
       <Breakdown estimate={estimate} />
       <Clamps estimate={estimate} />

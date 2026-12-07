@@ -41,6 +41,24 @@ export async function brakeUntil(db: D1Database, now: number = Date.now()): Prom
 }
 
 /**
+ * Whether the brake is engaged for an incoming WebSocket message (or alarm), checked the same way
+ * in every object (the isolate's cached copy, no extra D1 read, no DO request): then the object
+ * goes dormant, closing every socket with 1013 `limits_brake` and deleting its alarm, and the
+ * event must not be handled.
+ */
+export async function brakeStops(
+  ctx: DurableObjectState,
+  db: D1Database,
+  dormancy: Dormancy,
+): Promise<boolean> {
+  if (dormancy.active) return true;
+  const until = await brakeUntil(db);
+  if (until === null) return false;
+  await dormancy.sleep(ctx, until);
+  return true;
+}
+
+/**
  * The object's dormancy, in memory: while it holds, the object sets no alarm. Memory is enough:
  * an evicted object has no alarm left (deleted) and the Worker lets nothing reach it until the
  * brake releases, and the first request after that finds the time passed.

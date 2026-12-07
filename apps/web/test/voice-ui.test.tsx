@@ -7,7 +7,7 @@ import i18n from '../src/i18n/index.ts';
 import type { VoiceClient } from '../src/voice/client.ts';
 import { loadPrefs } from '../src/voice/prefs.ts';
 import { JoinVoiceButton, VoiceBar } from '../src/voice/VoiceBar.tsx';
-import { VoiceSettingsCard } from '../src/voice/VoiceSettingsCard.tsx';
+import { VoiceSettings } from '../src/voice/VoiceSettingsCard.tsx';
 import { participant, setupVoice } from './voice-fakes.ts';
 
 // The voice bar against the voice client and its fakes (voice-fakes.ts): join, the controls once
@@ -134,7 +134,7 @@ describe('VoiceBar', () => {
 describe('Settings → Voice', () => {
   it('turns push-to-talk on and changes its key, remembered for the voice bar', async () => {
     const user = userEvent.setup();
-    render(<VoiceSettingsCard />);
+    render(<VoiceSettings />);
     await user.click(screen.getByRole('switch', { name: 'Push to talk' }));
     expect(loadPrefs().pushToTalk).toBe(true);
     await user.click(screen.getByRole('button', { name: 'Change' }));

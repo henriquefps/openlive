@@ -66,6 +66,8 @@ func explain(err error) error {
 		msg = fmt.Sprintf("the room allows at most %s kbit/s in total: choose a lower --preset or fewer --layers", intOr(e.Limit, "a lower bitrate"))
 	case protocol.ErrorCodeStreamLimitReached:
 		msg = fmt.Sprintf("the room already has its maximum of %s streams", intOr(e.Limit, "its"))
+	case protocol.ErrorCodeInstanceStreamLimitReached:
+		msg = fmt.Sprintf("the instance already has its maximum of %s streams live at once: try again when one ends, or ask its admin", intOr(e.Limit, "its"))
 	case protocol.ErrorCodeHelperBusy:
 		msg = "this device already streams in this room: stop the other stream first (or wait 15 s after it was killed)"
 	case protocol.ErrorCodeRtcNotConfigured:

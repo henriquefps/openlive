@@ -16,6 +16,7 @@ import { roomAccess } from '../room/access';
 import { saveWorkersPlan, workersPlanSetting } from '../db/platform';
 import { loadLimits, WORKERS_PLANS } from '../usage/cloudflare-limits';
 import { logSamplingOf } from '../usage/free-tier';
+import { readBrakeRows } from '../usage/limits-brake';
 import { platformAdmin } from './admin';
 import {
   type AppEnv,
@@ -190,7 +191,14 @@ metrics.get('/admin/status', async (c) => {
 metrics.get('/admin/limits', async (c) => {
   await platformAdmin(c, 'platform.usage.view', {});
   c.header('Cache-Control', 'no-store');
-  return c.json(await loadLimits(config(c), await workersPlanSetting(c.env.DB)));
+  // The billing cycle's fallbacks: the cycle the monitor detected last and the admin's day.
+  const [plan, rows] = await Promise.all([workersPlanSetting(c.env.DB), readBrakeRows(c.env.DB)]);
+  return c.json(
+    await loadLimits(
+      { ...config(c), storedCycle: rows.storedCycle, manualCycleDay: rows.manualCycleDay },
+      plan,
+    ),
+  );
 });
 
 const workersPlanInput = z.strictObject({ plan: z.enum(WORKERS_PLANS) });

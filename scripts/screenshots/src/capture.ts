@@ -140,13 +140,15 @@ export async function capture({ out, live, assets, goLiveSource }: Options): Pro
         await waitForAvatars(page);
         await shot(page, 'space-members', theme);
 
+        // The platform list (cost protection with each layer's state) beside this cycle's usage.
         await page.goto(`${WEB}/admin`);
-        await page.getByText('Book club').first().waitFor();
+        await page.getByTestId('usage-summary').waitFor();
+        await page.locator('[data-testid="row-breaker"] [data-slot="settings-badge"]').waitFor();
         await shot(page, 'admin-overview', theme);
-        await page.goto(`${WEB}/admin/settings`);
+        // The settings list beside the monthly limit's screen.
+        await page.goto(`${WEB}/admin/settings/budget`);
         await page.locator('[data-tour="admin-settings-budget"]').waitFor();
-        // Down to the monthly limit cards, below the ceilings and the cost calculator.
-        await shot(page, 'admin-settings', theme, { height: 1360 });
+        await shot(page, 'admin-settings', theme);
         await page.goto(`${WEB}/admin/users`);
         await page.getByText('Diego').first().waitFor();
         await waitForAvatars(page);

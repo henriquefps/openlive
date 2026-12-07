@@ -19,8 +19,10 @@ import { auditStatement } from './audit';
 // platform_settings: the platform admin's ceilings and quota choices.
 // Three keys: `room_limits` (a RoomSettings every space and room stays within, plus the resolution
 // and fps it was derived from), `budget` (the monthly limit, what happens when it is reached, the
-// cycle) and `access` (who may create an account and who may create a space). The
-// `budget` key also holds the viewer brakes 5 and 6. It replaced `quota`: until the settings are next saved, its values are read from there.
+// cycle) and `access` (who may create an account and who may create a space). The `budget` key
+// also holds the viewer brakes 5 and 6 and the cap on live streams across the instance
+//. It replaced `quota`: until the settings are next saved, its values are read
+// from there.
 
 /** platform_settings key holding the room ceilings: a partial RoomSettings over PLATFORM_DEFAULTS. */
 export const ROOM_LIMITS_KEY = 'room_limits';
@@ -71,6 +73,12 @@ export interface PlatformSettings {
   idleCheck: boolean;
   /** Day of the month (1–31) the Cloudflare billing cycle turns over. */
   cycleResetDay: number;
+  /**
+   * The most streams live at once across the instance, or null for no cap (the
+   * default). Reached, a new go-live is refused with instance_stream_limit_reached; streams
+   * already live are never ended by it.
+   */
+  maxLiveStreams: number | null;
   /** Whether estimates include the billed-egress overheads (~1.5× bitrate, ~15 MB per join). */
   overheads: boolean;
   /** Who may create an account (invite-only by default). */
@@ -148,6 +156,7 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   backgroundPause: true,
   idleCheck: true,
   cycleResetDay: 1,
+  maxLiveStreams: null,
   overheads: true,
   signup: 'invite_only',
   spaceCreation: 'admin_only',
@@ -241,6 +250,13 @@ export function roomLimitsOf(
   };
 }
 
+/** Bounds of maxLiveStreams: at least one stream, or null for no cap. */
+export const LIVE_STREAM_CAP_BOUNDS = { min: 1, max: 10_000 } as const;
+
+/** A stored maxLiveStreams: an integer within the bounds, anything else is no cap. */
+export const liveStreamCapOf = (v: unknown): number | null =>
+  isCount(v) && v >= LIVE_STREAM_CAP_BOUNDS.min && v <= LIVE_STREAM_CAP_BOUNDS.max ? v : null;
+
 const oneOf = <T>(values: readonly T[], v: unknown, fallback: T): T =>
   values.includes(v as T) ? (v as T) : fallback;
 
@@ -281,6 +297,7 @@ export async function platformSettings(db: D1Database): Promise<PlatformSettings
       typeof quota['backgroundPause'] === 'boolean' ? quota['backgroundPause'] : d.backgroundPause,
     idleCheck: typeof quota['idleCheck'] === 'boolean' ? quota['idleCheck'] : d.idleCheck,
     cycleResetDay: isCount(day) && day >= 1 && day <= 31 ? day : d.cycleResetDay,
+    maxLiveStreams: liveStreamCapOf(quota['maxLiveStreams']),
     overheads: typeof quota['overheads'] === 'boolean' ? quota['overheads'] : d.overheads,
     ...access,
     capabilities: limits.capabilities ?? ALL_CAPABILITIES,
@@ -333,6 +350,7 @@ export async function savePlatformSettings(
       idleCheck: s.idleCheck,
       cycleResetDay: s.cycleResetDay,
       overheads: s.overheads,
+      maxLiveStreams: s.maxLiveStreams,
     }),
     db.prepare('DELETE FROM platform_settings WHERE key = ?').bind(LEGACY_QUOTA_KEY),
     upsert(ACCESS_KEY, { signup: s.signup, spaceCreation: s.spaceCreation }),

@@ -39,6 +39,7 @@ const SETTINGS: PlatformSettings = {
   capabilities: { stream: true, voice: true, camera: true, text: true },
   allowAv1: false,
   presetCodecs: {},
+  maxLiveStreams: null,
 };
 
 const CHECKS: CheckResult[] = [

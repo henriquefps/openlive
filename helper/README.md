@@ -644,8 +644,8 @@ The helper speaks protocol 1.2 with the generated types in `packages/protocol/go
   with backoff (1 s → 30 s) and a live stream does not depend on it; 4001, 4002 and 4006 end `run`.
 - **Errors** are codes; the CLI explains the ones a streamer can hit (`quota_exhausted`,
   `stream_permission_required`, `preset_not_allowed`, `bitrate_not_allowed {limit}`,
-  `stream_limit_reached`, `helper_busy`, `rtc_not_configured`, `sfu_error`, revoked tokens and
-  the final close codes) in `cmd/openlive-helper/errors.go`.
+  `stream_limit_reached`, `instance_stream_limit_reached {limit}`, `helper_busy`,
+  `rtc_not_configured`, `sfu_error`, revoked tokens and the final close codes) in `cmd/openlive-helper/errors.go`.
 
 ## Local end-to-end loop
 

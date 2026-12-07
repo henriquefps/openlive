@@ -13,7 +13,7 @@ import type { CloseCode, HelloMessage, Message, ProtocolVersion } from '@openliv
 
 /** Same bytes as PING_FRAME in @openlive/protocol: the DO answers without waking up. */
 export const PING_FRAME = '{"type":"ping","payload":{}}';
-export const PROTOCOL: ProtocolVersion = { major: 1, minor: 22 };
+export const PROTOCOL: ProtocolVersion = { major: 1, minor: 23 };
 export const CLOSE = {
   Unauthenticated: 4001,
   Replaced: 4002,

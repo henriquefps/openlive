@@ -10,8 +10,17 @@ import {
 import { USER_FILTERS, type UserFilter } from './api/admin.ts';
 import { meQuery } from './api/auth.ts';
 import { queryClient } from './api/query-client.ts';
+import { isScreen, legacyScreen } from './components/settings/screens.ts';
+import {
+  PLATFORM_LEGACY,
+  PLATFORM_SCREENS,
+  PLATFORM_UNATTACHED_ANCHOR,
+  ADMIN_SETTINGS_LEGACY,
+  ADMIN_SETTINGS_SCREENS,
+} from './routes/admin/screens.ts';
 import { NotFoundPage } from './routes/NotFoundPage.tsx';
 import { RootLayout } from './routes/RootLayout.tsx';
+import { LEGACY_SETTINGS, SETTINGS_SCREENS } from './routes/settings-screens.ts';
 import { SPACE_TABS, type SpaceTab } from './routes/space/tabs.ts';
 
 // Code-based routes: few enough that a generator plugin is not worth it yet. The route tree, its
@@ -103,11 +112,33 @@ const joinRoute = createRoute({
   beforeLoad: requireSignedIn,
   component: lazyRouteComponent(() => import('./routes/JoinPage.tsx'), 'JoinPage'),
 });
+/**
+ * /settings is the list and /settings/<screen> each screen (routes/settings-screens.ts). The page
+ * is the parent's, so it stays mounted between screens. Old links into the one-page settings
+ * (/settings#devices, ?section=theme) open the screen that holds them now.
+ */
 const settingsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/settings',
   beforeLoad: requireSignedIn,
   component: lazyRouteComponent(() => import('./routes/SettingsPage.tsx'), 'SettingsPage'),
+});
+const settingsIndexRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: '/',
+  beforeLoad: ({ location }) => {
+    const screen = legacyScreen(SETTINGS_SCREENS, LEGACY_SETTINGS, location);
+    if (screen) throw redirect({ to: '/settings/$screen', params: { screen }, replace: true });
+  },
+});
+const settingsScreenRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: '/$screen',
+  beforeLoad: ({ params }) => {
+    if (!isScreen(SETTINGS_SCREENS, params.screen)) {
+      throw redirect({ to: '/settings', replace: true });
+    }
+  },
 });
 /** /link?code=K7F-2QM: approve a helper's pairing. */
 const linkRoute = createRoute({
@@ -146,15 +177,38 @@ async function requirePlatformAdmin({ location }: { location: ParsedLocation }) 
   if (!me) throw redirect({ to: '/', search: { returnTo: location.href } });
   if (!me.user.isPlatformAdmin) throw redirect({ to: me.adminClaimable ? '/admin/claim' : '/' });
 }
+/**
+ * /admin, the platform page: a list of rows, each screen at /admin/<screen> (master-detail from
+ * 1024 px). Old links to the one-page overview (`/admin#limits-brake`) go to their screen.
+ */
 const adminRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/admin',
   beforeLoad: requirePlatformAdmin,
   component: lazyRouteComponent(
-    () => import('./routes/admin/AdminOverviewPage.tsx'),
-    'AdminOverviewPage',
+    () => import('./routes/admin/AdminPlatformPage.tsx'),
+    'AdminPlatformPage',
   ),
 });
+const adminIndexRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/',
+  beforeLoad: ({ location }) => {
+    if (location.hash.replace(/^#/, '') === PLATFORM_UNATTACHED_ANCHOR) {
+      throw redirect({ to: '/admin/users', search: { filter: 'no_space' }, replace: true });
+    }
+    const screen = legacyScreen(PLATFORM_SCREENS, PLATFORM_LEGACY, location);
+    if (screen) throw redirect({ to: '/admin/$screen', params: { screen }, replace: true });
+  },
+});
+const adminScreenRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/$screen',
+  beforeLoad: ({ params }) => {
+    if (!isScreen(PLATFORM_SCREENS, params.screen)) throw redirect({ to: '/admin', replace: true });
+  },
+});
+/** /admin/settings: the same pattern, each screen at /admin/settings/<screen>. */
 const adminSettingsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/admin/settings',
@@ -163,6 +217,25 @@ const adminSettingsRoute = createRoute({
     () => import('./routes/admin/AdminSettingsPage.tsx'),
     'AdminSettingsPage',
   ),
+});
+const adminSettingsIndexRoute = createRoute({
+  getParentRoute: () => adminSettingsRoute,
+  path: '/',
+  beforeLoad: ({ location }) => {
+    const screen = legacyScreen(ADMIN_SETTINGS_SCREENS, ADMIN_SETTINGS_LEGACY, location);
+    if (screen) {
+      throw redirect({ to: '/admin/settings/$screen', params: { screen }, replace: true });
+    }
+  },
+});
+const adminSettingsScreenRoute = createRoute({
+  getParentRoute: () => adminSettingsRoute,
+  path: '/$screen',
+  beforeLoad: ({ params }) => {
+    if (!isScreen(ADMIN_SETTINGS_SCREENS, params.screen)) {
+      throw redirect({ to: '/admin/settings', replace: true });
+    }
+  },
 });
 export interface AdminUsersSearch {
   /** The list filter (all when absent). */
@@ -244,12 +317,12 @@ export const routeTree = rootRoute.addChildren([
   roomByIdRoute,
   inviteRoute,
   joinRoute,
-  settingsRoute,
+  settingsRoute.addChildren([settingsIndexRoute, settingsScreenRoute]),
   linkRoute,
   loginVerifyRoute,
   appAuthorizeRoute,
-  adminRoute,
-  adminSettingsRoute,
+  adminRoute.addChildren([adminIndexRoute, adminScreenRoute]),
+  adminSettingsRoute.addChildren([adminSettingsIndexRoute, adminSettingsScreenRoute]),
   adminUsersRoute,
   adminSetupRoute,
   adminClaimRoute,

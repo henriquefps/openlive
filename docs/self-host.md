@@ -160,7 +160,9 @@ It asks before each step that creates something or deploys. What each step does 
    - **Analytics token (optional).** Real Realtime egress in the in-app meter instead of the
      estimate. Dashboard → _My Profile → API Tokens → Create Token → Custom token_, permission
      **Account → Account Analytics → Read**, this account only. The setup verifies the token and
-     reads one row of usage with it. Enter skips it.
+     reads one row of usage with it. Enter skips it. On Workers Paid also add **Account → Billing →
+     Read**: with it the instance finds out by itself that the account is on Workers Paid and on
+     which day its billing cycle renews (see [The brakes](#the-brakes-what-each-one-does)).
 
      <!-- screenshot: cloudflare-analytics-token -->
 
@@ -219,7 +221,7 @@ deploy it.
 
 - [ ] **Invite people.** New instances are **invite-only**: create an invite link or a quick room
       code in the space and send it. Accounts that exist always sign in. "Who can join" is in
-      `/admin/settings`; `/admin/users` lists every account and can sign one out, ban it from the
+      `/admin/settings/access`; `/admin/users` lists every account and can sign one out, ban it from the
       instance or delete it with its personal data.
 
 ## 6. Install the helper and stream
@@ -302,7 +304,8 @@ for most groups means: Realtime under 1,000 GB of egress a month.
   12 Mbps is ~32 GB by the plain formula, ~49 GB with the overheads: the free tier holds about
   20 to 31 such hours a month.
 - **What happens above it:** Cloudflare bills $0.05/GB to the card and does not stop. Openlive
-  stops instead, at the **monthly limit you choose** in the admin panel:
+  stops instead, at the **monthly limit you choose** in the admin panel, under _Platform
+  settings › Monthly limit_ (`/admin/settings/budget`):
   - **Free tier**, 1,000 GB (default, $0);
   - **1,500 / 2,000 / 5,000 GB** (about $25 / $50 / $200 a month at most);
   - **custom** GB (or a monthly dollar amount), or **unlimited**.
@@ -310,9 +313,58 @@ for most groups means: Realtime under 1,000 GB of egress a month.
   It warns at 70 % and 90 %, turns on economy mode above 90 %, and at 100 % blocks new streams
   (or only alerts, if you choose). Everyone sees a notice once usage passes the free tier.
 
+- **How fast it can grow:** the monthly limit reacts after the fact (the meter flushes every 5
+  minutes, then live streams get 10 minutes of grace). A full stream (25 Mbps, 6 viewers) is about
+  101 GB an hour, about $5 an hour above the free tier, and a full room of 5 streams about $25 an
+  hour. On a paid budget, also set the **maximum live streams across the instance** in the admin
+  panel (off by default): once that many streams
+  are live, a new go-live is refused with "This server already has its maximum of N live streams
+  at once" until one ends. Streams already live are never cut by it, also when you lower it. It
+  is approximate: a stream counts from the moment it goes live, so two go-lives in the same
+  minute may both pass, and a stream that ended without a clean stop keeps its place for up to
+  15 minutes.
+
 - **Where to see it:** the onboarding and the admin panel have the **cost calculator** (the same
-  formula as the meter, `apps/api/src/usage/calculator.ts`)
-  next to the month's real usage (exact with the analytics token, estimated without).
+  formula as the meter, `apps/api/src/usage/calculator.ts`):
+  _Platform settings › Monthly estimate_ (`/admin/settings/estimate`), and a summary at the
+  bottom of every settings screen that changes it. The cycle's real usage is _Platform › This
+  billing cycle_ (`/admin/usage`; exact with the analytics token, estimated without).
+
+### The admin panel: where each thing is
+
+The platform page (`/admin`, platform admins only) is a list of rows; each opens a screen with
+its own address, and every screen starts with what it controls and why. On a computer the list
+stays on the left and the screen opens on the right; on a phone each screen is its own page.
+
+| Group           | Row (address)                                                      | What it is                                                                                     |
+| --------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| Usage           | This billing cycle (`/admin/usage`)                                | Bandwidth used, estimate vs. Cloudflare, days left, cost so far and projected                  |
+| Cost protection | How cost protection works (`/admin/how-it-works`)                  | Every layer below in the order it acts: what it stops, when, its state now                     |
+|                 | Viewers per stream (→ `/admin/settings/streams`)                   | The viewer ceiling: a stream costs at most viewers × bitrate × time                            |
+|                 | Viewer brakes (→ `/admin/settings/viewers`)                        | Hidden tabs (60 s) and idle viewers (2 h) stop receiving video                                 |
+|                 | Monthly bandwidth limit, At the limit (→ `/admin/settings/budget`) | The Realtime limit, its share used, and block or alerts only                                   |
+|                 | Circuit breaker (`/admin/breaker`)                                 | Always on in every Durable Object; the trips of the last 24 hours or 7 days                    |
+|                 | Limits brake (`/admin/limits-brake`)                               | Armed, engaged (since, until), released or off; its figures, Release / Engage now, its setting |
+|                 | Workers plan (→ `/admin/settings/cloudflare`)                      | Free or Paid, detected or chosen                                                               |
+|                 | Cloudflare spending limits (Cloudflare's dashboard)                | Spend Management, outside Openlive (see [The limits brake](#the-limits-brake))                 |
+| Cloudflare      | Cloudflare limits (`/admin/limits`)                                | The account's use of each Workers, Durable Objects and D1 limit, Workers Logs, raw answers     |
+| Status          | Playback and helpers (`/admin/status`)                             | First frame, freezes, drops, helper figures and top errors, per space                          |
+| Spaces          | Spaces (`/admin/spaces`)                                           | Members and estimated use per space; suspend or lift                                           |
+| Accounts        | Users, Accounts in no space (`/admin/users`)                       | Every account; sign out, ban, delete                                                           |
+| Setup           | Setup wizard (`/admin/setup`)                                      | Done, or the step it stopped at                                                                |
+| Settings        | Platform settings (`/admin/settings`)                              | The screens below                                                                              |
+
+Each cost protection row shows the layer's state as its value or badge (_Working_, _Armed_,
+_Engaged_, _Off_, _No data_, _Not configured_, _41% used_, _Limit reached_), so a glance at the
+list says what works and what does not.
+
+_Platform settings_ (`/admin/settings`): **Live quality** (Streams and quality, AV1; Voice, camera
+and chat), **Cost protection** (Monthly limit, Billing cycle and measurement, Viewer brakes, plus
+links to the limits brake and the explanation), **Access**, **Cloudflare** (Workers plan) and the
+**Monthly estimate**. All screens edit one draft: an edit stays while you move between screens,
+the list marks the screens with unsaved changes, and nothing changes until **Save** in the
+screen's footer (leaving the settings first asks). Old links such as `/admin/settings#settings-budget`
+or `/admin#limits-brake` open the screen that holds that section now.
 
 | Product                       | Free each month                                   | Above it                      |
 | ----------------------------- | ------------------------------------------------- | ----------------------------- |
@@ -320,7 +372,7 @@ for most groups means: Realtime under 1,000 GB of egress a month.
 | Workers, Durable Objects, D1  | Daily request and row limits (Workers Free)       | Fail until reset (up to 24 h) |
 | R2                            | 10 GB-month, 1M Class A, 10M Class B, free egress | Billed (metered subscription) |
 | Analytics Engine (metrics)    | 100,000 data points written, 10,000 queries a day | Limited on Workers Free       |
-| Workers Logs                  | 200,000 log events a day (Workers Free)           | 1 % kept for the rest of day  |
+| Workers Logs                  | 0.5 GB of logs a day (Workers Free)               | Not kept for the rest of day  |
 
 ### Workers, Durable Objects and D1 daily limits
 
@@ -337,48 +389,95 @@ to last past it: count on it clearing as the last 24 hours' use
 drops below the limit, **up to 24 hours**. Nothing on your side lifts it sooner; Workers Paid
 bills the same use instead of refusing it.
 
-The admin's **Cloudflare limits** panel shows each limit for **today (UTC)** and for the **last 24
+The admin's **Cloudflare limits** screen (`/admin/limits`) shows each limit for **today (UTC)** and for the **last 24
 hours**, with when the figures were read (Cloudflare's analytics lag a few minutes; a window
 Cloudflare has no rows for yet says so next to its 0). A figure Cloudflare refuses shows why, with
 Cloudflare's own message, and "Raw responses from Cloudflare" under the table shows every query
 and its answer: start there if a figure looks wrong.
 
-### The limits brake
+### The brakes: what each one does
 
-Every 5 minutes the instance reads the same figures from Cloudflare and stores them, so the admin
-panel shows them without asking Cloudflare.
-It needs the analytics token the usage cron already uses (`CLOUDFLARE_API_TOKEN` with Account
-Analytics: Read, and `CLOUDFLARE_ACCOUNT_ID`); without them it does nothing.
+Openlive has several brakes. They are independent: each one watches something different, and any
+one of them stopping something is enough. In plain words:
+
+| Brake                                                          | Watches                                                                           | What it does                                                                                                    | When it lets go                                     |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| **Viewer ceiling** (admin settings)                            | Viewers per stream, bitrate, streams per room                                     | Caps what one stream can cost per hour                                                                          | Always on                                           |
+| **Monthly limit** (Realtime budget)                            | Streaming egress (Cloudflare bills it and never stops it by itself)               | Warns at 70 % and 90 %, economy mode above 90 %, at 100 % blocks new streams; running ones end after 10 minutes | When the billing cycle turns over                   |
+| **Live-stream cap** (admin settings, off by default)           | Streams live at once across the instance                                          | Refuses a new go-live once that many are live; never cuts a live stream                                         | When a stream ends                                  |
+| **Circuit breaker** (in every room, space and hub)             | One object doing far too much: alarms, requests, messages per minute and per hour | That object alone stops for 10 minutes                                                                          | After the 10 minutes                                |
+| **Limits brake** (the **Limits brake** screen)                 | Cloudflare's own figures for the whole account, every 5 minutes                   | Pauses the whole instance: rooms, spaces and live connections refused; login and the admin panel keep working   | 00:00 UTC, the end of the billing cycle, or by hand |
+| **Cloudflare spend caps** (Workers Paid, Cloudflare dashboard) | The account's Workers and Durable Objects bill beyond the included amounts        | Blocks those products for the **whole account**, every project on it, until the billing cycle ends              | The next billing cycle                              |
+
+The limits brake is there so the last row never happens: it stops Openlive while your other
+projects still have room.
+
+#### The limits brake in detail
+
+Every 5 minutes the instance reads Cloudflare's figures and stores them, so the admin panel shows
+them without asking Cloudflare. It needs the
+analytics token the usage cron already uses (`CLOUDFLARE_API_TOKEN` with Account Analytics: Read,
+and `CLOUDFLARE_ACCOUNT_ID`); without them it does nothing.
 
 - **Alerts:** the platform admins get an e-mail (through Resend, like the login link) when a
-  limit reaches 50 %, 70 % and the brake's share, each once a day.
-- **The brake:** at **80 %** of a limit by default (50 to 95 %, in the admin panel's **Limits
-  brake** card), Openlive pauses itself: rooms, spaces and live connections are refused with
-  "Paused by this instance's limits brake", and the rooms that were awake close their sockets and
-  stop their alarms. Login and the admin panel keep working. It releases at 00:00 UTC, or when you
-  press **Release**; **Engage now** pauses the instance by hand.
+  limit reaches 50 %, 70 % and the brake's share, each once a day. If the instance reads no
+  figure at all for 30 minutes (the token lost its permission, Cloudflare's API is down), they get
+  an e-mail saying so, once a day: while it is blind the brake cannot engage by itself.
+- **On Workers Free:** at **80 %** of any daily limit by default (50 to 95 %, on the admin panel's
+  **Limits brake** screen, `/admin/limits-brake`), Openlive pauses itself until 00:00 UTC: rooms,
+  spaces and live connections are refused with "Paused by this instance's limits brake", and login
+  and the admin panel keep working. The rooms that were awake close their sockets and stop their alarms.
 - **Why below 100 %:** Cloudflare's figures are for your **whole account**. If you run other
   Workers on the same account, a runaway Openlive at 100 % would stop them too; the brake leaves
   them the rest.
-- **On Workers Paid** nothing is refused by Cloudflare: use beyond the included amounts is billed,
-  and there is no spending cap. Pick a budget in the card: the share of the month's included
-  amounts (then it holds until the month turns over) and/or a maximum overage in USD a day. Also
-  turn on Cloudflare's own **billing usage notifications** (dashboard → Notifications → Add →
-  "Usage Based Billing"), so Cloudflare e-mails you too.
-- **Turning it off** keeps the alerts but stops nothing before Cloudflare does; the card warns you.
+- **On Workers Paid** Cloudflare bills use beyond the included amounts instead of refusing it,
+  unless you set its **spend caps** (dashboard → Billing → Spend Management, the last row of the
+  admin's _Cost protection_ group), which block Workers or Durable Objects for the whole account
+  until the next billing cycle and cover nothing else: not Realtime, D1 or R2
+  ([Spend Management](https://developers.cloudflare.com/billing/manage/spend-management/)). The brake
+  counts the same **billing cycle** Cloudflare does: it reads the cycle from the account's
+  Workers Paid subscription (the token needs Billing Read), else uses the reset day you set in the
+  admin settings, else the calendar month. The screen shows which. It can engage on three things,
+  any of them:
+  - **the share of the included amounts** (on by default): at 80 % of what Workers Paid includes
+    in the cycle (requests, CPU time, Durable Object requests, duration and rows, D1 rows), it
+    pauses until the cycle ends. This alone stops Openlive before any overage.
+  - **USD per day:** when today's overage at list prices reaches this amount, it pauses until
+    00:00 UTC.
+  - **USD per cycle:** when the cycle's overage at list prices reaches this amount, it pauses until
+    the cycle ends. Cloudflare's spend caps are per cycle too, so this is the one to keep below them.
+- **Release** lifts the pause and holds back only what engaged it (that figure over that window)
+  until 00:00 UTC; any other figure, and the USD caps, can still engage it. **Engage now** pauses
+  the instance by hand until 00:00 UTC.
+- **Turning it off** keeps the alerts but stops nothing before Cloudflare does; the screen warns
+  you.
+
+#### Recommended values on Workers Paid
+
+With Cloudflare spend caps of **$5 for Workers** and **$2 for Durable Objects**:
+
+| Setting (Limits brake screen) | Value    | Why                                                                                          |
+| ----------------------------- | -------- | -------------------------------------------------------------------------------------------- |
+| Engage at (% of a limit)      | **80**   | Leaves 20 % of the included amounts to your other projects and to the 5-minute lag           |
+| Share of the included amounts | **On**   | Stops before any overage                                                                     |
+| USD per day                   | **0.05** | A safety net if the share is ever turned off: 30 days × $0.05 stays under the caps           |
+| USD per cycle                 | **1.50** | Below the smaller cap ($2), so the brake stops Openlive before Cloudflare blocks the account |
+
+Also set Cloudflare's own e-mail alerts: a budget alert, alerts without blocking at about half of
+each spend cap, and **billing usage notifications** (dashboard → Notifications → Add → "Usage
+Based Billing") for what the spend caps do not cover: Realtime egress, R2 and D1.
 
 ### Workers Logs
 
 Cloudflare keeps the instance's logs ([Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/)):
 one **log event** for every invocation of the Worker or a Durable Object (each request, each
 WebSocket message a room or the sidebar receives, each alarm and each cron run) plus one per
-`console` line. Workers Free keeps 200,000 a day; past that, Cloudflare keeps only 1 % of the logs
-until 00:00 UTC. **Nothing in Openlive stops**: only the logs thin out. Workers Paid includes 20
-million a month, then $0.60 a million
-([pricing](https://developers.cloudflare.com/workers/platform/pricing/)). From 1 December 2026
-Cloudflare moves logs to [volume pricing](https://developers.cloudflare.com/observability/pricing/):
-Free 0.5 GB a day (ingestion stops at the limit until 00:00 UTC), Paid 50 GB a month then
-$0.25/GB.
+`console` line. Since 1 December 2026 Cloudflare bills logs by
+[volume](https://developers.cloudflare.com/observability/pricing/): Workers Free takes in 0.5 GB a
+day and stops keeping logs at the limit until 00:00 UTC; Workers Paid includes 50 GB per billing
+cycle, then $0.25/GB. **Nothing in Openlive stops**: only the logs stop or cost. Cloudflare does
+not report the volume, so the panel estimates events and counts each as 2.5 KB, on the large side:
+on Free that is 200,000 events a day.
 
 The instance logs a **sample**: `head_sampling_rate` 0.1 by default, so one invocation in ten is
 kept with all its lines. A busy group's day (about 150,000 events unsampled) then writes about
@@ -386,7 +485,7 @@ kept with all its lines. A busy group's day (about 150,000 events unsampled) the
 Openlive logs only warnings and errors, never per message. To change the rate, run the setup again
 with `--log-sampling <0..1>` (`1` keeps everything, for a Workers Paid account or while you debug
 something; `0` keeps nothing); the instance remembers it in `apps/api/.instance.<env>.json`. The
-admin's **Cloudflare limits** panel shows the day's estimate (invocations × the rate) against the
+admin's **Cloudflare limits** screen shows the day's estimate (invocations × the rate) against the
 limit.
 
 Price pages: [Realtime](https://developers.cloudflare.com/realtime/sfu/platform/pricing/),
@@ -427,8 +526,8 @@ Nothing to configure. The Worker serves what the Openlive app needs: the instanc
 description at `/.well-known/openlive.json` (its address, version and protocol range; no personal
 data), the app's login (`/app/authorize`, through your usual Discord or e-mail login) and its
 tokens. People add your instance in the app by its address, by the QR code in Settings → "Use the
-mobile app", or by opening an invite on their phone ("Open in app"). Each phone appears in their
-Settings → Sessions as "Openlive app · <device>", where they can revoke it. App tokens never get
+mobile app" (`/settings/mobile-app`), or by opening an invite on their phone ("Open in app"). Each phone appears in their
+Settings → Sessions (`/settings/sessions`) as "Openlive app · <device>", where they can revoke it. App tokens never get
 the platform admin's powers: administer the instance from a browser.
 
 ### Change the address

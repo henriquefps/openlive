@@ -183,13 +183,6 @@ func (h *HubConn) shutdown(err error) {
 	close(h.commands)
 }
 
-// HubBackoff is the wait before reconnecting after attempt failures in a row: 1 s
-// doubling up to 30 s.
-func HubBackoff(attempt int) time.Duration {
-	d := time.Second << min(attempt, 5)
-	return min(d, 30*time.Second)
-}
-
 // Retryable reports whether a failed or dropped connection is worth trying again: not
 // after a refusal (4xx, an error reply, close codes 4001–4006).
 func Retryable(err error) bool { return retryable(err) }
