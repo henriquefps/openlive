@@ -104,8 +104,8 @@ export async function readStoredCredentials(
 }
 
 // Per isolate. Only a found set is cached, so a fresh instance sees its first save at once;
-// another isolate sees a change within the minute.
-const CACHE_MS = 60_000;
+// another isolate sees a change within 10 s.
+const CACHE_MS = 10_000;
 let cache: { at: number; values: StoredCredentials } | null = null;
 
 /** Drops the isolate's copy (after a save, and between tests). */
