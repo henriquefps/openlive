@@ -88,7 +88,7 @@ function cloudflare(refuse: string[] = []) {
     if (path === `/accounts/${ACCOUNT}/calls/apps`)
       return ok({ uid: 'new-app', secret: 'app-secret' });
     if (path === `/accounts/${ACCOUNT}/calls/turn_keys`)
-      return ok({ uid: 'new-turn', key: 'turn-secret' });
+      return ok({ uid: 'new-turn', secret: 'turn-secret' });
     if (path === `/accounts/${ACCOUNT}/challenges/widgets`) {
       return ok({ sitekey: 'new-sitekey', secret: 'widget-secret' });
     }

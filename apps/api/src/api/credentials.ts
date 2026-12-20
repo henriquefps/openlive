@@ -211,15 +211,17 @@ credentials.put('/admin/credentials', async (c) => {
       }
       if (isSet('turn')) results.push({ id: 'turn', outcome: 'kept' });
       else {
-        const key = await cfApi<{ uid?: string; key?: string }>(
+        const key = await cfApi<{ uid?: string; key?: string; secret?: string }>(
           token,
           'POST',
           `${base}/calls/turn_keys`,
           { name },
         );
-        if (key.ok && key.result.uid && key.result.key) {
+        // The API reference names the token `key`; the API answered `secret` (2026-12-19).
+        const keyToken = key.ok ? (key.result.secret ?? key.result.key) : undefined;
+        if (key.ok && key.result.uid && keyToken) {
           patch.TURN_KEY_ID = key.result.uid;
-          patch.TURN_KEY_TOKEN = key.result.key;
+          patch.TURN_KEY_TOKEN = keyToken;
           results.push({ id: 'turn', outcome: 'created' });
         } else fail('turn', key.ok ? 'unexpected_response' : key.code);
       }
