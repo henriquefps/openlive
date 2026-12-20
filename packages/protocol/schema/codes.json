@@ -92,7 +92,8 @@
         "do_quota_exceeded",
         "captcha_failed",
         "captcha_unavailable",
-        "credentials_key_missing"
+        "credentials_key_missing",
+        "install_code_too_short"
       ]
     },
     "ErrorPayload": {

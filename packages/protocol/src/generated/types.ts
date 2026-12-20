@@ -542,6 +542,7 @@ export const ErrorCode = {
   CaptchaFailed: "captcha_failed",
   CaptchaUnavailable: "captcha_unavailable",
   CredentialsKeyMissing: "credentials_key_missing",
+  InstallCodeTooShort: "install_code_too_short",
 } as const;
 /** Machine-readable error. The same codes are used in REST error bodies. */
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

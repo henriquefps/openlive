@@ -120,6 +120,12 @@ export async function firstRunOpen(env: Env): Promise<boolean> {
 
 const FIRST_RUN_LIMITS = { perIp: 5, all: 30, windowMs: 15 * 60 * 1000 };
 
+/**
+ * On a first run the install code is the only thing that makes someone the admin, and the deployer
+ * typed it on the button's page, so a short one is refused until they set a longer one (ADR 0058).
+ */
+export const FIRST_RUN_CODE_MIN = 20;
+
 const firstRun = z.strictObject({
   code: z.string().min(1).max(256),
   /** Becomes the account's e-mail identity, so the magic link reaches it once Resend is set. */
@@ -136,6 +142,9 @@ admin.post('/admin/first-run', async (c) => {
   const origin = appOrigin(c.req.raw, c.env);
   if (!origin) throw new ApiError(403, 'origin_not_allowed');
   if (!(await firstRunOpen(c.env))) throw new ApiError(403, 'admin_claim_unavailable');
+  if ((c.env.INSTALL_CODE?.trim().length ?? 0) < FIRST_RUN_CODE_MIN) {
+    throw new ApiError(403, 'install_code_too_short', { min: FIRST_RUN_CODE_MIN });
+  }
   const input = await body(c, firstRun);
   const db = c.env.DB;
   const now = Date.now();

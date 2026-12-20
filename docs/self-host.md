@@ -26,7 +26,8 @@ You need a Cloudflare account with **R2 enabled** (it asks for a card once, see
 
 1. **Make three secrets**, each a long random string (a password manager can make them, or
    `openssl rand -hex 32`): `SESSION_SECRET` (signs the logins), `INSTALL_CODE` (makes you the
-   admin; anyone who has it before you use it could claim the instance, so make it long) and
+   admin; anyone who has it before you use it could claim the instance, so make it long: the first
+   run refuses one shorter than 20 characters) and
    `CREDENTIALS_KEY` (encrypts the keys the onboarding stores; keep a copy).
 2. **Press the button.** Cloudflare connects to GitHub and asks for a repository name, the Worker
    name (the address becomes `<worker>.<your-subdomain>.workers.dev`), names for the D1 database
@@ -40,7 +41,9 @@ You need a Cloudflare account with **R2 enabled** (it asks for a card once, see
 4. **First run.** Open the address. Nothing can sign in yet, so the home page asks for the install
    code, your e-mail and your name: that creates your account as the platform admin and opens the
    setup wizard. The e-mail is your account's address: once e-mail login works, the sign-in link
-   goes there.
+   goes there. If it answers that the install code is too short, open the Worker in the dashboard
+   → _Settings → Variables and Secrets_, set `INSTALL_CODE` to a random string of 20 characters or
+   more (`openssl rand -hex 32`), deploy it, and enter the new code.
 5. **Cloudflare and login methods** (the wizard's second step). Paste:
    - **A Cloudflare API token** that creates what the button could not. Dashboard → _My Profile →
      API Tokens → Create Token → Custom token_, permissions **Account → Cloudflare Realtime →

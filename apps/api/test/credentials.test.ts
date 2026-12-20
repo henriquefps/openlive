@@ -375,6 +375,17 @@ describe('first run', () => {
     expect(await json(wrong)).toEqual({ code: 'install_code_invalid' });
   });
 
+  it('refuses an install code shorter than 20 characters, even when it matches', async () => {
+    const short = { INSTALL_CODE: '  1234567890123456789  ' };
+    const res = await firstRun('1234567890123456789', short);
+    expect(res.status).toBe(403);
+    expect(await json(res)).toEqual({ code: 'install_code_too_short', min: 20 });
+    const users = await env.DB.prepare(
+      'SELECT COUNT(*) AS n FROM users WHERE is_platform_admin = 1',
+    ).first<{ n: number }>();
+    expect(users?.n).toBe(0);
+  });
+
   it('creates the admin with the install code and signs them in, once', async () => {
     const res = await firstRun('first-run-install-code');
     expect(res.status).toBe(200);

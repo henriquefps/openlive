@@ -36,7 +36,9 @@ keys exist only after the deployer makes them) and without knowing its own addre
 - **First run:** while the instance has an install code, no platform admin and no login method,
   `POST /api/admin/first-run` turns the install code alone into the admin's account (with an
   e-mail identity, so the magic link reaches it later) and signs it in. Wrong codes are rate
-  limited per IP and for the whole instance.
+  limited per IP and for the whole instance. The deployer typed the code, so the first run
+  refuses one shorter than 20 characters (`install_code_too_short`) until a longer one is set in
+  the Worker's settings.
 - **Provider credentials in D1, sealed.** The onboarding's provider card takes a Cloudflare API
   token (Account → Cloudflare Realtime → Edit, Account → Turnstile → Edit), creates the Realtime
   SFU app, the TURN key and a managed Turnstile widget for the instance's own hostname, and stores

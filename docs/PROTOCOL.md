@@ -121,8 +121,8 @@ Go test suites, so both sides read the schema the same way.
   only; no message changed.
 - 1.25 adds the first run of a Deploy to Cloudflare button instance (docs/adr/0058): the
   optional `firstRun` of `GET /api/auth/policy`, `POST /api/admin/first-run`, the provider routes
-  `GET` and `PUT /api/admin/credentials`, and the error code `credentials_key_missing`. Web and
-  Worker only; no message changed.
+  `GET` and `PUT /api/admin/credentials`, and the error codes `credentials_key_missing` and
+  `install_code_too_short`. Web and Worker only; no message changed.
 - Within a major version, changes are **additive only**: new message types, new optional fields,
   new enum values, new error codes. Nothing is removed, renamed, made required or given a new
   meaning. Each addition bumps the minor version and is marked "since 1.x" here.
@@ -332,6 +332,7 @@ listed here.
 | `captcha_failed`                | 400  | —                            | Since 1.24. `POST /api/auth/email/start` on an instance with Turnstile on: `turnstileToken` is missing, or Cloudflare did not accept it. Solve the challenge again.                                                                                                                                                    |
 | `captcha_unavailable`           | 503  | —                            | Since 1.24. `POST /api/auth/email/start`: Cloudflare could not check the challenge, so no e-mail is sent (fail closed). Try again later.                                                                                                                                                                               |
 | `credentials_key_missing`       | 503  | —                            | Since 1.25. `PUT /api/admin/credentials` on an instance without the `CREDENTIALS_KEY` secret: nothing can be stored in D1; set Worker secrets instead.                                                                                                                                                                 |
+| `install_code_too_short`        | 403  | `min`                        | Since 1.25. `POST /api/admin/first-run` while the `INSTALL_CODE` secret is shorter than `min` (20) characters: the admin must set a longer one in the Worker's settings.                                                                                                                                               |
 | `camera_not_allowed`            | 403  | —                            | Since 1.12. `camera/publish` without `canUseCamera`: a guest where `guestsCanUseCamera` is false (the default).                                                                                                                                                                                                        |
 | `camera_limit_reached`          | 409  | `limit`                      | Since 1.12. `camera/publish`: the room already has `maxCameras` cameras on (default 6); your own does not count.                                                                                                                                                                                                       |
 
@@ -1040,8 +1041,10 @@ invalid_message` with `path` pointing at the first offending field (`/settings/m
   and no login method (no Discord pair, no Resend key), `GET /api/auth/policy` also answers
   `firstRun: true`, and `POST /api/admin/first-run { code, email, displayName }` creates the
   platform admin's account with that e-mail identity and signs it in (`200 { user }` and the
-  session cookie). Otherwise `403 admin_claim_unavailable`; a wrong code `403 install_code_invalid`,
-  rate limited per IP and for the instance (`429 rate_limited`).
+  session cookie). Otherwise `403 admin_claim_unavailable`; an `INSTALL_CODE` shorter than 20
+  characters after trimming `403 install_code_too_short { min }`, whatever the request sends; a
+  wrong code `403 install_code_invalid`, rate limited per IP and for the instance
+  (`429 rate_limited`).
 - Provider credentials (since 1.25, docs/adr/0058), platform admin only (`403 forbidden`):
   `GET /api/admin/credentials` answers `{ state, items, origin, discordRedirect }`: `state` is
   `empty`, `ok`, `key_missing` (no `CREDENTIALS_KEY`) or `unreadable`, and `items` maps `sfu`,

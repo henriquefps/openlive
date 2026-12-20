@@ -1726,7 +1726,8 @@
     "captcha_failed": "The anti-bot check failed. Solve it again and resend.",
     "captcha_unavailable": "The anti-bot check is unavailable right now. Try again in a few minutes.",
     "do_quota_exceeded_brake": "Paused by this instance's limits brake: a Cloudflare limit is close to running out. It releases at 00:00 UTC, or sooner if the admin releases it.",
-    "credentials_key_missing": "This instance has no CREDENTIALS_KEY secret, so keys cannot be stored here. Set them as Worker secrets instead."
+    "credentials_key_missing": "This instance has no CREDENTIALS_KEY secret, so keys cannot be stored here. Set them as Worker secrets instead.",
+    "install_code_too_short": "The install code is too short to protect the admin account: it needs at least {{min}} characters. In the Cloudflare dashboard, open the Worker → Settings → Variables and Secrets, set INSTALL_CODE to a longer random string, then try again here."
   },
   "roles": {
     "owner": "Owner",

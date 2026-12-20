@@ -1726,7 +1726,8 @@
     "captcha_failed": "A verificação anti-robô falhou. Resolva de novo e reenvie.",
     "captcha_unavailable": "A verificação anti-robô está indisponível agora. Tente de novo em alguns minutos.",
     "do_quota_exceeded_brake": "Pausado pelo freio de limites desta instância: um limite da Cloudflare está perto de acabar. Libera às 00:00 UTC, ou antes se o admin liberar.",
-    "credentials_key_missing": "Esta instância não tem o secret CREDENTIALS_KEY, então não dá para guardar chaves aqui. Configure-as como secrets do Worker."
+    "credentials_key_missing": "Esta instância não tem o secret CREDENTIALS_KEY, então não dá para guardar chaves aqui. Configure-as como secrets do Worker.",
+    "install_code_too_short": "O código de instalação é curto demais para proteger a conta de admin: precisa de pelo menos {{min}} caracteres. No painel da Cloudflare, abra o Worker → Settings → Variables and Secrets, defina INSTALL_CODE com uma string aleatória mais longa e tente de novo aqui."
   },
   "roles": {
     "owner": "Dono",
