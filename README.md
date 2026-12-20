@@ -321,8 +321,16 @@ Sources: [docs/architecture/evidence.md](docs/architecture/evidence.md).
 > responsible for its usage and for any cost owed to Cloudflare. Watch your usage in the admin
 > panel and in Cloudflare's dashboard, and set billing notifications on your Cloudflare account.
 
-Each group deploys to its own Cloudflare account, on its own domain or a free `workers.dev`
-address, without editing any file:
+Each group deploys to its own Cloudflare account. The quickest way needs only a browser:
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/henriquefps/openlive)
+
+It copies the repository into your GitHub account, deploys it on a free `workers.dev` address and
+keeps it up to date; the first visit then sets up Realtime, the login challenge and the login
+methods ([docs/self-host.md](docs/self-host.md#deploy-to-cloudflare-button)).
+
+For a domain of yours, or with everything kept in Worker secrets, run the setup from a clone,
+without editing any file:
 
 ```sh
 pnpm install

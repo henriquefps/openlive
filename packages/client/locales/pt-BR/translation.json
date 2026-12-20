@@ -87,6 +87,15 @@
       "label": "Servidor",
       "loading": "Verificando o servidor…",
       "ok": "Versão do servidor {{version}} ({{commit}})"
+    },
+    "firstRun": {
+      "title": "Configure esta instância",
+      "intro": "Ainda não há nenhum método de login configurado. Digite o código de instalação que você escolheu no deploy: ele cria sua conta como admin da plataforma, e depois o assistente de configuração conecta a Cloudflare e os métodos de login.",
+      "codeHint": "O secret INSTALL_CODE que você digitou na página do Deploy to Cloudflare.",
+      "email": "Seu e-mail",
+      "emailHint": "O endereço da sua conta: quando o login por e-mail estiver configurado, o link de acesso vem para cá. Confira duas vezes.",
+      "name": "Seu nome",
+      "submit": "Criar a conta de admin"
     }
   },
   "auth": {
@@ -1086,6 +1095,57 @@
         "body": "Você parou no passo {{step}} de {{total}}. Continue de onde parou.",
         "resume": "Continuar configuração",
         "dismiss": "Dispensar"
+      },
+      "credentials": {
+        "title": "Cloudflare e métodos de login",
+        "intro": "Esta instância foi publicada com o botão Deploy to Cloudflare, que não consegue criar tudo. Cole as chaves abaixo: elas ficam guardadas criptografadas no banco, nunca são mostradas de novo, e um secret do Worker com o mesmo nome sempre tem prioridade.",
+        "unreadable": "As chaves guardadas não podem ser decifradas: o CREDENTIALS_KEY mudou. Cole-as de novo para substituí-las.",
+        "token": "Token de API da Cloudflare",
+        "tokenHint": "Crie no painel: My Profile → API Tokens → Create Token → Custom token, só para esta conta, com Account → Cloudflare Realtime → Edit e Account → Turnstile → Edit. Ele cria o app do Realtime, a chave TURN e o desafio do login para este endereço, e não é guardado: apague-o depois.",
+        "accountId": "ID da conta (opcional)",
+        "accountIdHint": "Só quando o token alcança mais de uma conta: o ID na barra de endereço do painel.",
+        "analytics": "Token de analytics (opcional)",
+        "analyticsHint": "Uso real em vez de estimativas, e o freio de limites. Um segundo token personalizado com Account → Account Analytics → Read (e Account → Billing → Read no Workers Paid). Este é guardado.",
+        "emailHint": "Uma chave de API do Resend com acesso de envio, e um remetente num domínio verificado no Resend.",
+        "resendKey": "Chave de API do Resend",
+        "resendFrom": "Remetente",
+        "resendFromHint": "Por exemplo: Openlive <login@example.com>",
+        "discordHint": "No aplicativo do Discord, em OAuth2 → Redirects, adicione exatamente:",
+        "discordId": "Client ID do Discord",
+        "discordSecret": "Client secret do Discord",
+        "save": "Salvar e criar",
+        "source": {
+          "env": "Secret do Worker",
+          "stored": "Guardado",
+          "none": "Não configurado"
+        },
+        "items": {
+          "sfu": "Realtime SFU",
+          "turn": "Realtime TURN",
+          "turnstile": "Desafio do login (Turnstile)",
+          "analytics": "Analytics de uso",
+          "email": "Login por e-mail (Resend)",
+          "discord": "Login com Discord"
+        },
+        "outcome": {
+          "created": "Criado",
+          "kept": "Mantido",
+          "saved": "Salvo",
+          "removed": "Removido",
+          "failed": "Falhou"
+        },
+        "codes": {
+          "auth_failed": "A Cloudflare recusou o token: confira as permissões e a conta.",
+          "unreachable": "A Cloudflare não respondeu. Tente de novo daqui a pouco.",
+          "unexpected_response": "A Cloudflare deu uma resposta inesperada.",
+          "account_ambiguous": "O token alcança várias contas: digite o ID da conta."
+        },
+        "sections": {
+          "cloudflare": "Realtime e Turnstile",
+          "analytics": "Analytics de uso",
+          "email": "Login por e-mail (Resend)",
+          "discord": "Login com Discord"
+        }
       }
     },
     "users": {
@@ -1665,7 +1725,8 @@
     "do_quota_exceeded": "Este servidor atingiu um limite diário gratuito da Cloudflare. A Cloudflare documenta a volta às 00:00 UTC, mas pode levar até 24 horas para liberar.",
     "captcha_failed": "A verificação anti-robô falhou. Resolva de novo e reenvie.",
     "captcha_unavailable": "A verificação anti-robô está indisponível agora. Tente de novo em alguns minutos.",
-    "do_quota_exceeded_brake": "Pausado pelo freio de limites desta instância: um limite da Cloudflare está perto de acabar. Libera às 00:00 UTC, ou antes se o admin liberar."
+    "do_quota_exceeded_brake": "Pausado pelo freio de limites desta instância: um limite da Cloudflare está perto de acabar. Libera às 00:00 UTC, ou antes se o admin liberar.",
+    "credentials_key_missing": "Esta instância não tem o secret CREDENTIALS_KEY, então não dá para guardar chaves aqui. Configure-as como secrets do Worker."
   },
   "roles": {
     "owner": "Dono",

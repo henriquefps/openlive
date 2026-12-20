@@ -9,8 +9,12 @@ import {
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { type Action, can, type ResourceByAction } from '../auth/can';
+import { createUser } from '../auth/accounts';
+import { setSessionCookie } from '../auth/cookies';
 import { safeEqual } from '../auth/crypto';
-import { record, retryAfter } from '../auth/rate-limit';
+import { appOrigin } from '../auth/origin';
+import { type Limit, record, retryAfter } from '../auth/rate-limit';
+import { createSession, ipHash, SESSION_TTL_MS } from '../auth/session';
 import { instanceClaimable } from '../auth/signup';
 import { auditStatement } from '../db/audit';
 import {
@@ -33,7 +37,7 @@ import { countLiveStreams } from '../usage/live-streams';
 import { monthTotalsBySpace } from '../usage/meter';
 import { instanceQuota } from '../usage/quota';
 import { type AppEnv, body, type Ctx, requireUser } from './context';
-import { id } from './schemas';
+import { id, name } from './schemas';
 import { capabilitiesSchema } from '../room/capabilities';
 import { closeRooms, syncRoomSettings } from './sync';
 
@@ -99,6 +103,93 @@ admin.post('/admin/claim', async (c) => {
     now,
   ).run();
   return c.json({ user: await getUser(db, user.id) });
+});
+
+/** Whether any login method works: a Discord application or a Resend key (after ADR 0058's D1). */
+export const loginConfigured = (env: Env): boolean =>
+  Boolean((env.DISCORD_CLIENT_ID && env.DISCORD_CLIENT_SECRET) || env.RESEND_API_KEY);
+
+/**
+ * First run (ADR 0058): an instance with an install code, no admin and no login method yet, as a
+ * Deploy to Cloudflare button instance starts. Nobody could sign in to claim it, so the install
+ * code alone creates the admin account.
+ */
+export async function firstRunOpen(env: Env): Promise<boolean> {
+  return !loginConfigured(env) && Boolean(env.SESSION_SECRET) && (await instanceClaimable(env));
+}
+
+const FIRST_RUN_LIMITS = { perIp: 5, all: 30, windowMs: 15 * 60 * 1000 };
+
+const firstRun = z.strictObject({
+  code: z.string().min(1).max(256),
+  /** Becomes the account's e-mail identity, so the magic link reaches it once Resend is set. */
+  email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
+  displayName: name,
+});
+
+/**
+ * POST /api/admin/first-run { code, email, displayName }: while firstRunOpen, the install code
+ * creates the platform admin's account and signs it in. Failed codes count per IP and for the
+ * whole instance, so the code cannot be guessed from many addresses either.
+ */
+admin.post('/admin/first-run', async (c) => {
+  const origin = appOrigin(c.req.raw, c.env);
+  if (!origin) throw new ApiError(403, 'origin_not_allowed');
+  if (!(await firstRunOpen(c.env))) throw new ApiError(403, 'admin_claim_unavailable');
+  const input = await body(c, firstRun);
+  const db = c.env.DB;
+  const now = Date.now();
+  const ip = await ipHash(c.req.raw, c.env);
+  const limits: Limit[] = [
+    { bucket: 'first-run', max: FIRST_RUN_LIMITS.all, windowMs: FIRST_RUN_LIMITS.windowMs },
+    ...(ip
+      ? [
+          {
+            bucket: `first-run:${ip}`,
+            max: FIRST_RUN_LIMITS.perIp,
+            windowMs: FIRST_RUN_LIMITS.windowMs,
+          },
+        ]
+      : []),
+  ];
+  const wait = await retryAfter(db, limits, now);
+  if (wait > 0) throw new ApiError(429, 'rate_limited', { retryAfterMs: wait });
+  if (!(await safeEqual(input.code.trim(), c.env.INSTALL_CODE?.trim() ?? ''))) {
+    await record(
+      db,
+      limits.map((l) => l.bucket),
+      now,
+    );
+    throw new ApiError(403, 'install_code_invalid');
+  }
+
+  const userId = await createUser(
+    db,
+    { displayName: input.displayName, avatarUrl: null, email: input.email, locale: null },
+    'email',
+    input.email,
+  );
+  if (!userId) throw new ApiError(409, 'admin_already_claimed');
+  const update = await db
+    .prepare(
+      `UPDATE users SET is_platform_admin = 1 WHERE id = ?
+       AND NOT EXISTS (SELECT 1 FROM users WHERE is_platform_admin = 1 AND deleted_at IS NULL)`,
+    )
+    .bind(userId)
+    .run();
+  if (update.meta.changes === 0) {
+    // Another first run won the race: this account must not stay behind as a way in.
+    await db.prepare('DELETE FROM users WHERE id = ?').bind(userId).run();
+    throw new ApiError(409, 'admin_already_claimed');
+  }
+  await auditStatement(
+    db,
+    { spaceId: null, actorId: userId, action: 'platform.admin.claim', target: userId },
+    now,
+  ).run();
+  const { token } = await createSession(c.req.raw, c.env, userId);
+  setSessionCookie(c, origin, token, SESSION_TTL_MS);
+  return c.json({ user: await getUser(db, userId) });
 });
 
 /** Whether a signed-in user may still claim the instance: an install code is set and no admin. */

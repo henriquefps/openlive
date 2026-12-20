@@ -50,7 +50,7 @@ O que impede o objetivo:
 
 - **Sem Node local, opção A:** um contêiner (`docker run ghcr.io/…/openlive-setup`) com o setup pronto, para quem só tem Docker.
 - **Sem Node local, opção B:** o GitHub Actions faz o deploy a partir de um fork. A pessoa só cola os segredos no repositório. Exige um token de deploy da Cloudflare, criado pelo assistente com as permissões mínimas listadas.
-- O botão "Deploy to Cloudflare" continua fora de questão (não suporta monorepo nem cria recursos do Realtime, P8), a não ser que a Cloudflare mude isso.
+- **Sem Node local, opção C: o botão "Deploy to Cloudflare"** (ADR 0058). Um `wrangler.jsonc` na raiz espelha o `env.production` do setup (um teste falha quando divergem) e os scripts `build` e `deploy` da raiz compilam o web, aplicam as migrations do D1 e publicam o Worker. O botão cria D1, R2 e os Durable Objects e pede três segredos (`SESSION_SECRET`, `INSTALL_CODE`, `CREDENTIALS_KEY`); o que ele não cria (app do Realtime, chave TURN, widget do Turnstile) a primeira execução cria: o código de instalação cria a conta do admin, e o onboarding recebe um token da Cloudflare, cria esses recursos para o próprio endereço e guarda ids e segredos no D1, cifrados com a `CREDENTIALS_KEY`. Segredos do Worker sempre têm prioridade, então instâncias do setup não mudam. As atualizações chegam por um workflow na cópia (`sync-upstream.yml`), que faz merge do `main` daqui todo dia e o Workers Builds publica.
 
 ### 2.3 Helper sem compilar
 

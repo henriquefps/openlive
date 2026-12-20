@@ -1,0 +1,53 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // The Deploy to Cloudflare button's config (docs/self-host.md, ADR 0058). Workers Builds runs
+  // `pnpm run build` and `pnpm run deploy` (package.json) with it, from the repository root. The
+  // button's setup page renames the Worker and the resources, and writes the new ids into the
+  // copy it makes in your GitHub account.
+  //
+  // It mirrors `env.production` in apps/api/wrangler.jsonc, the template `pnpm run setup` deploys;
+  // scripts/setup/test/config.test.ts fails when the two drift. Instances made by the setup never
+  // read this file. The default name is not the maintainer's Worker (`openlive`), so running
+  // `wrangler deploy` here by mistake never replaces it.
+  "name": "my-openlive",
+  "main": "apps/api/src/index.ts",
+  "compatibility_date": "2026-10-15",
+  "workers_dev": true,
+  // Vars added in the dashboard (APP_ORIGIN for a custom domain, say) survive the next deploy.
+  "keep_vars": true,
+  "assets": {
+    "directory": "apps/web/dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/ws/*", "/.well-known/openlive.json"],
+  },
+  "observability": { "enabled": true, "head_sampling_rate": 0.1 },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "my-openlive",
+      // PLACEHOLDER: the button creates the database and writes its id here, in your copy.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "apps/api/migrations",
+    },
+  ],
+  "r2_buckets": [{ "binding": "THUMBNAILS", "bucket_name": "my-openlive-thumbnails" }],
+  "analytics_engine_datasets": [{ "binding": "METRICS", "dataset": "openlive_metrics" }],
+  "durable_objects": {
+    "bindings": [
+      { "name": "ROOM", "class_name": "RoomDO" },
+      { "name": "USER_HUB", "class_name": "UserHubDO" },
+      { "name": "SPACE", "class_name": "SpaceDO" },
+    ],
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["RoomDO", "UserHubDO"] },
+    { "tag": "v2", "new_sqlite_classes": ["SpaceDO"] },
+  ],
+  "triggers": { "crons": ["*/5 * * * *"] },
+  // No APP_ORIGIN or EMAIL_FROM: the onboarding stores them (ADR 0058). The secrets the button
+  // asks for are in .dev.vars.example, explained in package.json `cloudflare.bindings`.
+  "vars": {
+    "HELPER_RELEASE_REPO": "henriquefps/openlive",
+    "LOG_SAMPLING_RATE": "0.1",
+  },
+}

@@ -91,7 +91,8 @@
         "chat_message_not_found",
         "do_quota_exceeded",
         "captcha_failed",
-        "captcha_unavailable"
+        "captcha_unavailable",
+        "credentials_key_missing"
       ]
     },
     "ErrorPayload": {

@@ -6,6 +6,7 @@ import { adminUsers } from './admin-users';
 import { auth } from './auth';
 import { avatars } from './avatars';
 import { chat } from './chat';
+import { credentials } from './credentials';
 import type { AppEnv } from './context';
 import { devices } from './devices';
 import { helper } from './helper';
@@ -28,6 +29,7 @@ export const api = new Hono<AppEnv>()
   .route('/', admin)
   .route('/', adminUsers)
   .route('/', onboarding)
+  .route('/', credentials)
   .route('/', me)
   .route('/', avatars)
   .route('/', spaces)

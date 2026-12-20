@@ -24,6 +24,7 @@ import {
 } from '../api/auth.ts';
 import { errorBodyOf } from '../api/client.ts';
 import { healthQuery } from '../api/health.ts';
+import { FirstRunForm } from '../components/admin/FirstRunForm.tsx';
 import { EmailSignIn, LinkOffer } from '../components/EmailSignIn.tsx';
 import { OpenInApp } from '../components/OpenInApp.tsx';
 import { Page } from '../components/Page.tsx';
@@ -109,6 +110,7 @@ function SignIn({ returnTo }: { returnTo: string | undefined }) {
   const hasContext = context.invite !== undefined || context.code !== undefined;
   const policy = useQuery(signupPolicyQuery);
   const inviteOnly = policy.data?.signup === 'invite_only';
+  if (policy.data?.firstRun) return <FirstRunForm />;
   return (
     <div className="flex flex-col gap-4">
       {/* An invite opened on a phone: the app can sign in and join by itself. */}

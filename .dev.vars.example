@@ -1,0 +1,7 @@
+# The secrets the Deploy to Cloudflare button asks for (docs/self-host.md, ADR 0058). Each one is
+# a long random string of your own: a password manager can make one, or `openssl rand -hex 32`.
+# Leave none empty. Their descriptions on the button's page are in package.json
+# `cloudflare.bindings`.
+SESSION_SECRET=
+INSTALL_CODE=
+CREDENTIALS_KEY=

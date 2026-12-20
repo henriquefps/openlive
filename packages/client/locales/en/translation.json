@@ -87,6 +87,15 @@
       "label": "Server",
       "loading": "Checking the server…",
       "ok": "Server version {{version}} ({{commit}})"
+    },
+    "firstRun": {
+      "title": "Set up this instance",
+      "intro": "No login method is set up yet. Enter the install code you chose when you deployed: it creates your account as the platform admin, then the setup wizard connects Cloudflare and the login methods.",
+      "codeHint": "The INSTALL_CODE secret you entered on the Deploy to Cloudflare page.",
+      "email": "Your e-mail",
+      "emailHint": "Your account’s address: once e-mail login is set up, the sign-in link goes here. Check it twice.",
+      "name": "Your name",
+      "submit": "Create the admin account"
     }
   },
   "auth": {
@@ -1086,6 +1095,57 @@
         "body": "You stopped at step {{step}} of {{total}}. Pick up where you left off.",
         "resume": "Resume setup",
         "dismiss": "Dismiss"
+      },
+      "credentials": {
+        "title": "Cloudflare and login methods",
+        "intro": "This instance was deployed with the Deploy to Cloudflare button, which cannot create everything. Paste the keys below: they are stored encrypted in the database, never shown again, and a Worker secret with the same name always wins.",
+        "unreadable": "The stored keys cannot be decrypted: CREDENTIALS_KEY changed. Paste them again to replace them.",
+        "token": "Cloudflare API token",
+        "tokenHint": "Create it in the dashboard: My Profile → API Tokens → Create Token → Custom token, for this account only, with Account → Cloudflare Realtime → Edit and Account → Turnstile → Edit. It creates the Realtime app, the TURN key and the login challenge for this address, and is not kept: delete it afterwards.",
+        "accountId": "Account ID (optional)",
+        "accountIdHint": "Only when the token can reach more than one account: the ID in the dashboard’s address bar.",
+        "analytics": "Analytics token (optional)",
+        "analyticsHint": "Real usage instead of estimates, and the limits brake. A second custom token with Account → Account Analytics → Read (and Account → Billing → Read on Workers Paid). This one is kept.",
+        "emailHint": "A Resend API key with sending access, and a sender on a domain verified in Resend.",
+        "resendKey": "Resend API key",
+        "resendFrom": "Sender",
+        "resendFromHint": "For example: Openlive <login@example.com>",
+        "discordHint": "In the Discord application, OAuth2 → Redirects, add exactly:",
+        "discordId": "Discord client ID",
+        "discordSecret": "Discord client secret",
+        "save": "Save and create",
+        "source": {
+          "env": "Worker secret",
+          "stored": "Stored",
+          "none": "Not set"
+        },
+        "items": {
+          "sfu": "Realtime SFU",
+          "turn": "Realtime TURN",
+          "turnstile": "Login challenge (Turnstile)",
+          "analytics": "Usage analytics",
+          "email": "E-mail login (Resend)",
+          "discord": "Discord login"
+        },
+        "outcome": {
+          "created": "Created",
+          "kept": "Kept",
+          "saved": "Saved",
+          "removed": "Removed",
+          "failed": "Failed"
+        },
+        "codes": {
+          "auth_failed": "Cloudflare refused the token: check its permissions and account.",
+          "unreachable": "Cloudflare did not answer. Try again in a moment.",
+          "unexpected_response": "Cloudflare gave an unexpected answer.",
+          "account_ambiguous": "The token reaches several accounts: enter the account ID."
+        },
+        "sections": {
+          "cloudflare": "Realtime and Turnstile",
+          "analytics": "Usage analytics",
+          "email": "E-mail login (Resend)",
+          "discord": "Discord login"
+        }
       }
     },
     "users": {
@@ -1665,7 +1725,8 @@
     "do_quota_exceeded": "This server hit a Cloudflare daily free limit. Cloudflare documents a reset at 00:00 UTC, but it can take up to 24 hours to clear.",
     "captcha_failed": "The anti-bot check failed. Solve it again and resend.",
     "captcha_unavailable": "The anti-bot check is unavailable right now. Try again in a few minutes.",
-    "do_quota_exceeded_brake": "Paused by this instance's limits brake: a Cloudflare limit is close to running out. It releases at 00:00 UTC, or sooner if the admin releases it."
+    "do_quota_exceeded_brake": "Paused by this instance's limits brake: a Cloudflare limit is close to running out. It releases at 00:00 UTC, or sooner if the admin releases it.",
+    "credentials_key_missing": "This instance has no CREDENTIALS_KEY secret, so keys cannot be stored here. Set them as Worker secrets instead."
   },
   "roles": {
     "owner": "Owner",

@@ -9,6 +9,86 @@ One Worker serves everything: the web app as static assets, the REST API under `
 room WebSocket under `/ws/*`, with D1 for data, Durable Objects for rooms, a private R2 bucket for
 thumbnails and the helper downloads, Analytics Engine for metrics, and Cloudflare Realtime (SFU and TURN) for media.
 
+There are two ways to deploy:
+
+- **[The Deploy to Cloudflare button](#deploy-to-cloudflare-button)**: a browser and a GitHub
+  account, nothing to install. The instance gets a free `workers.dev` address and updates itself.
+- **The setup** (`pnpm run setup`, sections 1 to 4): from a clone on your computer. It also
+  attaches a domain of yours, keeps every key in Worker secrets, and publishes the helper.
+
+## Deploy to Cloudflare button
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/henriquefps/openlive)
+
+You need a Cloudflare account with **R2 enabled** (it asks for a card once, see
+[Before you start](#1-before-you-start)) and a GitHub account
+([ADR 0058](adr/0058-deploy-to-cloudflare-button.md)).
+
+1. **Make three secrets**, each a long random string (a password manager can make them, or
+   `openssl rand -hex 32`): `SESSION_SECRET` (signs the logins), `INSTALL_CODE` (makes you the
+   admin; anyone who has it before you use it could claim the instance, so make it long) and
+   `CREDENTIALS_KEY` (encrypts the keys the onboarding stores; keep a copy).
+2. **Press the button.** Cloudflare connects to GitHub and asks for a repository name, the Worker
+   name (the address becomes `<worker>.<your-subdomain>.workers.dev`), names for the D1 database
+   and the R2 bucket, and the three secrets. Keep the build command `pnpm run build` and the deploy
+   command `pnpm run deploy`.
+3. **What it creates:** a copy of this repository in your GitHub account, the Worker with Workers
+   Builds connected to the copy, the D1 database (the deploy command applies the migrations), the
+   R2 bucket and the Durable Objects. The Analytics Engine dataset appears on the first write. It
+   **cannot** create the Realtime SFU app, the TURN key, the Turnstile widget or a custom domain:
+   the first run below creates the first three.
+4. **First run.** Open the address. Nothing can sign in yet, so the home page asks for the install
+   code, your e-mail and your name: that creates your account as the platform admin and opens the
+   setup wizard. The e-mail is your account's address: once e-mail login works, the sign-in link
+   goes there.
+5. **Cloudflare and login methods** (the wizard's second step). Paste:
+   - **A Cloudflare API token** that creates what the button could not. Dashboard → _My Profile →
+     API Tokens → Create Token → Custom token_, permissions **Account → Cloudflare Realtime →
+     Edit** and **Account → Turnstile → Edit**, account resources: only this account. The Worker
+     creates the Realtime SFU app, the TURN key and a managed Turnstile widget for its own
+     address, each named `Openlive <address>`. The token is used for that request only and not
+     kept: delete it afterwards. If it reaches several accounts, also enter the account ID.
+   - **An analytics token** (optional, recommended): a second custom token with **Account →
+     Account Analytics → Read** (and **Account → Billing → Read** on Workers Paid). It is kept: the
+     usage meter and the [limits brake](#the-limits-brake-in-detail) read Cloudflare's figures
+     with it.
+   - **At least one login method** before your first session ends (30 days): a Resend key with a
+     sender on a domain verified in Resend, and/or a Discord application, whose redirect the card
+     shows (see step 4 of [Run the setup](#4-run-the-setup) for both).
+
+   Each key is stored in D1, encrypted with AES-GCM under a key derived from `CREDENTIALS_KEY`,
+   and never shown again. A Worker secret of the same name (dashboard → the Worker → _Settings →
+   Variables and Secrets_) always wins over the stored value. The address the wizard ran on
+   becomes the instance's `APP_ORIGIN`, which the Turnstile widget and the Discord redirect are
+   tied to.
+
+6. **The rest of the wizard** is the same as for any instance: [step 5](#5-first-login-install-code-onboarding-first-invite)
+   below, and [Costs](#7-costs-in-plain-words) for what it can cost.
+
+**Updates.** The copy has `.github/workflows/sync-upstream.yml`. Once a day, and when you run it
+(GitHub → your copy → _Actions → Sync with upstream Openlive → Run workflow_), it merges this
+repository's `main` into your copy and pushes, and Workers Builds deploys it, migrations first. It
+keeps your Worker and resource names in `wrangler.jsonc`. It never changes `.github/workflows/`
+(a workflow's token may not), so a change there reaches you only if you merge by hand. If a change
+of your own conflicts with upstream, it stops without pushing and GitHub e-mails you about the
+failed run. If Actions are off in the copy, turn them on; GitHub also pauses the schedule of a
+public repository after 60 days without activity (re-enable it in the same screen).
+
+**Not yet from the browser:** publishing a helper version for `/download`
+([step 6](#6-install-the-helper-and-stream)) needs a clone and the setup's files; a custom domain
+needs the setup too (or a route you add yourself, plus `APP_ORIGIN` as a Worker variable).
+
+**If the first build fails** with Analytics Engine error 10089, the account has not used Analytics
+Engine yet: open _Workers & Pages → Analytics Engine_ in the dashboard once, then retry the build.
+
+**Rotate or remove.** Secrets live in the Worker's _Settings → Variables and Secrets_. Changing
+`CREDENTIALS_KEY` makes the stored keys unreadable: the wizard's card says so, and you paste them
+again. To remove the instance, delete the Worker, the D1 database and the R2 bucket in the
+dashboard, the Realtime app and TURN key (_Realtime_), the Turnstile widget (_Turnstile_), and the
+copy on GitHub.
+
+## Deploy with the setup
+
 You never edit a file of the repository. Everything that makes the instance yours lives in
 git-ignored files under `apps/api/`, written by the setup:
 

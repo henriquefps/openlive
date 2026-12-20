@@ -32,6 +32,12 @@ interface AuthEnv {
    */
   CLOUDFLARE_API_TOKEN?: string | undefined;
   CLOUDFLARE_ACCOUNT_ID?: string | undefined;
+  /**
+   * Key for the provider credentials the onboarding stores in D1 (credentials/store.ts, ADR
+   * 0058). Set on Deploy to Cloudflare button instances; without it nothing is read from or
+   * stored in D1, and only Worker secrets count.
+   */
+  CREDENTIALS_KEY?: string | undefined;
   /** "1" logs every Analytics Engine data point as it is written (metrics/points.ts). */
   METRICS_LOG?: string | undefined;
   /**

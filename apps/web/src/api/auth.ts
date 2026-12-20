@@ -86,12 +86,15 @@ export function startEmailLogin(
 /**
  * GET /api/auth/policy: the sign-up policy in effect. `invite_only` means a new account needs an
  * invite link or a room code; existing accounts always sign in. `turnstileSiteKey` when the
- * instance has Turnstile on: the e-mail form then needs its challenge.
+ * instance has Turnstile on: the e-mail form then needs its challenge. `firstRun` while no login
+ * method works yet and nobody claimed the instance (ADR 0058): the install code signs in.
  */
 export const signupPolicyQuery = queryOptions({
   queryKey: ['auth', 'policy'],
   queryFn: () =>
-    webApi.get<{ signup: 'invite_only' | 'open'; turnstileSiteKey?: string }>('/api/auth/policy'),
+    webApi.get<{ signup: 'invite_only' | 'open'; turnstileSiteKey?: string; firstRun?: true }>(
+      '/api/auth/policy',
+    ),
   staleTime: 5 * 60_000,
 });
 

@@ -46,7 +46,17 @@ export function configuredOrigins(env: Env): Set<string> {
 export function isAllowedOrigin(origin: string, request: Request, env: Env): boolean {
   const url = parseOrigin(origin);
   if (!url) return false;
-  if (configuredOrigins(env).has(url.origin)) return true;
+  const configured = configuredOrigins(env);
+  if (configured.has(url.origin)) return true;
+  // A Deploy to Cloudflare instance before its onboarding has no APP_ORIGIN (ADR 0058): its own
+  // https address then, the host Cloudflare routed this request to the Worker by.
+  if (
+    configured.size === 0 &&
+    url.protocol === 'https:' &&
+    url.origin === new URL(request.url).origin
+  ) {
+    return true;
+  }
   return LOOPBACK_HOSTS.has(url.hostname) && isLocalRequest(request);
 }
 

@@ -53,3 +53,56 @@ export async function saveOnboarding(step: number, state: OnboardingState): Prom
   queryClient.setQueryData(onboardingQuery.queryKey, saved);
   return saved;
 }
+
+// The provider credentials the onboarding stores on a Deploy to Cloudflare button instance
+// (apps/api/src/api/credentials.ts, ADR 0058).
+
+export type CredentialItem = 'sfu' | 'turn' | 'turnstile' | 'analytics' | 'email' | 'discord';
+export const CREDENTIAL_ITEMS: readonly CredentialItem[] = [
+  'sfu',
+  'turn',
+  'turnstile',
+  'analytics',
+  'email',
+  'discord',
+];
+
+export interface CredentialsStatus {
+  /** `key_missing`: no CREDENTIALS_KEY, so only Worker secrets count (setup instances). */
+  state: 'empty' | 'ok' | 'key_missing' | 'unreadable';
+  items: Record<CredentialItem, 'env' | 'stored' | 'none'>;
+  origin: string | null;
+  discordRedirect: string | null;
+}
+
+export interface CredentialsInput {
+  cloudflare?: { token: string; accountId?: string };
+  analytics?: { token: string; accountId?: string } | null;
+  resend?: { apiKey: string; from: string } | null;
+  discord?: { clientId: string; clientSecret: string } | null;
+}
+
+export interface CredentialResult {
+  id: CredentialItem;
+  outcome: 'created' | 'kept' | 'saved' | 'removed' | 'failed';
+  code?: 'auth_failed' | 'unreachable' | 'unexpected_response' | 'account_ambiguous';
+}
+
+export const credentialsQuery = queryOptions({
+  queryKey: ['admin', 'credentials'],
+  queryFn: () => apiGet<CredentialsStatus>('/api/admin/credentials'),
+});
+
+export async function saveCredentials(input: CredentialsInput): Promise<CredentialResult[]> {
+  const { results } = await apiSend<{ results: CredentialResult[] }>(
+    'PUT',
+    '/api/admin/credentials',
+    input,
+  );
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: credentialsQuery.queryKey }),
+    queryClient.invalidateQueries({ queryKey: checksQuery.queryKey }),
+    queryClient.invalidateQueries({ queryKey: ['auth', 'policy'] }),
+  ]);
+  return results;
+}
