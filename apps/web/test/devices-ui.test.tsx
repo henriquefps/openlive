@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeApi, renderApp, signedIn } from './app-helpers.tsx';
 
-// /link (approve a helper's pairing) and Settings > Devices.
+// /link (approve a helper's pairing) and Settings > Devices (PLANO 6.2).
 
 afterEach(() => {
   vi.unstubAllGlobals();

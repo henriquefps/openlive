@@ -3,7 +3,7 @@ import type { ComponentProps } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 
-/** Status tones: ok/active, live (someone streaming now, the only use of --live), attention/paused/full, failure, stopped/idle. */
+/** Status tones (PLANO 10): ok/active, live (someone streaming now, the only use of --live), attention/paused/full, failure, stopped/idle. */
 export type StatusTone = 'ok' | 'live' | 'warning' | 'failed' | 'idle';
 
 export const STATUS_DOT: Record<StatusTone, string> = {

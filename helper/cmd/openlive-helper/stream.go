@@ -217,7 +217,7 @@ func publishStream(ctx context.Context, f *streamFlags, log *slog.Logger, stream
 		// Runs before pub.Close: stream.end, then unpublish (idempotent on the server).
 		defer live.end()
 	}
-	// The card's snapshot every 10 s, as from the web's Go live.
+	// The card's snapshot every 10 s (PLANO.md §6.4.9), as from the web's Go live.
 	thumbs := startThumbnails(live, stream, layers, log)
 	defer thumbs.Stop()
 	hidden := false
@@ -461,11 +461,11 @@ func (l *liveRoom) resume(ctx context.Context) error {
 	return nil
 }
 
-// audioKbps is the Opus bitrate of the test tone (internal/media/pipeline.go).
+// audioKbps is the Opus bitrate of the test tone (PLANO.md §8.3, internal/media/pipeline.go).
 const audioKbps = 128
 
 // totalKbps is the stream's bitrate as the room counts it: the H.264 track and the audio.
-// The AV1 track is sent on top; a viewer pulls one of the two.
+// The AV1 track (docs/adr/0043) is sent on top; a viewer pulls one of the two.
 func totalKbps(layers []media.Layer, audio bool) int {
 	total, _ := rtc.SumTargets(media.LayersOf(layers, media.CodecH264))
 	if audio {

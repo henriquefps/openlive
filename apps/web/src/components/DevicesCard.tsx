@@ -16,7 +16,7 @@ import { isActive } from '../golive/state.ts';
 
 /**
  * Settings > Devices: the paired helpers, whether each is online and streaming now (the user hub),
- * last activity and a revoke button.
+ * last activity and a revoke button (PLANO 6.2).
  */
 export function DevicesSettings() {
   const { t } = useTranslation();

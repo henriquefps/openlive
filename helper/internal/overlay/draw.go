@@ -54,7 +54,7 @@ const (
 
 // Layout places one ping's surface on its output and the marker and name inside it. All
 // values are logical pixels; the surface is a small box around the ping, not the whole
-// output.
+// output (docs/adr/0052).
 type Layout struct {
 	// Left and Top are the surface's position on the output, W and H its size.
 	Left, Top, W, H int

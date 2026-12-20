@@ -11,7 +11,7 @@ import type {
 import type { ApiClient } from './client.ts';
 
 // Spaces, members, rooms, room access, invites and join requests: the REST API
-// (apps/api/src/api/). Bodies mirror the API's Zod schemas; errors are ApiError
+// (apps/api/src/api/, PLANO 5, 6.4, 7). Bodies mirror the API's Zod schemas; errors are ApiError
 // with the code the API returned. Every call takes the ApiClient to use (api/client.ts).
 
 /** The limits a space or room sets itself (settings_json); absent keys follow the level above. */
@@ -31,7 +31,7 @@ export interface LimitSettings {
 export interface SpaceSettings extends LimitSettings {
   /** Default true (matrix 6.4.4, "configurable"). */
   membersCanInviteGuests?: boolean;
-  /** Default 12, at most 24. */
+  /** Default 12, at most 24 (PLANO 7). */
   quickRoomHours?: number;
 }
 
@@ -234,14 +234,14 @@ export const createQuickRoom = (
 
 export interface JoinByCodeResult {
   room: Room;
-  /** Null for a guest of this room only, who cannot see the space. */
+  /** Null for a guest of this room only, who cannot see the space (PLANO 6.4.7). */
   spaceSlug: string | null;
   role: Role;
   /** Whether the code gave a room grant (the caller is not a member of the space). */
   granted: boolean;
 }
 
-/** Enter a quick room by its code, in any form people type it. */
+/** Enter a quick room by its code, in any form people type it (PLANO 6.4.7). */
 export const joinRoomByCode = (api: ApiClient, code: string) =>
   api.send<JoinByCodeResult>('POST', '/api/rooms/join', { code });
 

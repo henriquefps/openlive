@@ -24,6 +24,8 @@ const complete = {
   TURN_KEY_ID: 'turn',
   TURN_KEY_TOKEN: 'turn-token-value',
   CLOUDFLARE_ACCOUNT_ID: 'acc',
+  TURNSTILE_SITE_KEY: '0x4AAAAAAAsite',
+  TURNSTILE_SECRET_KEY: 'turnstile-secret-value',
 };
 const remote = (o: Partial<RemoteState> = {}): RemoteState => ({
   accountId: 'acc',
@@ -60,6 +62,7 @@ describe('computePlan', () => {
       'r2',
       'sfu',
       'turn',
+      'turnstile',
       'session-secret',
       'install-code',
       'account-id',
@@ -77,6 +80,7 @@ describe('computePlan', () => {
       r2: 'ensure',
       sfu: 'create',
       turn: 'create',
+      turnstile: 'ensure',
     });
     expect(plan.errors).toEqual([]);
     expect(plan.todo).toEqual([]);
@@ -260,6 +264,38 @@ describe('computePlan: address and instance', () => {
     );
     expect(plan.warnings.join()).toMatch(/--email-from/);
     expect(plan.steps.at(-1)?.title).toMatch(/openlive\.your-subdomain\.workers\.dev/);
+  });
+
+  it('Turnstile: a widget for a domain of its own, kept once its keys are in the file', () => {
+    const first = computePlan(input());
+    expect(first.steps.find((s) => s.id === 'turnstile')).toMatchObject({
+      action: 'ensure',
+      title: 'Turnstile widget for openlive.example.com',
+    });
+    // Optional: never uploaded as an empty placeholder, never a to-do.
+    expect(first.uploadNames).not.toContain('TURNSTILE_SITE_KEY');
+    expect(first.todo).toEqual([]);
+
+    const kept = computePlan(input({ secrets: new Map(Object.entries(complete)) }));
+    expect(actions(kept).turnstile).toBe('skip');
+    expect(kept.uploadNames).toEqual(
+      expect.arrayContaining(['TURNSTILE_SITE_KEY', 'TURNSTILE_SECRET_KEY']),
+    );
+  });
+
+  it('Turnstile: none on a workers.dev address, said in a warning', () => {
+    const plan = computePlan(
+      input({
+        target: target({ instance: instance({ route: { kind: 'workers_dev' } }) }),
+        facts: facts({
+          customDomains: [],
+          workersDev: true,
+          vars: { APP_ORIGIN: 'https://openlive.your-subdomain.workers.dev' },
+        }),
+      }),
+    );
+    expect(plan.steps.map((s) => s.id)).not.toContain('turnstile');
+    expect(plan.warnings.join()).toMatch(/no Turnstile challenge/);
   });
 });
 

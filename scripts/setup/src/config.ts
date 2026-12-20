@@ -205,7 +205,7 @@ export function renderInstanceConfig(
   if (r2) r2.bucket_name = inst.r2.bucketName;
   // The Worker treats a missing METRICS binding as metrics off (src/metrics/points.ts).
   if (opts.metrics === false) delete block['analytics_engine_datasets'];
-  // Workers Logs: the instance's sampling rate, else the template's. The Worker
+  // Workers Logs (docs/adr/0047): the instance's sampling rate, else the template's. The Worker
   // reads it back from LOG_SAMPLING_RATE to estimate its log events in the limits panel.
   const observability = { ...(block.observability ?? config.observability ?? {}) };
   if (inst.logSampling !== undefined) observability.head_sampling_rate = inst.logSampling;

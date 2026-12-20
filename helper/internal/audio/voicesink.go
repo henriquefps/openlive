@@ -17,7 +17,7 @@ import (
 	"time"
 )
 
-// The voice sink: a virtual speaker the web plays Openlive voice into, so that
+// The voice sink (ADR 0045): a virtual speaker the web plays Openlive voice into, so that
 // sharing a browser window with its audio does not send the people in voice back to
 // themselves. It is a pw-loopback: the capture side is an Audio/Sink ("Openlive – voice"),
 // the playback side a stream that plays on the default output, or on the speakers the web

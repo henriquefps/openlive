@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Local end-to-end check that pulling a stream again on the room's one SFU session
+// Local end-to-end check that pulling a stream again on the room's one SFU session (ADR 0025)
 // leaves nothing behind that keeps asking for keyframes (helper/README.md "Local end-to-end loop"
 // sets up the API and the dev users; run two `test-stream`s with `-v` in the room, one per
 // streamer, and point HELPER_LOGS at their logs).

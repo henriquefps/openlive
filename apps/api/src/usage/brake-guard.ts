@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The Worker under the limits brake: every request that would wake a Durable
+// The Worker under the limits brake (docs/adr/0054): every request that would wake a Durable
 // Object is refused, with no D1 read and no DO request per request. The brake's state comes from
 // the isolate's cached copy (refreshed at most every BRAKE_CACHE_MS). Sockets (/ws/*) are refused
 // before anything else runs. API handlers get bindings whose Durable Object namespaces throw
 // LimitsBrakeError when used, so exactly the routes that reach an object answer 503 (login, the
 // admin panel and every D1-only route keep working); a change already saved in D1 stays saved,
-// and the objects read it again when they next wake, as after a refusal by Cloudflare.
+// and the objects read it again when they next wake, as after a refusal by Cloudflare (ADR 0044).
 
 import type { MiddlewareHandler } from 'hono';
 import { doQuotaResponse, LimitsBrakeError } from '../errors';

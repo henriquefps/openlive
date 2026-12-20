@@ -31,9 +31,10 @@ import (
 // and pointer pings (1.20). It stayed at 1.12 by mistake until 1.20, so the web hid the voice
 // sink and the go-live pings switch and called the helper outdated; it must follow the
 // protocol package now (TestProtocolVersionIsCurrent). 1.22 (streaming from a browser tab) needs
-// nothing here: its routes and StreamInfo.origin are the web's. Kept as a literal: helper:publish
+// nothing here: its routes and StreamInfo.origin are the web's; 1.24 (the login challenge's
+// error codes) neither. Kept as a literal: helper:publish
 // reads it.
-var ProtocolVersion = protocol.ProtocolVersion{Major: 1, Minor: 23}
+var ProtocolVersion = protocol.ProtocolVersion{Major: 1, Minor: 24}
 
 // PingInterval is how often the client pings (PROTOCOL.md §4).
 const PingInterval = 30 * time.Second

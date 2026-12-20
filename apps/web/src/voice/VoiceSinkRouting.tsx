@@ -4,7 +4,7 @@ import { useHub } from '../hub/use-hub.ts';
 import { useActiveVoice } from './use-voice-session.ts';
 import { voiceSinkHelpers, voiceSinkOf } from './voice-sink.ts';
 
-// Voice into the helper's voice sink (voice-sink.ts), in the shell while signed in:
+// Voice into the helper's voice sink (voice-sink.ts, ADR 0045), in the shell while signed in:
 // the voice client of the room this tab is in voice in learns the sink's label from the hub,
 // and the helpers that have a sink learn which speakers to play it on (the output picked in
 // Settings > Voice; the default when none is).

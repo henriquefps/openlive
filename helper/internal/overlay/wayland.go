@@ -139,7 +139,7 @@ func Probe() Support {
 // window, fullscreen ones too, with an empty input region so clicks go through, and no
 // keyboard focus. Each ping gets its own surface around the marker, created when the ping
 // arrives and destroyed when its animation ends, so an idle overlay maps nothing and the
-// compositor composites nothing extra.
+// compositor composites nothing extra (docs/adr/0052).
 type Wayland struct {
 	c          *wlConn
 	log        *slog.Logger

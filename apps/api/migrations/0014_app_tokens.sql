@@ -1,4 +1,4 @@
--- The mobile app's login (docs/PROTOCOL.md 11.6): the system browser signs in, the
+-- The mobile app's login (ADR 0049, docs/PROTOCOL.md 11.6): the system browser signs in, the
 -- person allows the app on /app/authorize, and the app exchanges a one-time code (PKCE, RFC 7636)
 -- for an app token. Codes, tokens and WebSocket tickets are stored only as SHA-256 hashes.
 

@@ -121,7 +121,7 @@ import {
 } from './screens.ts';
 
 /**
- * /admin/settings and /admin/settings/<screen>: the platform settings as a list
+ * /admin/settings and /admin/settings/<screen>: the platform settings (PLANO 15, 15.1) as a list
  * of screens (components/settings): live quality, cost protection, access, the Workers plan and
  * the monthly estimate. Every screen edits one draft, kept while moving between screens and saved
  * together from the footer (Save / Discard, as the one-page form did); the estimate follows every
@@ -703,7 +703,7 @@ function Footer({
 /**
  * What the monthly limit covers, in one line, against the limits brake: Realtime bandwidth, billed
  * per GB, which Cloudflare's spend caps do not cover; the USD caps for Workers and Durable Objects
- * are the brake's.
+ * are the brake's (docs/adr/0054).
  */
 function BudgetScope() {
   const { t } = useTranslation();
@@ -722,7 +722,7 @@ function BudgetScope() {
   );
 }
 
-/** The Workers plan: the limits screen's setting, saved with the rest. */
+/** The Workers plan (docs/adr/0044): the limits screen's setting, saved with the rest. */
 function WorkersPlanField({
   value,
   detected,

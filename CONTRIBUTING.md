@@ -38,6 +38,7 @@ pnpm format:check   # pnpm format fixes it
 pnpm i18n:check     # every string in English and Brazilian Portuguese
 pnpm spdx:check     # the license line in every source file; pnpm spdx:fix adds it
 pnpm notices --check  # THIRD_PARTY_NOTICES matches the dependencies; pnpm notices rewrites it
+pnpm leak-check     # no personal data, real instance ids or secrets in any tracked file
 (cd helper && go test ./... && golangci-lint run)   # -tags=nogst without GStreamer
 ```
 
@@ -47,7 +48,7 @@ pnpm notices --check  # THIRD_PARTY_NOTICES matches the dependencies; pnpm notic
   commit messages, pull requests and docs.
 - **Localized interface.** No user-visible text as a literal in JSX: strings live in
   `packages/client/locales/` (shared by the web and the app) in English and Brazilian Portuguese
-  . The API returns error codes
+  ([ADR 0016](docs/adr/0016-ui-language-english-default-pt-br.md)). The API returns error codes
   with parameters (`{ "code": "stream_permission_required" }`) and the web translates them.
 - **Permissions through `can()`.** Every access decision in the API goes through
   `can(actor, action, resource)` in [`apps/api/src/auth/can.ts`](apps/api/src/auth/can.ts), never
@@ -64,11 +65,26 @@ pnpm notices --check  # THIRD_PARTY_NOTICES matches the dependencies; pnpm notic
   for the helper.
 - Dependencies are pinned to exact versions and must be compatible with the AGPL-3.0 (MIT,
   Apache-2.0, BSD, ISC, LGPL with dynamic linking).
+- **No personal data.** No personal domains or e-mail addresses, machine names, home paths or ids
+  of a real instance in any file; examples use `openlive.example.com`. `pnpm leak-check` looks for
+  them and for secrets. `pnpm install` turns on a pre-push hook that runs it on the commits you
+  push; if your clone skipped the install scripts, enable it with
+  `git config core.hooksPath .githooks`.
+
+## How decisions are made
+
+- [docs/adr/](docs/adr/README.md) is the record of decisions: one short note per decision, in
+  English, with its context and consequences. A change to the architecture, a new dependency that
+  shapes the code, or a new product rule needs an ADR in the same pull request, following the
+  template there. To change a decision, write a new ADR that supersedes the old one.
+- [docs/planos/](docs/planos/README.md) has the working plans, in Portuguese: the reasoning,
+  phases and open questions behind the ADRs. Code comments cite them as `(PLANO.md §8.5)` or
+  `(ADR 0026)`.
 
 ## Developer Certificate of Origin
 
 Openlive uses the [Developer Certificate of Origin](https://developercertificate.org/) (DCO), not
-a CLA. You keep the copyright of your
+a CLA ([ADR 0042](docs/adr/0042-contributions-under-the-dco.md)). You keep the copyright of your
 contribution and license it under the AGPL-3.0, like the rest of the project. By adding a
 `Signed-off-by` line to a commit you certify the following:
 

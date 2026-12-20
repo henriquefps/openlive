@@ -21,7 +21,7 @@ import {
 } from './auth-helpers';
 import { Client, roomStub, upgrade } from './room-helpers';
 
-// Platform user management: the list and detail, the platform ban and
+// Platform user management (PLANO 6.4.3, 6.4.8, 14): the list and detail, the platform ban and
 // its enforcement (login, sign-up, sockets, streams), sign-out and unpairing without a ban, and
 // deletion with its exact scope. Sign-up is open here (migrate()), so a refusal is the ban's.
 

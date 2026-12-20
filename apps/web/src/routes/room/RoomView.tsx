@@ -69,8 +69,8 @@ import { GoLiveArea, useLiveHere } from '../../golive/GoLive.tsx';
 import { browserContextOf } from '../../golive/browser-context.ts';
 
 /**
- * A room: who is here (live), the stream grid and the room's actions, laid out by what
- * the room has: the stream grid only with stream, voice and text
+ * A room: who is here (live), the stream grid and the room's actions (PLANO 10), laid out by what
+ * the room has (PLANO-VOZ-TEXTO-E-CAMERA.md 0): the stream grid only with stream, voice and text
  * as panels beside it, or as the whole page in a voice or text channel.
  */
 export function RoomView({ roomId, space }: { roomId: string; space: Space | null }) {
@@ -79,19 +79,19 @@ export function RoomView({ roomId, space }: { roomId: string; space: Space | nul
   const me = useQuery(meQuery);
   // The room's session (voice/session.ts): the app's, when it is in voice here, so coming back to
   // the room reuses its socket and voice; else this page's own. The SFU session connects before
-  // any click once the room has streams or voice; voice and cameras ride on it
-  //, and turning the room's voice off stops them, which leaves.
+  // any click once the room has streams or voice (ADR 0025); voice and cameras ride on it
+  // (PLANO-VOZ-TEXTO-E-CAMERA.md 4), and turning the room's voice off stops them, which leaves.
   const { session, state, rtcStatus, voice, camera, joinVoice } = useRoomSession(roomId, {
     settings: room.data?.effectiveSettings ?? null,
     name: room.data?.name ?? null,
     link: roomLink(space, room.data, roomId),
   });
   const { actions, moderation, chat: chatSocket, pointer } = session.parts.socket;
-  // Streaming from the browser announces on this room's socket.
+  // Streaming from the browser (ADR 0055) announces on this room's socket.
   const sessions = useVoiceSessions();
   const browserContext = useMemo(() => browserContextOf(session, sessions), [session, sessions]);
   const reconnect = () => session.parts.connection.reconnect();
-  // The text chat; a mention while it is out of sight is a toast.
+  // The text chat (PLANO-VOZ-TEXTO-E-CAMERA.md 11); a mention while it is out of sight is a toast.
   const chat = useChat(roomId, chatSocket, (message) =>
     toast(t('chat.mentionToast', { name: message.authorName })),
   );
@@ -473,7 +473,7 @@ function ChannelLayout({ kind }: { kind: ChannelKind; state: RoomState }) {
   );
 }
 
-/** Connecting, reconnecting and every way the connection can end (PROTOCOL 5). */
+/** Connecting, reconnecting and every way the connection can end (PROTOCOL 5, PLANO 10). */
 function ConnectionBanner({
   state,
   reconnect,

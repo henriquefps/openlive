@@ -27,7 +27,7 @@ const route = getRouteApi('/link');
 const CODE_EXAMPLE = 'K7F-2QM';
 
 /**
- * /link?code=K7F-2QM: pairs a helper with the signed-in account. The helper opens
+ * /link?code=K7F-2QM: pairs a helper with the signed-in account (PLANO 6.2). The helper opens
  * this page with its code filled in; the person checks what is asking, names it and approves.
  */
 export function LinkPage() {

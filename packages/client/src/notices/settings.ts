@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Settings → Notifications, shared by the web and the app: each notice on or off, "mute
+// Settings → Notifications (PLANO 10 "Avisos sonoros", ADR 0022), shared by the web and the app: each notice on or off, "mute
 // all" and the volume, for this device (the browser's localStorage, the app's own storage), like the voice prefs (voice/prefs.ts):
 // storage can be missing or full, so reads fall back to the defaults and writes are dropped. One
 // store per tab, so the settings card and the notices see a change at once.

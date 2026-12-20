@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { MetricsWindow } from '../src/player/metrics.ts';
 import type { StatsSample } from '@openlive/client';
 
-// The player's metrics window: one-second stats samples summed into the ~30 s body of
+// The player's metrics window (PLANO 16): one-second stats samples summed into the ~30 s body of
 // POST /api/metrics/viewer.
 
 function sample(at: number, patch: Partial<StatsSample> = {}): StatsSample {

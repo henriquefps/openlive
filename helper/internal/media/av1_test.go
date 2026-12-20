@@ -51,7 +51,7 @@ func TestWithAV1(t *testing.T) {
 	}
 }
 
-// TestWithAV1Quality: the quality mode mirrors the top layer at the H.264
+// TestWithAV1Quality: the quality mode (docs/adr/0046) mirrors the top layer at the H.264
 // bitrate; re-applying WithAV1 with another mode replaces the AV1 layer.
 func TestWithAV1Quality(t *testing.T) {
 	layers := WithAV1(gameLayers(t), AV1QualityPercent)

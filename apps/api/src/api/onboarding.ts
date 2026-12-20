@@ -12,7 +12,7 @@ import { platformAdmin } from './admin';
 import { runChecks } from './checks';
 import { type AppEnv, body, requireUser } from './context';
 
-// The admin onboarding wizard and the per-user interactive tutorial.
+// The admin onboarding wizard (PLANO 15.1) and the per-user interactive tutorial (PLANO 10).
 
 export const onboarding = new Hono<AppEnv>();
 

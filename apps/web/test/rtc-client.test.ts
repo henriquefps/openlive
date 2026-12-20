@@ -30,7 +30,7 @@ const names = (api: ReturnType<typeof fakeApi>) =>
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
-describe('RtcSession: pre-connect', () => {
+describe('RtcSession: pre-connect (ADR 0025)', () => {
   it('asks for ICE servers, offers a data channel only and applies the SFU answer', async () => {
     const { api, session, peer } = setup();
     session.start();
@@ -186,7 +186,7 @@ describe('RtcSource: pull, layers, stop', () => {
     });
     const applied = peer().remote.at(-1);
     expect(applied?.type).toBe('offer');
-    // Audio joined the video's msid stream.
+    // Audio joined the video's msid stream (ADR 0026).
     expect(applied?.sdp).toContain('a=msid:sv ta');
     expect(applied?.sdp).toContain('a=msid-semantic: WMS sv');
     expect(api.renegotiate).toHaveBeenCalledWith('s1', { type: 'answer', sdp: 'local-answer-2' });
@@ -231,7 +231,7 @@ describe('RtcSource: pull, layers, stop', () => {
       { sessionId: 's1', streamId: 'st_1', rid: 'q' },
     ]);
     expect(s.layer).toBe('q');
-    // No renegotiation for a layer switch.
+    // No renegotiation for a layer switch (ADR 0028).
     expect(api.renegotiate).toHaveBeenCalledTimes(1);
   });
 
@@ -317,7 +317,7 @@ describe('RtcSource: pull, layers, stop', () => {
   });
 });
 
-describe('pulling again on the same session', () => {
+describe('pulling again on the same session (ADR 0025)', () => {
   /** The SFU's answer to the n-th pull: fresh mids, the older pulls' m-sections still offered. */
   const pullNumber = (api: ReturnType<typeof fakeApi>, streamId = 'st_1') => {
     let n = 0;

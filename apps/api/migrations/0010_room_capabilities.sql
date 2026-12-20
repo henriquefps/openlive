@@ -1,4 +1,4 @@
--- Room capabilities: every room chooses what it has (stream,
+-- Room capabilities (PLANO-VOZ-TEXTO-E-CAMERA.md 0): every room chooses what it has (stream,
 -- voice, camera, text), stored as settings_json.capabilities. Rooms from before capabilities
 -- become stream-only, which is what they were: nothing changes for the people using them. The
 -- code reads a missing value the same way; this makes the choice explicit in the data.

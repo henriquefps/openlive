@@ -6,7 +6,7 @@ import type { Overview } from '../../../api/admin.ts';
 import { formatDate } from '../../../i18n/format.ts';
 import { formatGigabytes, formatUsd } from '../format.ts';
 
-// /admin/usage: the billing cycle's usage across spaces.
+// /admin/usage: the billing cycle's usage across spaces (PLANO 15 brake 1).
 
 const LEVEL_TONE = {
   ok: 'default',

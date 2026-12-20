@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Local end-to-end run of the voice channel through the real
+// Local end-to-end run of the voice channel (PLANO-VOZ-TEXTO-E-CAMERA.md V1) through the real
 // Room page: two browser contexts, each with Chrome's fake microphone (a periodic beep), join
 // voice and hear each other through the real SFU proxy routes and the dev Realtime app.
 //

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The space status page and the admin's view of it: the metrics of the last 24 hours
+// The space status page and the admin's view of it (PLANO 16): the metrics of the last 24 hours
 // or 7 days, read back from Analytics Engine through its SQL API. The Worker has no binding to
 // read a dataset, so it calls the API with the instance's CLOUDFLARE_API_TOKEN (the usage cron's
 // token: Account > Account Analytics > Read covers the SQL API too). Without the token, or with a
@@ -46,7 +46,7 @@ export interface StatusSummary {
     idrMaxBytes: number | null;
   };
   topErrors: { code: string; count: number }[];
-  /** Durable Object circuit breaker trips, by object class and cause. */
+  /** Durable Object circuit breaker trips, by object class and cause (ADR 0053). */
   breakerTrips: { object: string; cause: string; count: number }[];
 }
 

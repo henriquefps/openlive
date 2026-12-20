@@ -1,4 +1,4 @@
--- Platform admin and session rotation.
+-- Platform admin (PLANO 6.4.3) and session rotation (PLANO 6.1).
 
 -- Set while the platform admin keeps the space suspended: nobody enters its
 -- rooms or uses its API until the suspension is lifted.

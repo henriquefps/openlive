@@ -25,7 +25,7 @@ import (
 	protocol "github.com/henriquefps/openlive/packages/protocol/go"
 )
 
-// The macOS app (packaging/macos): Finder starts "Openlive Helper.app" with no
+// The macOS app (packaging/macos, ADR 0048): Finder starts "Openlive Helper.app" with no
 // arguments, and this is what it does. It pairs (the address in a dialog, the code in the
 // browser) when nothing is paired yet, lets the sidecar ask for Screen Recording, writes the
 // LaunchAgent with this bundle's binary and has launchd start "run" now. "run" itself, with

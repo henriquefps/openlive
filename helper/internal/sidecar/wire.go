@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // Package sidecar speaks the wire protocol of the macOS capture sidecar
-// (helper/macos-capture): length-prefixed messages over a Unix stream socket. The Swift side
+// (helper/macos-capture, PLANO.md §9.3): length-prefixed messages over a Unix stream socket. The Swift side
 // (Sources/CaptureProtocol/Wire.swift) mirrors this file, and both test suites check the same
 // bytes.
 //

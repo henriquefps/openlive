@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Language choice order: saved preference > browser language > `en`. The saved
+// Language choice order (PLANO 19.1): saved preference > browser language > `en`. The saved
 // preference is the profile's `users.locale` once signed in (useProfileLanguage), and a
 // localStorage copy before that, so the first render is already in the right language.
 

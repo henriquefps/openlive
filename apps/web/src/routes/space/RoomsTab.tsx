@@ -55,7 +55,7 @@ import { SLUG_PATTERN, slugify } from '../../lib/slug.ts';
 import { Countdown } from '../room/Countdown.tsx';
 
 /**
- * A quick room's join code. Rooms opened before codes were stored show their slug, which
+ * A quick room's join code (PLANO 7). Rooms opened before codes were stored show their slug, which
  * was the code in lowercase.
  */
 export const quickCode = (room: Pick<Room, 'code' | 'slug'>) =>
@@ -161,7 +161,7 @@ function RoomList({ space, rooms }: { space: Space; rooms: Room[] }) {
   );
 }
 
-/** One click: opens a quick room with a code and goes there. */
+/** One click: opens a quick room with a code and goes there (PLANO 7). */
 export function QuickRoomButton({ space }: { space: Space }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -195,7 +195,7 @@ export function QuickRoomButton({ space }: { space: Space }) {
 }
 
 /**
- * The template a new room starts from: "Watch together", or the
+ * The template a new room starts from: "Watch together" (PLANO-VOZ-TEXTO-E-CAMERA.md 0), or the
  * first one the space allows.
  */
 function firstTemplate(space: Space): Exclude<Template, 'custom'> {

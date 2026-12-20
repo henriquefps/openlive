@@ -114,7 +114,7 @@ func near(a, b int) bool { return a-b <= 2 && b-a <= 2 }
 
 // CapFPS lowers every layer's frame rate to the monitor's refresh rate (hz, rounded:
 // 59.94 → 60), so a 120 fps preset on a 60 Hz monitor captures and encodes 60 fps instead
-// of repeating frames. It reports whether anything changed; an
+// of repeating frames (PLANO-120FPS.md §4). It reports whether anything changed; an
 // unknown rate (0) changes nothing.
 func CapFPS(layers []Layer, hz float64) ([]Layer, bool) {
 	limit := int(math.Round(hz))
@@ -357,7 +357,7 @@ func (s pauseState) paused() (bool, protocol.PauseReason) {
 	return false, ""
 }
 
-// stillDetector is the "content unchanged for N s" fallback for paused,
+// stillDetector is the "content unchanged for N s" fallback for paused (PLANO.md §8.5),
 // off by default. It reads the top layer's encoded frame sizes instead of pixels: an
 // unchanged frame encodes to a few hundred bytes of skipped macroblocks, so this needs
 // no extra GPU readback (an extra GL consumer cost KWin frames).

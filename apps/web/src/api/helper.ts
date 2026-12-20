@@ -2,7 +2,7 @@
 import { queryOptions } from '@tanstack/react-query';
 import { ApiError, apiGet } from './client.ts';
 
-// The helper release this instance offers: GET /api/helper/latest, the
+// The helper release this instance offers (PLANO 17.2): GET /api/helper/latest, the
 // helper/latest.json that `pnpm run helper:publish` uploads (apps/api/src/helper/release.ts), and
 // the Android APK in GET /api/helper/android (helper/android.json).
 

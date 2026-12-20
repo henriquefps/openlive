@@ -36,7 +36,7 @@ type liveConfig struct {
 	backend  media.MediaBackend
 	rids     []string
 	encoder  media.Encoder
-	// av1 says whether streams also publish the AV1 track.
+	// av1 says whether streams also publish the AV1 track (docs/adr/0043).
 	av1 media.AV1Mode
 	gop time.Duration
 	// vbv is the encoders' buffer as time at the start bitrate (0: media.DefaultVBV).
@@ -62,7 +62,7 @@ type liveSession struct {
 	label string
 	// audioApp is whose audio the stream captures (helper.status), nil without app audio.
 	audioApp *protocol.HelperAudioApp
-	// thumbs sends the card's snapshot every 10 s.
+	// thumbs sends the card's snapshot every 10 s (PLANO.md §6.4.9).
 	thumbs *thumbnail.Runner
 
 	mu     sync.Mutex
@@ -70,7 +70,7 @@ type liveSession struct {
 	enc    media.Encoder
 	// chosen is the streamer's preset; preset is lower while economy mode caps it.
 	chosen media.Preset
-	// qualityCap is economy mode's cap, nil while off.
+	// qualityCap is economy mode's cap, nil while off (PLANO.md §15 brake 3).
 	qualityCap *protocol.QualityCap
 	// curtain and hidden pause the thumbnails (the streamer's curtain, a hidden source).
 	curtain, hidden bool
@@ -159,7 +159,7 @@ func startLive(ctx context.Context, cfg liveConfig, req protocol.HelperStartStre
 	s.chosen = preset
 	s.thumbs = thumbnail.Start(s.stream, s.uploadThumbnail, layers[0].Width, layers[0].Height, cfg.log)
 	go s.run()
-	// Economy mode: fit under the cap the publish answered with.
+	// Economy mode (PLANO.md §15 brake 3): fit under the cap the publish answered with.
 	if sig.QualityCap != nil {
 		go s.applyCap(sig.QualityCap)
 	}
@@ -240,7 +240,7 @@ func sourceInfo(src media.Source, stream media.Stream) protocol.SourceInfo {
 }
 
 // audioAppOf is whose audio a stream captures, as helper.status reports it, with the
-// browser family the web compares with its own.
+// browser family the web compares with its own (ADR 0045).
 func audioAppOf(stream media.Stream) *protocol.HelperAudioApp {
 	s, ok := stream.(interface{ AudioApp() (media.AudioApp, bool) })
 	if !ok {
@@ -295,7 +295,7 @@ func (s *liveSession) run() {
 				s.cfg.log.Info("the source was resized; scaled into the same output size", "size", fmt.Sprintf("%dx%d", ev.Width, ev.Height))
 				continue
 			}
-			// A hidden or minimized source pauses the stream.
+			// A hidden or minimized source pauses the stream (PLANO.md §8.5).
 			s.pauseThumbnails(nil, &ev.Paused)
 			s.room.update(s.ctx, ev.Paused, ev.PauseReason)
 		case <-s.pub.Done():
@@ -336,7 +336,7 @@ func (s *liveSession) Done() <-chan struct{}              { return s.done }
 func (s *liveSession) Err() error                         { return s.err }
 
 // SetPaused is the privacy curtain or a plain pause: no frames leave the helper while it
-// is down, and the room shows the stream as paused.
+// is down, and the room shows the stream as paused (PLANO.md §6.4.9).
 func (s *liveSession) SetPaused(ctx context.Context, paused bool, reason protocol.PauseReason) error {
 	update := protocol.StreamUpdatePayload{StreamID: s.room.streamID, Paused: &paused}
 	if paused {
@@ -380,7 +380,7 @@ func (s *liveSession) SetPreset(ctx context.Context, p protocol.Preset) error {
 	return s.switchTo(ctx, capPreset(s.settings.AllowedPresets, preset, qc), qc)
 }
 
-// applyCap follows economy mode: under a cap the stream runs the
+// applyCap follows economy mode (PLANO.md §15 brake 3): under a cap the stream runs the
 // highest allowed preset that fits it, at most the cap's bitrate; without one it goes
 // back to the streamer's preset. The room repeats the cap in every stream.updated, so an
 // unchanged cap does nothing.

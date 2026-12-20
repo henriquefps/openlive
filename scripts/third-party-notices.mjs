@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Writes THIRD_PARTY_NOTICES at the repository root: the npm packages
+// Writes THIRD_PARTY_NOTICES at the repository root (PLANO-OPEN-SOURCE.md §3.3): the npm packages
 // bundled into the web app and the API Worker, from `pnpm licenses list --prod`, with each
 // package's license text from node_modules. The helper has its own, generated at build time
 // (packaging/linux/gen-third-party-notices.sh). Run after `pnpm install`.

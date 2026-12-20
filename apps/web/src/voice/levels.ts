@@ -2,7 +2,7 @@
 import { type LevelReader, rms, SampledLevelMonitor } from '@openlive/client';
 
 // Who is speaking (@openlive/client, voice/levels.ts has the gate and the sampling), measured here
-// from each voice's audio: an AnalyserNode per track, read ten
+// from each voice's audio (PLANO-VOZ-TEXTO-E-CAMERA.md 2): an AnalyserNode per track, read ten
 // times a second. Nothing is sent anywhere.
 
 export {

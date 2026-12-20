@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
-# Builds the Linux release tarball of the helper: the binary for
+# Builds the Linux release tarball of the helper (PLANO.md §17.2): the binary for
 # linux/amd64 (cgo, GStreamer linked dynamically) with its version stamped, the desktop
 # entry, the AppStream metainfo, the icons, an install script and THIRD_PARTY_NOTICES.
 #

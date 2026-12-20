@@ -16,6 +16,6 @@ const (
 	// %s are the room and stream ids (PROTOCOL.md §11.3).
 	pathThumbnailFmt  = "/api/rtc/rooms/%s/streams/%s/thumbnail"
 	pathRoomSocketFmt = "/ws/rooms/%s"
-	// The page where a signed-in user types the code.
+	// The page where a signed-in user types the code (PLANO.md §6.2).
 	pathLink = "/link"
 )

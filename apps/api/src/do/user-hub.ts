@@ -100,7 +100,7 @@ interface PendingRow extends Record<string, SqlStorageValue> {
 export class UserHubDO extends DurableObject<Env> {
   /**
    * helper.stats of each live stream, summed until they are written as one Analytics Engine
-   * point. Memory only: a window lost to an eviction is a gap in the graphs, nothing
+   * point (PLANO 16). Memory only: a window lost to an eviction is a gap in the graphs, nothing
    * more.
    */
   private readonly helperWindows = new Map<
@@ -111,7 +111,7 @@ export class UserHubDO extends DurableObject<Env> {
   private readonly roomSpaces = new Map<string, string | null>();
   /**
    * Stops this object if it goes wild, see do/breaker.ts. Its metric names no id: a hub is one
-   * user's.
+   * user's (ADR 0053).
    */
   private readonly breaker: CircuitBreaker;
 
@@ -183,7 +183,7 @@ export class UserHubDO extends DurableObject<Env> {
   }
 
   /**
-   * The limits brake engaged (the cron): sockets closed with 1013. The hub has no
+   * The limits brake engaged (the cron, docs/adr/0054): sockets closed with 1013. The hub has no
    * alarm, and the Worker refuses new connections until the brake releases.
    */
   brakeSleep(): number {
@@ -195,7 +195,7 @@ export class UserHubDO extends DurableObject<Env> {
   override async webSocketMessage(ws: WebSocket, frame: string | ArrayBuffer): Promise<void> {
     const me = attachmentOf(ws);
     if (me.closing) return;
-    // The limits brake, at every message like the room: brakeSleep reaches only
+    // The limits brake, at every message like the room (docs/adr/0054): brakeSleep reaches only
     // the objects the cron lists, so one awake outside the list stops here. The hub has no alarm
     // to delete and the Worker refuses new connections meanwhile, so closing the sockets is all.
     if ((await brakeUntil(this.env.DB)) !== null) {
@@ -325,7 +325,7 @@ export class UserHubDO extends DurableObject<Env> {
   }
 
   /**
-   * The account was banned or deleted: every socket, tabs and helpers, gets error
+   * The account was banned or deleted (PLANO 6.4.3): every socket, tabs and helpers, gets error
    * session_expired and closes with 4001. Returns the rooms its devices have been in, forgotten at
    * once, so the Worker can close those too.
    */
@@ -613,7 +613,7 @@ export class UserHubDO extends DurableObject<Env> {
         this.broadcastToTabs('helper.voiceShortcut', { ...msg.payload, deviceId });
         return true;
       case 'helper.sourceThumbnail': {
-        // Only to the tab that listed the sources; nothing of it is stored.
+        // Only to the tab that listed the sources; nothing of it is stored (PLANO 6.4.9).
         const target = sql
           .exec<{ tab_conn: string }>(
             'SELECT tab_conn FROM thumbnail_targets WHERE device_id = ? AND expires_at > ?',

@@ -16,17 +16,17 @@ import { DEFAULT_MAX_VOICE_PARTICIPANTS, PLATFORM_DEFAULTS } from '../room/setti
 import type { WorkersPlanSetting } from '../usage/cloudflare-limits';
 import { auditStatement } from './audit';
 
-// platform_settings: the platform admin's ceilings and quota choices.
+// platform_settings (PLANO 6.4.3, 6.4.6, 15.1): the platform admin's ceilings and quota choices.
 // Three keys: `room_limits` (a RoomSettings every space and room stays within, plus the resolution
 // and fps it was derived from), `budget` (the monthly limit, what happens when it is reached, the
 // cycle) and `access` (who may create an account and who may create a space). The `budget` key
 // also holds the viewer brakes 5 and 6 and the cap on live streams across the instance
-//. It replaced `quota`: until the settings are next saved, its values are read
+// (docs/adr/0056). It replaced `quota`: until the settings are next saved, its values are read
 // from there.
 
 /** platform_settings key holding the room ceilings: a partial RoomSettings over PLATFORM_DEFAULTS. */
 export const ROOM_LIMITS_KEY = 'room_limits';
-/** platform_settings key holding the monthly limit and the brake choices. */
+/** platform_settings key holding the monthly limit and the brake choices (PLANO 15, ADR 0037). */
 export const BUDGET_KEY = 'budget';
 /** The key `budget` replaced: block or alerts only, the cycle day and the overheads. */
 export const LEGACY_QUOTA_KEY = 'quota';
@@ -48,18 +48,18 @@ export const SPACE_CREATION_POLICIES = [
 
 export const RESOLUTIONS = ['1080p', '1440p', '2160p'] as const;
 export type Resolution = (typeof RESOLUTIONS)[number];
-/** 120 is the ceiling; the default stays 60, so the 120 fps presets are off. */
+/** 120 is the ceiling (PLANO-120FPS.md §1); the default stays 60, so the 120 fps presets are off. */
 export const FRAME_RATES = [30, 60, 120] as const;
 export type FrameRate = (typeof FRAME_RATES)[number];
 
-/** Everything the admin panel edits. */
+/** Everything the admin panel edits (PLANO 15.1 steps 3 and 5). */
 export interface PlatformSettings {
   maxResolution: Resolution;
   maxFps: FrameRate;
   maxBitrateKbps: number;
   maxViewersPerStream: number;
   maxStreamsPerRoom: number;
-  /** Cameras on at once in a room's voice channel (default 6). */
+  /** Cameras on at once in a room's voice channel (PLANO-VOZ-TEXTO-E-CAMERA.md 6; default 6). */
   maxCamerasPerRoom: number;
   /** The monthly limit: the free tier (default), a preset, a custom number of GB, or none. */
   budget: Budget;
@@ -74,7 +74,7 @@ export interface PlatformSettings {
   /** Day of the month (1–31) the Cloudflare billing cycle turns over. */
   cycleResetDay: number;
   /**
-   * The most streams live at once across the instance, or null for no cap (the
+   * The most streams live at once across the instance (docs/adr/0056), or null for no cap (the
    * default). Reached, a new go-live is refused with instance_stream_limit_reached; streams
    * already live are never ended by it.
    */
@@ -93,7 +93,7 @@ export interface PlatformSettings {
    */
   allowAv1: boolean;
   /**
-   * Per preset, with AV1 allowed: `av1Save` (AV1 for the viewers that decode it,
+   * Per preset, with AV1 allowed (docs/adr/0046): `av1Save` (AV1 for the viewers that decode it,
    * saving data; the default), `av1Quality` (AV1 at H.264's bitrate, a sharper picture) or `h264`
    * (H.264 only). Presets left out are `av1Save`.
    */
@@ -166,9 +166,9 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
 };
 
 /**
- * The presets a resolution and fps ceiling allows: text and code fits any ceiling,
+ * The presets a resolution and fps ceiling allows (PLANO 8.2): text and code fits any ceiling,
  * game needs 60 fps, max needs 1440p60 and native needs 2160p60. The 120 fps presets
- * need a 120 fps ceiling: game120 (1080p120) and, from 1440p, max120.
+ * (PLANO-120FPS.md §3) need a 120 fps ceiling: game120 (1080p120) and, from 1440p, max120.
  */
 export function presetsFor(resolution: Resolution, fps: FrameRate): Preset[] {
   const rank = RESOLUTIONS.indexOf(resolution);
@@ -398,7 +398,7 @@ export async function savePlatformSettings(
 }
 
 /**
- * platform_settings key holding the Cloudflare Workers plan for the limits panel:
+ * platform_settings key holding the Cloudflare Workers plan for the limits panel (docs/adr/0044):
  * `detect` (default: the account's subscriptions say), `free` or `paid`.
  */
 export const WORKERS_PLAN_KEY = 'workers_plan';

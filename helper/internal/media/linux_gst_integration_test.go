@@ -108,7 +108,7 @@ func TestLinuxPipeline(t *testing.T) {
 // capture starts, then the previous one stops) while the encoders get live bitrate changes
 // and forced IDRs, as the rate controller and PLIs cause. Without the drain in
 // gstStream.Stop, NVENC's completion thread read the freed session and the process died
-// with SIGSEGV in libnvcuvid. The freed session is a large malloc chunk: a fixed
+// with SIGSEGV in libnvcuvid (ADR 0050). The freed session is a large malloc chunk: a fixed
 // mmap threshold unmaps it every time, so the bug crashes at once instead of seconds later:
 //
 //	MALLOC_MMAP_THRESHOLD_=65536 go test -tags integration -run LinuxPresetSwitches ./internal/media/
@@ -140,7 +140,7 @@ func TestLinuxPresetSwitches(t *testing.T) {
 		return st
 	}
 	// Every switch used to leak the old pipeline's GL display and CUDA context, and about 38
-	// of them exhausted something (TestLinuxStartStopCycles covers that now).
+	// of them exhausted something (ADR 0051; TestLinuxStartStopCycles covers that now).
 	const switches = 12
 	cur := start(0)
 	for i := 1; i <= switches; i++ {
@@ -161,7 +161,7 @@ func TestLinuxPresetSwitches(t *testing.T) {
 // (stop, then start) and half switched (the next starts, then the previous stops, as a
 // preset change does), and checks that threads, open files and this process's VRAM come
 // back to what one capture left behind. Every stopped capture used to keep its GL display
-// and CUDA context: +3 threads, +24 fds and +238 MiB of VRAM per cycle.
+// and CUDA context: +3 threads, +24 fds and +238 MiB of VRAM per cycle (ADR 0051).
 func TestLinuxStartStopCycles(t *testing.T) {
 	if !HasElement("glvideomixer") || !HasElement("nvh264enc") {
 		t.Skip("no GL mixer or NVENC")

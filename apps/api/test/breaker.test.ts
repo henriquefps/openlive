@@ -18,7 +18,7 @@ import { DEV_USER_HEADER } from '../src/room/identity';
 import { FakeSfu, offer } from './fake-sfu';
 import { Client, newRoom, roomStub, seed, upgrade, USERS } from './room-helpers';
 
-// The per-object circuit breaker of src/do/breaker.ts. The normal-group scenario
+// The per-object circuit breaker of src/do/breaker.ts (ADR 0053). The normal-group scenario
 // never tripping is checked in free-tier.test.ts, on the same objects the budgets measure.
 
 beforeAll(seed);

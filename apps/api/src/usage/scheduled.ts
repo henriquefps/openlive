@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The scheduled handler. The cron fires every 5 minutes: each run
-// is the limits monitor, and every third one (on the quarter hour) also the usage
+// The scheduled handler (PLANO 11 "Tarefas agendadas"). The cron fires every 5 minutes: each run
+// is the limits monitor (docs/adr/0054), and every third one (on the quarter hour) also the usage
 // copy and the housekeeping sweeps, which kept their 15 minutes. The usage cron copies real
 // Realtime egress for yesterday and today (UTC) into usage_real_daily. Inert until the instance
 // has an Analytics token, the account id and the Realtime app id.
@@ -44,7 +44,7 @@ export async function runUsageCron(
       .filter(([, v]) => !v)
       .map(([k]) => k);
     // Once a day (the first run after 00:00 UTC), not on every run: an instance without
-    // Realtime is a normal state, and each line is a Workers Logs event.
+    // Realtime is a normal state, and each line is a Workers Logs event (docs/adr/0047).
     if (now.getUTCHours() === 0 && now.getUTCMinutes() < 15) {
       console.log(`usage cron: skipped, not configured (missing ${missing.join(', ')})`);
     }

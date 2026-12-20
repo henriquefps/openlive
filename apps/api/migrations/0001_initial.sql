@@ -74,7 +74,7 @@ CREATE TABLE space_members (
   space_id   TEXT NOT NULL REFERENCES spaces (id) ON DELETE CASCADE,
   user_id    TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
   role       TEXT NOT NULL CHECK (role IN ('owner', 'admin', 'member', 'guest')),
-  -- Kept when the inviter leaves: grants they gave stay valid.
+  -- Kept when the inviter leaves: grants they gave stay valid (PLANO 6.4.5).
   invited_by TEXT REFERENCES users (id) ON DELETE SET NULL,
   joined_at  INTEGER NOT NULL,
   banned_at  INTEGER,
@@ -131,7 +131,7 @@ CREATE TABLE invites (
   created_by        TEXT REFERENCES users (id) ON DELETE SET NULL,
   created_at        INTEGER NOT NULL,
   revoked_at        INTEGER,
-  -- A room invite makes the person a guest of that room only.
+  -- A room invite makes the person a guest of that room only (PLANO 6.4.7).
   CHECK (room_id IS NULL OR role = 'guest')
 );
 CREATE INDEX invites_space_idx ON invites (space_id, revoked_at);

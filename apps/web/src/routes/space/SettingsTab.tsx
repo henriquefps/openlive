@@ -66,7 +66,7 @@ const QUICK_ROOM_DEFAULT_HOURS = 12;
 const toField = (value: number | undefined) => (value === undefined ? '' : String(value));
 
 /**
- * Space settings: name and limits, each only lowering the platform's. An empty
+ * Space settings (PLANO 6.4.6): name and limits, each only lowering the platform's. An empty
  * limit follows the platform; a value above it is refused by the API with the ceiling.
  */
 export function SettingsTab({ space, selfId }: { space: Space; selfId: string }) {
@@ -101,7 +101,7 @@ function SettingsForm({ space }: { space: Space }) {
   const [membersInvite, setMembersInvite] = useState(
     space.settings.membersCanInviteGuests !== false,
   );
-  // What the space's rooms may have, within what the platform allows.
+  // What the space's rooms may have, within what the platform allows (PLANO-VOZ-TEXTO-E-CAMERA 0).
   const allowedNow = ceilingOf(space.effectiveSettings);
   const platformCapabilities = space.platformCapabilities ?? ALL_CAPABILITIES;
   const [allowed, setAllowed] = useState(allowedNow);

@@ -25,9 +25,9 @@ export interface StreamCardProps {
   bitrateBps: number;
   viewers: { used: number; limit: number };
   status: StreamStatus;
-  /** The latest snapshot, drawn over the black frame. */
+  /** The latest snapshot (PLANO 6.4.9), drawn over the black frame. */
   thumbnailUrl?: string;
-  /** Economy mode caps the stream. */
+  /** Economy mode caps the stream (PLANO 15 brake 3). */
   economy?: boolean;
   /** Streamed from a browser tab, not the helper (StreamInfo.origin, protocol 1.22). */
   browser?: boolean;
@@ -45,7 +45,7 @@ const STATUS_TONE: Record<StreamStatus, StatusTone> = {
 
 const PLACEHOLDER_ICON = { live: MonitorIcon, paused: PauseIcon, failed: WarningCircleIcon };
 
-/** "Browser" on the thumbnail: a stream a browser tab publishes, at up to 1080p60. */
+/** "Browser" on the thumbnail: a stream a browser tab publishes, at up to 1080p60 (ADR 0055). */
 export function BrowserPill() {
   const { t } = useTranslation();
   return (

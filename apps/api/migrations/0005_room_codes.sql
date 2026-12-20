@@ -1,4 +1,4 @@
--- Quick rooms by code. The code alone identifies the room, so it is unique among
+-- Quick rooms by code (PLANO 7, 6.4.7). The code alone identifies the room, so it is unique among
 -- the quick rooms that are not archived, across every space. Expired rooms that were not archived
 -- yet still hold their code; creation draws another one on a collision.
 --

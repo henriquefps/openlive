@@ -28,7 +28,7 @@ import { ErrorText, QueryError } from '../../components/QueryError.tsx';
 import { MemberAvatar } from '../space/MembersTab.tsx';
 
 /**
- * Who sees a restricted room (room_access). Owners and admins always see it;
+ * Who sees a restricted room (room_access, PLANO 5, 6.4.5). Owners and admins always see it;
  * members and guests need a grant, and a guest's grant can carry the stream permission.
  */
 export function RoomAccessDialog({ room }: { room: Room }) {

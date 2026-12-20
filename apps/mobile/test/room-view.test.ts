@@ -87,7 +87,7 @@ describe('roomNotice', () => {
   });
   it('reports why it ended', () => {
     const end = { kind: 'forbidden' } as const;
-    // The instance's own limits brake says so apart.
+    // The instance's own limits brake (ADR 0054) says so apart.
     expect(
       roomNotice({ status: 'reconnecting', ended: null, quotaExceeded: true, quotaBrake: true }),
     ).toEqual({ kind: 'reconnecting', quota: true, brake: true });

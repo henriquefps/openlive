@@ -20,9 +20,9 @@ protocol FrameSink: AnyObject {
 /// rate, scaled on the GPU (VTPixelTransferSession) for the lower layers, each layer encoded by
 /// its own LayerEncoder. A static screen makes ScreenCaptureKit deliver nothing, so the last
 /// frame is encoded again after 250 ms without one (a 4 fps floor), and at once for a key frame
-/// request: a viewer joining a still screen still gets its IDR right away.
+/// request: a viewer joining a still screen still gets its IDR right away (ADR 0030).
 ///
-/// The privacy curtain works as on Linux: every layer encodes a black frame
+/// The privacy curtain (PLANO.md §8.5) works as on Linux: every layer encodes a black frame
 /// instead of the screen and the app audio is muted, so the encoders, the tracks and the
 /// viewers stay connected. The capture goes on (the last real frame is kept for the IDR when
 /// the curtain lifts), but no thumbnail is taken while it is down.
@@ -306,7 +306,7 @@ final class CaptureSession: NSObject, SCStreamOutput, SCStreamDelegate, @uncheck
         onStats?(st)
     }
 
-    /// A small JPEG of the capture for the stream card.
+    /// A small JPEG of the capture for the stream card (PLANO.md §6.4.9).
     private func thumbnail(width: Int) {
         guard !curtain, let buffer = lastBuffer else { return }
         thumbQueue.async { [self] in

@@ -177,7 +177,7 @@ type Config struct {
 	Desktop *Desktop `json:"desktop,omitempty"`
 }
 
-// Desktop is the "desktop" block of the config file; every field is
+// Desktop is the "desktop" block of the config file (PLANO.md §9.5); every field is
 // optional and documented in helper/README.md.
 type Desktop struct {
 	// Tray false runs without the tray icon.

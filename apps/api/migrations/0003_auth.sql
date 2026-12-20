@@ -1,4 +1,4 @@
--- Login: what the magic link carries to the verify step, and the
+-- Login (PLANO 6.1): what the magic link carries to the verify step, and the
 -- rate-limit counters for e-mail sends and install-code attempts.
 
 -- Where to land after the link is used.

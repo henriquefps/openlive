@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The housekeeping cron: expired quick rooms are archived and their
+// The housekeeping cron (PLANO 11 "Tarefas agendadas"): expired quick rooms are archived and their
 // RoomDO closed, invites, e-mail tokens and sessions that can no longer be used are deleted after
 // a retention period, and stream thumbnails left in R2 by a stream that is gone are removed.
 // Every step is idempotent and bounded per run (a backlog drains over the next runs), runs on its
@@ -174,7 +174,7 @@ export async function runSweeps(env: Env, now: number): Promise<SweepResult> {
     }
   }
   // Only a run that removed something gets a line: an idle instance's 96 runs a day would
-  // otherwise be 96 Workers Logs events of zeros.
+  // otherwise be 96 Workers Logs events of zeros (docs/adr/0047).
   const removed = steps.some(([name]) => result[name] > 0);
   if (removed || result.failed.length) {
     const counts = steps.map(([name]) => `${name}=${result[name]}`).join(' ');

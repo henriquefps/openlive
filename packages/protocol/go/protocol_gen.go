@@ -3,7 +3,7 @@
 package protocol
 
 // CurrentProtocol is the protocol version implemented by this package.
-var CurrentProtocol = ProtocolVersion{Major: 1, Minor: 23}
+var CurrentProtocol = ProtocolVersion{Major: 1, Minor: 24}
 
 // ID: Opaque identifier (user, space, room, stream, device, slot, offer, connection). Clients never parse it.
 type ID = string
@@ -28,7 +28,7 @@ const (
 // ClientKindValues lists every ClientKind in schema order.
 var ClientKindValues = []ClientKind{ClientKindWeb, ClientKindHelper}
 
-// Role: Role in a space.
+// Role: Role in a space (PLANO.md 6.4.3).
 type Role string
 
 const (
@@ -72,7 +72,7 @@ const (
 // SourceKindValues lists every SourceKind in schema order.
 var SourceKindValues = []SourceKind{SourceKindScreen, SourceKindWindow}
 
-// Preset: Quality preset: text = text and code, game, max = 1440p60, native = native resolution up to 4K60; since 1.8 game120 = 1080p120 and max120 = 1440p120, with only the top simulcast layer at 120 fps.
+// Preset: Quality preset (PLANO.md 8.2): text = text and code, game, max = 1440p60, native = native resolution up to 4K60; since 1.8 game120 = 1080p120 and max120 = 1440p120 (PLANO-120FPS.md), with only the top simulcast layer at 120 fps.
 type Preset string
 
 const (
@@ -87,7 +87,7 @@ const (
 // PresetValues lists every Preset in schema order.
 var PresetValues = []Preset{PresetText, PresetGame, PresetMax, PresetNative, PresetGame120, PresetMax120}
 
-// StreamOrigin: Who publishes a stream (since 1.22): the native helper, or a desktop browser tab (a fallback with limited quality, up to 1080p60). Absent on StreamInfo means helper.
+// StreamOrigin: Who publishes a stream (since 1.22): the native helper, or a desktop browser tab (a fallback with limited quality, up to 1080p60, docs/adr/0055-browser-go-live-fallback.md). Absent on StreamInfo means helper.
 type StreamOrigin string
 
 const (
@@ -98,7 +98,7 @@ const (
 // StreamOriginValues lists every StreamOrigin in schema order.
 var StreamOriginValues = []StreamOrigin{StreamOriginHelper, StreamOriginBrowser}
 
-// VideoCodec: A video codec (since 1.14). Every stream publishes H.264; a stream may also publish its top layer in AV1 on a second video track, which only viewers whose browser decodes AV1 pull, on the top layer.
+// VideoCodec: A video codec (PLANO.md 8.3; since 1.14). Every stream publishes H.264; a stream may also publish its top layer in AV1 on a second video track, which only viewers whose browser decodes AV1 pull, on the top layer (docs/adr/0043-av1-second-track.md).
 type VideoCodec string
 
 const (
@@ -228,7 +228,7 @@ type RoomInfo struct {
 	ExpiresAt *UnixMs `json:"expiresAt,omitempty"`
 }
 
-// RoomSettings: Effective limits of the room, already reduced by the platform and space ceilings.
+// RoomSettings: Effective limits of the room, already reduced by the platform and space ceilings (PLANO.md 6.4.6, 7).
 type RoomSettings struct {
 	MaxStreams          int      `json:"maxStreams"`
 	MaxViewersPerStream int      `json:"maxViewersPerStream"`
@@ -236,25 +236,25 @@ type RoomSettings struct {
 	AllowedPresets      []Preset `json:"allowedPresets"`
 	// What the room has, already reduced by what the platform and the space allow (since 1.9). Absent from older servers: the room is stream-only.
 	Capabilities *RoomCapabilities `json:"capabilities,omitempty"`
-	// Most people in the voice channel at once (since 1.10, default 12). Voice does not use viewer slots.
+	// Most people in the voice channel at once (since 1.10; default 12, PLANO-VOZ-TEXTO-E-CAMERA.md 7). Voice does not use viewer slots.
 	MaxVoiceParticipants *int `json:"maxVoiceParticipants,omitempty"`
 	// Whether guests may speak in the voice channel; they may always listen (since 1.10; default true). A room setting.
 	GuestsCanSpeak *bool `json:"guestsCanSpeak,omitempty"`
-	// Most cameras on at once in the voice channel (since 1.12, default 6). Cameras cost egress: every camera is pulled by everyone else in voice.
+	// Most cameras on at once in the voice channel (since 1.12; default 6, PLANO-VOZ-TEXTO-E-CAMERA.md 6). Cameras cost egress: every camera is pulled by everyone else in voice.
 	MaxCameras *int `json:"maxCameras,omitempty"`
-	// Whether guests may turn a camera on (since 1.12, default false). A room setting.
+	// Whether guests may turn a camera on (since 1.12; default false, PLANO-VOZ-TEXTO-E-CAMERA.md 3). A room setting.
 	GuestsCanUseCamera *bool `json:"guestsCanUseCamera,omitempty"`
 	// How long the text chat keeps messages (since 1.11; default 30). A room setting within the space's ceiling. In a quick room the chat ends with the room whatever this says.
 	ChatRetentionDays *ChatRetentionDays `json:"chatRetentionDays,omitempty"`
 	// Whether guests may write in the text chat; they may always read it (since 1.11; default true). A room setting.
 	GuestsCanWrite *bool `json:"guestsCanWrite,omitempty"`
-	// The presets whose streams also publish an AV1 track, for viewers that decode AV1 (since 1.14). Absent or empty: H.264 only. Set by the platform admin ("Allow AV1", then a codec choice per preset); always within allowedPresets.
+	// The presets whose streams also publish an AV1 track, for viewers that decode AV1 (since 1.14; docs/adr/0043-av1-second-track.md). Absent or empty: H.264 only. Set by the platform admin ("Allow AV1", then a codec choice per preset); always within allowedPresets.
 	Av1Presets []Preset `json:"av1Presets,omitempty"`
-	// Since 1.17: the presets among av1Presets whose AV1 track sends as much as the H.264 top layer, for a sharper picture ("AV1: quality"). The other av1Presets save data: their AV1 track sends about 65 % of it. Absent or empty: every AV1 preset saves data.
+	// Since 1.17: the presets among av1Presets whose AV1 track sends as much as the H.264 top layer, for a sharper picture ("AV1: quality", docs/adr/0046-av1-modes.md). The other av1Presets save data: their AV1 track sends about 65 % of it. Absent or empty: every AV1 preset saves data.
 	Av1QualityPresets []Preset `json:"av1QualityPresets,omitempty"`
 }
 
-// Capability: A room capability: stream = the stream grid and player, voice = the voice channel, camera = cameras in the voice channel (needs voice), text = the text chat. Since 1.9.
+// Capability: A room capability (PLANO-VOZ-TEXTO-E-CAMERA.md 0): stream = the stream grid and player, voice = the voice channel, camera = cameras in the voice channel (needs voice), text = the text chat. Since 1.9.
 type Capability string
 
 const (
@@ -303,7 +303,7 @@ type CameraTrack struct {
 	Rids []string `json:"rids"`
 }
 
-// ChatRetentionDays: Text chat retention in days (since 1.11): 0 = no history (the messages go when the room empties), 7, 30 (the default) or 90.
+// ChatRetentionDays: Text chat retention in days (PLANO-VOZ-TEXTO-E-CAMERA.md 11, since 1.11): 0 = no history (the messages go when the room empties), 7, 30 (the default) or 90.
 type ChatRetentionDays int
 
 const (
@@ -352,11 +352,11 @@ type Track struct {
 	Kind TrackKind `json:"kind"`
 	// Simulcast encodings, highest first. Absent or empty when not simulcast.
 	Rids []string `json:"rids,omitempty"`
-	// The video track's codec (since 1.14); absent means h264. An AV1 track is the stream's top layer alone, without rids: the SFU cannot switch layers inside an AV1 simulcast track.
+	// The video track's codec (since 1.14); absent means h264. An AV1 track is the stream's top layer alone, without rids: the SFU cannot switch layers inside an AV1 simulcast track (docs/adr/0043-av1-second-track.md).
 	Codec *VideoCodec `json:"codec,omitempty"`
 }
 
-// QualityCap: Economy mode: the most a stream may publish while the instance's usage is above 90 % of its monthly limit. The helper fits its preset and bitrate under it; viewers start on the middle layer.
+// QualityCap: Economy mode (PLANO.md 15, brake 3): the most a stream may publish while the instance's usage is above 90 % of its monthly limit. The helper fits its preset and bitrate under it; viewers start on the middle layer.
 type QualityCap struct {
 	MaxHeight int `json:"maxHeight"`
 	// Video and audio together.
@@ -390,9 +390,9 @@ type StreamInfo struct {
 	StartedAt   UnixMs       `json:"startedAt"`
 	ViewerLimit int          `json:"viewerLimit"`
 	ViewerCount int          `json:"viewerCount"`
-	// When the stream's latest thumbnail was stored, which is also its version: GET /api/streams/:streamId/thumbnail?v=<thumbnailAt>. Absent while there is none.
+	// When the stream's latest thumbnail was stored (PLANO.md 6.4.9), which is also its version: GET /api/streams/:streamId/thumbnail?v=<thumbnailAt>. Absent while there is none.
 	ThumbnailAt *UnixMs `json:"thumbnailAt,omitempty"`
-	// Present while economy mode caps the stream.
+	// Present while economy mode caps the stream (PLANO.md 15, brake 3).
 	QualityCap *QualityCap `json:"qualityCap,omitempty"`
 	// What the helper really encodes (since 1.19), from stream.announce and stream.update. Absent from an older helper: clients fall back to the preset's nominal layers.
 	Layers *VideoLayers `json:"layers,omitempty"`
@@ -444,7 +444,7 @@ const (
 // HelperStateValues lists every HelperState in schema order.
 var HelperStateValues = []HelperState{HelperStateIdle, HelperStateStarting, HelperStateLive, HelperStatePaused, HelperStateStopping, HelperStateError}
 
-// HelperStreamStatus: The helper's current stream. A helper streams one source at a time.
+// HelperStreamStatus: The helper's current stream. A helper streams one source at a time (PLANO.md 9.5).
 type HelperStreamStatus struct {
 	RoomID ID `json:"roomId"`
 	// Absent until the room has accepted stream.announce.
@@ -456,7 +456,7 @@ type HelperStreamStatus struct {
 	AudioApp *HelperAudioApp `json:"audioApp,omitempty"`
 }
 
-// HelperAudioApp: The app whose audio a stream captures (since 1.16): its name as the OS gives it, its process and, when it looks like a web browser, the browser family. The web warns when that is the browser it plays voice in.
+// HelperAudioApp: The app whose audio a stream captures (since 1.16): its name as the OS gives it, its process and, when it looks like a web browser, the browser family. The web warns when that is the browser it plays voice in (docs/adr/0045).
 type HelperAudioApp struct {
 	Name Label `json:"name"`
 	// The process's executable name (application.process.binary, /proc comm).
@@ -477,7 +477,7 @@ const (
 // BrowserFamilyValues lists every BrowserFamily in schema order.
 var BrowserFamilyValues = []BrowserFamily{BrowserFamilyChromium, BrowserFamilyFirefox, BrowserFamilyWebkit}
 
-// VoiceSink: The helper's virtual speaker for voice playback (since 1.16): app-audio capture never takes what is played into it, and it plays on the user's speakers. The web finds it among the browser's audio outputs by label.
+// VoiceSink: The helper's virtual speaker for voice playback (since 1.16, docs/adr/0045): app-audio capture never takes what is played into it, and it plays on the user's speakers. The web finds it among the browser's audio outputs by label.
 type VoiceSink struct {
 	// The PipeWire node.name.
 	Name string `json:"name"`
@@ -600,10 +600,12 @@ const (
 	ErrorCodeChatWriteNotAllowed        ErrorCode = "chat_write_not_allowed"
 	ErrorCodeChatMessageNotFound        ErrorCode = "chat_message_not_found"
 	ErrorCodeDoQuotaExceeded            ErrorCode = "do_quota_exceeded"
+	ErrorCodeCaptchaFailed              ErrorCode = "captcha_failed"
+	ErrorCodeCaptchaUnavailable         ErrorCode = "captcha_unavailable"
 )
 
 // ErrorCodeValues lists every ErrorCode in schema order.
-var ErrorCodeValues = []ErrorCode{ErrorCodeUnauthenticated, ErrorCodeSessionExpired, ErrorCodeForbidden, ErrorCodeHelloRequired, ErrorCodeProtocolUnsupported, ErrorCodeInvalidMessage, ErrorCodeUnknownMessageType, ErrorCodeRateLimited, ErrorCodeInternalError, ErrorCodeRoomNotFound, ErrorCodeRoomClosed, ErrorCodeStreamNotFound, ErrorCodeStreamPermissionRequired, ErrorCodeStreamLimitReached, ErrorCodeInstanceStreamLimitReached, ErrorCodeStreamPaused, ErrorCodePingsDisabled, ErrorCodePresetNotAllowed, ErrorCodeViewerLimitReached, ErrorCodeViewerLimitTooHigh, ErrorCodeSlotNotFound, ErrorCodeOfferNotFound, ErrorCodeQuotaExhausted, ErrorCodeHelperOffline, ErrorCodeHelperBusy, ErrorCodeBrowserStreamBusy, ErrorCodeSourceNotFound, ErrorCodeNotFound, ErrorCodeSpaceNotFound, ErrorCodeMemberNotFound, ErrorCodeUserNotFound, ErrorCodeSlugTaken, ErrorCodeAlreadyMember, ErrorCodeBanned, ErrorCodeOwnerMustTransfer, ErrorCodeSettingAboveCeiling, ErrorCodeInviteNotFound, ErrorCodeInviteExpired, ErrorCodeInviteRevoked, ErrorCodeInviteExhausted, ErrorCodeJoinRequestNotFound, ErrorCodeJoinRequestDecided, ErrorCodeOriginNotAllowed, ErrorCodeAuthNotConfigured, ErrorCodeOauthStateInvalid, ErrorCodeOauthFailed, ErrorCodeMagicLinkInvalid, ErrorCodeEmailSendFailed, ErrorCodeSessionNotFound, ErrorCodeAdminClaimUnavailable, ErrorCodeAdminAlreadyClaimed, ErrorCodeInstallCodeInvalid, ErrorCodeSpaceSuspended, ErrorCodeRoomCodeInvalid, ErrorCodeAuthorizationPending, ErrorCodeSlowDown, ErrorCodeExpiredToken, ErrorCodeDeviceCodeInvalid, ErrorCodeDeviceNotFound, ErrorCodeAppCodeInvalid, ErrorCodeRtcNotConfigured, ErrorCodeSFUError, ErrorCodeSFUSessionNotFound, ErrorCodeBitrateNotAllowed, ErrorCodeSignupInviteRequired, ErrorCodeSpaceCreationRestricted, ErrorCodeUserNotRemovable, ErrorCodeAccountBanned, ErrorCodeCannotTargetSelf, ErrorCodeLastPlatformAdmin, ErrorCodeCapabilityDisabled, ErrorCodeVoiceFull, ErrorCodeVoiceSpeakNotAllowed, ErrorCodeVoiceNotJoined, ErrorCodeVoiceTrackNotFound, ErrorCodeCameraNotAllowed, ErrorCodeCameraLimitReached, ErrorCodeChatMessageTooLong, ErrorCodeChatWriteNotAllowed, ErrorCodeChatMessageNotFound, ErrorCodeDoQuotaExceeded}
+var ErrorCodeValues = []ErrorCode{ErrorCodeUnauthenticated, ErrorCodeSessionExpired, ErrorCodeForbidden, ErrorCodeHelloRequired, ErrorCodeProtocolUnsupported, ErrorCodeInvalidMessage, ErrorCodeUnknownMessageType, ErrorCodeRateLimited, ErrorCodeInternalError, ErrorCodeRoomNotFound, ErrorCodeRoomClosed, ErrorCodeStreamNotFound, ErrorCodeStreamPermissionRequired, ErrorCodeStreamLimitReached, ErrorCodeInstanceStreamLimitReached, ErrorCodeStreamPaused, ErrorCodePingsDisabled, ErrorCodePresetNotAllowed, ErrorCodeViewerLimitReached, ErrorCodeViewerLimitTooHigh, ErrorCodeSlotNotFound, ErrorCodeOfferNotFound, ErrorCodeQuotaExhausted, ErrorCodeHelperOffline, ErrorCodeHelperBusy, ErrorCodeBrowserStreamBusy, ErrorCodeSourceNotFound, ErrorCodeNotFound, ErrorCodeSpaceNotFound, ErrorCodeMemberNotFound, ErrorCodeUserNotFound, ErrorCodeSlugTaken, ErrorCodeAlreadyMember, ErrorCodeBanned, ErrorCodeOwnerMustTransfer, ErrorCodeSettingAboveCeiling, ErrorCodeInviteNotFound, ErrorCodeInviteExpired, ErrorCodeInviteRevoked, ErrorCodeInviteExhausted, ErrorCodeJoinRequestNotFound, ErrorCodeJoinRequestDecided, ErrorCodeOriginNotAllowed, ErrorCodeAuthNotConfigured, ErrorCodeOauthStateInvalid, ErrorCodeOauthFailed, ErrorCodeMagicLinkInvalid, ErrorCodeEmailSendFailed, ErrorCodeSessionNotFound, ErrorCodeAdminClaimUnavailable, ErrorCodeAdminAlreadyClaimed, ErrorCodeInstallCodeInvalid, ErrorCodeSpaceSuspended, ErrorCodeRoomCodeInvalid, ErrorCodeAuthorizationPending, ErrorCodeSlowDown, ErrorCodeExpiredToken, ErrorCodeDeviceCodeInvalid, ErrorCodeDeviceNotFound, ErrorCodeAppCodeInvalid, ErrorCodeRtcNotConfigured, ErrorCodeSFUError, ErrorCodeSFUSessionNotFound, ErrorCodeBitrateNotAllowed, ErrorCodeSignupInviteRequired, ErrorCodeSpaceCreationRestricted, ErrorCodeUserNotRemovable, ErrorCodeAccountBanned, ErrorCodeCannotTargetSelf, ErrorCodeLastPlatformAdmin, ErrorCodeCapabilityDisabled, ErrorCodeVoiceFull, ErrorCodeVoiceSpeakNotAllowed, ErrorCodeVoiceNotJoined, ErrorCodeVoiceTrackNotFound, ErrorCodeCameraNotAllowed, ErrorCodeCameraLimitReached, ErrorCodeChatMessageTooLong, ErrorCodeChatWriteNotAllowed, ErrorCodeChatMessageNotFound, ErrorCodeDoQuotaExceeded, ErrorCodeCaptchaFailed, ErrorCodeCaptchaUnavailable}
 
 // ErrorPayload: An error code plus the parameters the client needs to render it, flat: { "code": "viewer_limit_reached", "limit": 6 }. Which parameters each code carries is listed in docs/PROTOCOL.md.
 type ErrorPayload struct {
@@ -721,7 +723,7 @@ const (
 // VoiceLeftReasonValues lists every VoiceLeftReason in schema order.
 var VoiceLeftReasonValues = []VoiceLeftReason{VoiceLeftReasonLeft, VoiceLeftReasonDisconnected, VoiceLeftReasonMoved, VoiceLeftReasonKicked, VoiceLeftReasonRemoved, VoiceLeftReasonCapabilityDisabled}
 
-// CameraStopReason: Why the room turned your camera off (since 1.12). moderator: an owner or admin did (voice.cameraOff); quota_exhausted: the quota brake; capability_disabled: the room's camera was turned off; not_allowed: you may no longer use a camera (role, guestsCanUseCamera); limit: the room's maxCameras went below the cameras on.
+// CameraStopReason: Why the room turned your camera off (since 1.12). moderator: an owner or admin did (voice.cameraOff); quota_exhausted: the quota brake (PLANO 15 brake 4); capability_disabled: the room's camera was turned off; not_allowed: you may no longer use a camera (role, guestsCanUseCamera); limit: the room's maxCameras went below the cameras on.
 type CameraStopReason string
 
 const (
@@ -749,7 +751,7 @@ const (
 // RoomCloseReasonValues lists every RoomCloseReason in schema order.
 var RoomCloseReasonValues = []RoomCloseReason{RoomCloseReasonExpired, RoomCloseReasonEndedByOwner, RoomCloseReasonArchived, RoomCloseReasonDeleted, RoomCloseReasonQuotaExhausted, RoomCloseReasonSuspended}
 
-// EventCode: User notices delivered by the UserHubDO; the web turns them into a sound and a toast.
+// EventCode: User notices delivered by the UserHubDO; the web turns them into a sound and a toast (PLANO.md 10).
 type EventCode string
 
 const (
@@ -962,7 +964,7 @@ type ICEServersResponse struct {
 	ICEServers []ICEServer `json:"iceServers"`
 }
 
-// PublishTrack: A local track in the helper's offer. A simulcast video track is one track with its rids.
+// PublishTrack: A local track in the helper's offer. A simulcast video track is one track with its rids (ADR 0028).
 type PublishTrack struct {
 	Mid       string    `json:"mid"`
 	TrackName string    `json:"trackName"`
@@ -1004,7 +1006,7 @@ type PublishResponse struct {
 	SessionDescription SessionDescription `json:"sessionDescription"`
 	Tracks             []PublishedTrack   `json:"tracks"`
 	AnnounceWithinMs   int                `json:"announceWithinMs"`
-	// Present when economy mode is on: fit the stream under it before announcing.
+	// Present when economy mode is on: fit the stream under it before announcing (PLANO.md 15, brake 3).
 	QualityCap *QualityCap `json:"qualityCap,omitempty"`
 }
 
@@ -1024,7 +1026,7 @@ type RenegotiateResponse struct {
 	SessionDescription *SessionDescription `json:"sessionDescription,omitempty"`
 }
 
-// ViewerSessionRequest: POST /api/rtc/rooms/:roomId/session (web). The viewer's one SFU session in this room, opened before any click. With an offer (a data channel is enough), the SFU answers it and DTLS connects with no media.
+// ViewerSessionRequest: POST /api/rtc/rooms/:roomId/session (web). The viewer's one SFU session in this room, opened before any click (ADR 0025). With an offer (a data channel is enough), the SFU answers it and DTLS connects with no media.
 type ViewerSessionRequest struct {
 	SessionDescription *SessionDescription `json:"sessionDescription,omitempty"`
 }
@@ -1041,7 +1043,7 @@ type SubscribeRequest struct {
 	SessionID ID `json:"sessionId"`
 	SlotID    ID `json:"slotId"`
 	StreamID  ID `json:"streamId"`
-	// Simulcast layer to start on; the highest when absent.
+	// Simulcast layer to start on; the highest when absent (ADR 0028).
 	Rid *string `json:"rid,omitempty"`
 	// The video codec to pull (since 1.14): av1 when the viewer's browser decodes AV1. The stream's AV1 track (its top layer) is pulled only when it has one, the room allows AV1 for its preset and the pull starts on the top layer; otherwise, and when absent, the H.264 track. The response says which one. A viewer on AV1 that wants a lower layer pulls again (H.264); PUT .../layer only switches within the H.264 track.
 	Codec *VideoCodec `json:"codec,omitempty"`
@@ -1070,7 +1072,7 @@ type ViewerRenegotiateRequest struct {
 	SessionDescription SessionDescription `json:"sessionDescription"`
 }
 
-// LayerRequest: PUT /api/rtc/rooms/:roomId/layer (web): switch the simulcast layer with tracks/update, no renegotiation.
+// LayerRequest: PUT /api/rtc/rooms/:roomId/layer (web): switch the simulcast layer with tracks/update, no renegotiation (ADR 0028).
 type LayerRequest struct {
 	SessionID ID     `json:"sessionId"`
 	StreamID  ID     `json:"streamId"`
@@ -1089,7 +1091,7 @@ type LeaveRequest struct {
 	SessionID ID `json:"sessionId"`
 }
 
-// ViewerMetricsRequest: POST /api/metrics/viewer (web, since 1.7): one stream's playback numbers over the last window (about 30 s), aggregated from getStats() in the page. Ids only, no personal data.
+// ViewerMetricsRequest: POST /api/metrics/viewer (web, since 1.7): one stream's playback numbers over the last window (about 30 s), aggregated from getStats() in the page (PLANO.md §16). Ids only, no personal data.
 type ViewerMetricsRequest struct {
 	RoomID   ID  `json:"roomId"`
 	StreamID ID  `json:"streamId"`

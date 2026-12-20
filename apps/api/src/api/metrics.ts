@@ -29,7 +29,7 @@ import {
 } from './context';
 import { id } from './schemas';
 
-// Observability (docs/observability.md): the player's metrics in, the space status page
+// Observability (PLANO 16, docs/observability.md): the player's metrics in, the space status page
 // and the admin's view of every space out. Writes go to Analytics Engine (metrics/points.ts);
 // reads come back through its SQL API (metrics/status.ts).
 
@@ -182,7 +182,7 @@ metrics.get('/admin/status', async (c) => {
 });
 
 /**
- * GET /api/admin/limits: the "Cloudflare limits" panel. The use of each Workers
+ * GET /api/admin/limits: the "Cloudflare limits" panel (docs/adr/0044). The use of each Workers
  * Free daily limit today (UTC) and over the last 24 hours and, on Workers Paid, the month's use
  * against the included amounts. A figure Cloudflare does not give (no token, a token without the
  * permission, a field the API does not expose) comes back with `used: null`, the reason and

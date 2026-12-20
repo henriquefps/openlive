@@ -120,7 +120,7 @@ func runDoctor(args []string, w io.Writer) error {
 	if len(av1) == 0 {
 		printf("av1:      none (the AV1 track needs nvav1enc on an RTX 40 or newer, or VA-API's vaav1enc; streams stay H.264)\n")
 	} else {
-		printf("av1:      %v (used with the H.264 encoder of the same family)\n", av1)
+		printf("av1:      %v (used with the H.264 encoder of the same family, docs/adr/0043)\n", av1)
 	}
 	if *noEncode {
 		return nil
@@ -465,7 +465,7 @@ func yesNo(b bool) string {
 // holdFPS is the encoded rate at which an encoder counts as holding fps: 95 %.
 func holdFPS(fps int) int { return fps * 95 / 100 }
 
-// slowMonitor notes a monitor below the 120 fps presets' rate.
+// slowMonitor notes a monitor below the 120 fps presets' rate (PLANO-120FPS.md §4).
 func slowMonitor(hz float64) string {
 	if math.Round(hz) < media.MaxFPS {
 		return fmt.Sprintf(" (a %d fps preset captures at %.0f fps here)", media.MaxFPS, math.Round(hz))

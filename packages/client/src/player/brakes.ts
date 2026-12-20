@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Viewer cost brakes 5 and 6, as plain classes on injectable timers: the web wires
+// Viewer cost brakes 5 and 6 (PLANO 15), as plain classes on injectable timers: the web wires
 // them to the document, the app to its foreground state.
 //
 // 5. Not watchable (tab hidden, app in the background) for BACKGROUND_PAUSE_MS stops receiving

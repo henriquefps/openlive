@@ -63,9 +63,9 @@ interface PresenceRow extends Record<string, SqlStorageValue> {
  * pushes (WebSocket Hibernation; pings are answered by the runtime).
  */
 export class SpaceDO extends DurableObject<Env> {
-  /** Under the limits brake: no sockets, no alarm until it releases. */
+  /** Under the limits brake (docs/adr/0054): no sockets, no alarm until it releases. */
   private readonly dormancy = new Dormancy();
-  /** Stops this object if it goes wild, see do/breaker.ts. */
+  /** Stops this object if it goes wild, see do/breaker.ts (ADR 0053). */
   private readonly breaker: CircuitBreaker;
 
   constructor(ctx: DurableObjectState, env: Env) {
@@ -116,7 +116,7 @@ export class SpaceDO extends DurableObject<Env> {
   override async webSocketMessage(ws: WebSocket, frame: string | ArrayBuffer): Promise<void> {
     const me = attachmentOf(ws);
     if (me.closing) return;
-    // The limits brake, at every message like the room: brakeSleep reaches only
+    // The limits brake, at every message like the room (docs/adr/0054): brakeSleep reaches only
     // the objects the cron lists, so one awake outside the list stops here.
     if (await brakeStops(this.ctx, this.env.DB, this.dormancy)) return;
     if (!this.breaker.enter('message') || !this.breaker.socketMessage(me.connectionId)) {
@@ -158,14 +158,14 @@ export class SpaceDO extends DurableObject<Env> {
     this.disconnect(ws, CloseCode.Normal);
   }
 
-  /** The limits brake engaged (the cron): sockets closed with 1013, no alarm. */
+  /** The limits brake engaged (the cron, docs/adr/0054): sockets closed with 1013, no alarm. */
   async brakeSleep(until: number): Promise<number> {
     return this.dormancy.sleep(this.ctx, until);
   }
 
   /** Drops the summaries whose RoomDO stopped refreshing them. */
   override async alarm(): Promise<void> {
-    // Alarms run without the Worker: the limits brake is checked here too.
+    // Alarms run without the Worker: the limits brake is checked here too (docs/adr/0054).
     if (this.dormancy.active) return;
     const until = await brakeUntil(this.env.DB);
     if (until !== null) {
@@ -383,7 +383,7 @@ export class SpaceDO extends DurableObject<Env> {
     }
     const next = oldest + PRESENCE_TTL_MS;
     // Only ever moved earlier (setAlarm is a write, and every refresh moves the oldest summary
-    // later): an early alarm finds nothing stale and is set again.
+    // later): an early alarm finds nothing stale and is set again (docs/adr/0044).
     if (current === null || next < current || (current <= Date.now() && next > current)) {
       await this.ctx.storage.setAlarm(next);
     }

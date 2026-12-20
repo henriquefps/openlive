@@ -49,7 +49,7 @@ func TestWithAV1Decision(t *testing.T) {
 	}
 }
 
-// TestWithAV1Mode: the AV1 layer's bitrate follows the preset's mode in the room:
+// TestWithAV1Mode: the AV1 layer's bitrate follows the preset's mode in the room (docs/adr/0046):
 // 65 % of the H.264 top layer to save data, 100 % for quality.
 func TestWithAV1Mode(t *testing.T) {
 	preset, layers := gameLayers(t)

@@ -21,7 +21,7 @@ import { getUser } from '../db/users';
 import { ApiError } from '../errors';
 import { type AppEnv, authenticate, body, type Ctx } from './context';
 
-// The mobile app's login and credentials (docs/PROTOCOL.md 11.6). /app/authorize is a
+// The mobile app's login and credentials (ADR 0049, docs/PROTOCOL.md 11.6). /app/authorize is a
 // web page: the signed-in person allows the app there, and the page asks this API for the code
 // and redirects to openlive://auth itself. The app then exchanges the code here, and uses its app
 // token as a bearer on the REST API and for WebSocket tickets.

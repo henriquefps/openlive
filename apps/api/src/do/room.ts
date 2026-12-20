@@ -125,7 +125,7 @@ import {
 
 export { LEASE_MS, LEASE_PERSIST_MS } from '../room/store';
 /**
- * The room's tick: the periodic work that tolerates being late runs on this grid
+ * The room's tick (docs/adr/0044): the periodic work that tolerates being late runs on this grid
  * of wall-clock time, so one alarm (one setAlarm, a write) serves all of it: the meter flush, the
  * presence refresh, and the lease sweep. With nobody queued, an expired lease is released by the
  * next event in the room (another viewer's renewal, at most 30 s later) or by the tick, so the
@@ -134,9 +134,9 @@ export { LEASE_MS, LEASE_PERSIST_MS } from '../room/store';
 export const ROOM_TICK_MS = 5 * 60_000;
 /** The next tick strictly after `t`. */
 export const nextTick = (t: number): number => (Math.floor(t / ROOM_TICK_MS) + 1) * ROOM_TICK_MS;
-/** Time a queued viewer has to accept a free slot. */
+/** Time a queued viewer has to accept a free slot (PLANO 6.4.6, ADR 0009). */
 export const OFFER_MS = 30_000;
-/** A stream survives its helper's socket for this long. */
+/** A stream survives its helper's socket for this long (PLANO 7). */
 export const HELPER_GRACE_MS = 15_000;
 /** How long a stream's start is kept for the app's summary (PROTOCOL.md 11.7). */
 export const STREAM_STARTS_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
@@ -230,7 +230,7 @@ const CLOSE_REASONS: Record<number, string> = {
   [BREAKER_CLOSE_CODE]: BREAKER_CLOSE_REASON,
 };
 
-/** A role or permission change pushed by the Worker after D1 changed. */
+/** A role or permission change pushed by the Worker after D1 changed (PLANO 6.4.10). */
 export interface PermissionChange {
   role: Role;
   permissions: Permissions;
@@ -272,7 +272,7 @@ export class RoomDO extends DurableObject<Env> {
   private pendingCloses: { sessionId: string; mids: string[] }[] = [];
   /** A stream ended during this event: flush the meter at its end. */
   private flushPending = false;
-  /** A stream ended since its stream_starts row was last marked ended. */
+  /** A stream ended since its stream_starts row was last marked ended (docs/adr/0056). */
   private streamRowsStale = false;
   /** Publishes between their limit check and their stored publication. */
   private publishing = 0;
@@ -296,9 +296,9 @@ export class RoomDO extends DurableObject<Env> {
   private presenceDue: number | null = null;
   /** Pointer ping rate limit per user (PROTOCOL.md 7.9). In memory: hibernation refills it. */
   private readonly pingBuckets = new TokenBuckets(PING_RATE_PER_S, PING_BURST);
-  /** Under the limits brake: no sockets, no alarm until it releases. */
+  /** Under the limits brake (docs/adr/0054): no sockets, no alarm until it releases. */
   private readonly dormancy = new Dormancy();
-  /** Stops this object if it goes wild, see do/breaker.ts. */
+  /** Stops this object if it goes wild, see do/breaker.ts (ADR 0053). */
   private readonly breaker: CircuitBreaker;
 
   constructor(ctx: DurableObjectState, env: Env) {
@@ -543,7 +543,7 @@ export class RoomDO extends DurableObject<Env> {
   // --- Alarm: leases, offers, announce deadlines, helper grace, meter, quick room expiry ---
 
   override async alarm(): Promise<void> {
-    // Alarms run without the Worker: the limits brake is checked here too.
+    // Alarms run without the Worker: the limits brake is checked here too (docs/adr/0054).
     if (await this.brakeStops()) return;
     // Tripped: nothing is done and nothing re-arms the alarm (the trip deleted it).
     if (!this.breaker.enter('alarm')) return;
@@ -580,7 +580,7 @@ export class RoomDO extends DurableObject<Env> {
     return brakeStops(this.ctx, this.env.DB, this.dormancy);
   }
 
-  /** The limits brake engaged (the cron): sockets closed with 1013, no alarm. */
+  /** The limits brake engaged (the cron, docs/adr/0054): sockets closed with 1013, no alarm. */
   async brakeSleep(until: number): Promise<number> {
     return this.dormancy.sleep(this.ctx, until);
   }
@@ -639,7 +639,7 @@ export class RoomDO extends DurableObject<Env> {
     return { streamId: slot.stream_id };
   }
 
-  /** Removal, ban or demotion out of the room: kicked, then close 4004. */
+  /** Removal, ban or demotion out of the room (PLANO 6.4.8): kicked, then close 4004. */
   async kick(userId: string, reason: KickReason = KickReason.Removed): Promise<number> {
     this.begin();
     this.endStreamsOf((s) => s.userId === userId, StreamEndReason.PermissionRevoked);
@@ -655,7 +655,7 @@ export class RoomDO extends DurableObject<Env> {
   }
 
   /**
-   * The user's live streams here, as metadata for the platform admin: never the
+   * The user's live streams here, as metadata for the platform admin (PLANO 6.4.3): never the
    * source's label (a window title) or anything else from the content.
    */
   async streamsOf(userId: string): Promise<UserStreamInfo[]> {
@@ -773,7 +773,7 @@ export class RoomDO extends DurableObject<Env> {
     if (first) this.enforceSpeak(attachmentOf(first));
     // ... and the right to a camera (a member demoted to guest where guests have none).
     if (first) this.enforceCameras();
-    // Queue priority follows the role.
+    // Queue priority follows the role (PLANO 6.4.6).
     const affected = new Set(this.store.setUserPriority(userId, queuePriority(change.role)));
     for (const streamId of affected) this.notifyPositions(streamId, new Map());
     // A revoked stream permission also ends the user's streams (PROTOCOL.md 7.1).
@@ -797,7 +797,7 @@ export class RoomDO extends DurableObject<Env> {
     if (!this.streamCapability()) {
       this.endStreamsOf(() => true, StreamEndReason.RoomClosed, true);
     }
-    // Voice off: everyone leaves, with the reason.
+    // Voice off: everyone leaves, with the reason (PLANO-VOZ-TEXTO-E-CAMERA.md 0).
     if (!this.voiceCapability()) {
       for (const p of this.store.voiceParticipants()) {
         this.leaveVoice(p.user_id, VoiceLeftReason.CapabilityDisabled);
@@ -861,7 +861,7 @@ export class RoomDO extends DurableObject<Env> {
    * PUT .../streams/:streamId/thumbnail (docs/PROTOCOL.md 11.3): stores the helper's JPEG in R2
    * and tells the room its new version. The Worker checked the device, the room access, the type
    * and the size; the stream must be this device's, and while it is paused only the placeholder is
-   * taken (nothing of the screen leaves during the curtain).
+   * taken (PLANO 6.4.9: nothing of the screen leaves during the curtain).
    */
   async putThumbnail(
     context: ConnectContext,
@@ -1143,7 +1143,7 @@ export class RoomDO extends DurableObject<Env> {
       const pub = this.store.publicationOfStream(streamId);
       const stream = this.store.stream(streamId);
       if (!sfu || !pub || !stream) return fail(404, { code: ErrorCode.StreamNotFound, streamId });
-      // The layers are the H.264 track's; the AV1 track is its top layer alone.
+      // The layers are the H.264 track's; the AV1 track (docs/adr/0043) is its top layer alone.
       const h264 = pulledVideo(sfu.tracks, undefined, stream.preset, context.settings);
       const rids = h264?.rids ?? [];
       if (req.rid !== undefined && rids.length > 0 && !rids.includes(req.rid)) {
@@ -1233,7 +1233,7 @@ export class RoomDO extends DurableObject<Env> {
     });
   }
 
-  /** PUT .../layer: tracks/update on the same mid, no renegotiation. */
+  /** PUT .../layer: tracks/update on the same mid, no renegotiation (ADR 0028). */
   async rtcLayer(
     context: ConnectContext,
     sessionId: string,
@@ -1252,7 +1252,7 @@ export class RoomDO extends DurableObject<Env> {
         return fail(404, { code: ErrorCode.StreamNotFound, streamId });
       }
       if (video.codec === VideoCodec.Av1) {
-        // The AV1 track is the top layer alone: staying there changes nothing;
+        // The AV1 track is the top layer alone (docs/adr/0043): staying there changes nothing;
         // another layer is a new pull on the H.264 track (POST .../subscribe with that rid).
         if (rid === sub.rid) return okResult(null, 204);
         return fail(409, { code: ErrorCode.InvalidMessage, path: '/rid' });
@@ -1317,7 +1317,7 @@ export class RoomDO extends DurableObject<Env> {
       if (sessionDescription.type !== 'offer') {
         return fail(400, { code: ErrorCode.InvalidMessage, path: '/sessionDescription/type' });
       }
-      // Web clients publish their microphone here, never video.
+      // Web clients publish their microphone here, never video (PLANO-VOZ-TEXTO-E-CAMERA.md 4).
       if (mediaKindOfMid(sessionDescription.sdp, mid) !== 'audio') {
         return fail(400, { code: ErrorCode.InvalidMessage, path: '/mid' });
       }
@@ -1491,7 +1491,7 @@ export class RoomDO extends DurableObject<Env> {
       if (sessionDescription.type !== 'offer') {
         return fail(400, { code: ErrorCode.InvalidMessage, path: '/sessionDescription/type' });
       }
-      // The camera only: the microphone goes through voice/publish,
+      // The camera only: the microphone goes through voice/publish (PLANO-VOZ-TEXTO-E-CAMERA.md 4),
       // and two layers at most (360p and 180p), so a camera never costs more than planned.
       const rids = sendRidsOfMid(sessionDescription.sdp, mid);
       if (mediaKindOfMid(sessionDescription.sdp, mid) !== 'video' || !rids || rids.length > 2) {
@@ -1614,7 +1614,7 @@ export class RoomDO extends DurableObject<Env> {
       if (!stillJoined) return fail(409, { code: ErrorCode.VoiceNotJoined });
       this.accrueNow();
       for (const { track, mid, rid } of kept) {
-        // Every pull starts on the top layer: a join at the high layer's rate.
+        // Every pull starts on the top layer (ADR 0039): a join at the high layer's rate.
         addJoin(this.store, CAMERA_LAYERS.h.kbps, Date.now());
         this.store.upsertCameraPull({
           session_id: sessionId,
@@ -1763,7 +1763,7 @@ export class RoomDO extends DurableObject<Env> {
     this.store.deleteViewerSession(sessionId);
   }
 
-  /** Remembers a Realtime session in D1 for reconciliation per space. */
+  /** Remembers a Realtime session in D1 for reconciliation per space (ADR 0027). */
   private async recordSession(
     sessionId: string,
     context: ConnectContext,
@@ -1999,7 +1999,7 @@ export class RoomDO extends DurableObject<Env> {
   }
 
   /**
-   * Writes the meter's totals to usage_daily, then applies the quota brake to
+   * Writes the meter's totals to usage_daily (PLANO 15 brake 1), then applies the quota brake to
    * running streams (brake 4): once the instance's quota blocks new streams, they end after the
    * grace period.
    */
@@ -2043,7 +2043,7 @@ export class RoomDO extends DurableObject<Env> {
   }
 
   /**
-   * The room's rows in stream_starts for the instance-wide stream cap: ended
+   * The room's rows in stream_starts for the instance-wide stream cap (docs/adr/0056): ended
    * streams marked once, and while the cap is set (`refresh`) the live ones seen now. Nothing is
    * written when no stream ended and the cap is off, so the default adds no D1 writes per tick.
    */
@@ -2076,7 +2076,7 @@ export class RoomDO extends DurableObject<Env> {
     this.store.setNumber(QUOTA_BLOCKED_KEY, blockedAt);
     if (now >= blockedAt + quota.brakes.graceMinutes * 60_000) {
       this.endStreamsOf(() => true, StreamEndReason.QuotaExhausted, true);
-      // Cameras go too; the voice keeps going (question 2).
+      // Cameras go too; the voice keeps going (PLANO-VOZ-TEXTO-E-CAMERA.md 9, question 2).
       for (const t of this.store.cameraTracks()) {
         this.turnCameraOff(t.user_id, CameraStopReason.QuotaExhausted);
       }
@@ -2211,7 +2211,7 @@ export class RoomDO extends DurableObject<Env> {
     for (const streamId of this.store.releaseConnection(me.connectionId)) {
       this.settle(streamId, before.get(streamId) ?? new Map());
     }
-    // The last socket of a helper: its streams survive HELPER_GRACE_MS.
+    // The last socket of a helper: its streams survive HELPER_GRACE_MS (PLANO 7).
     const deviceId = me.deviceId;
     if (me.hello.client === 'helper' && deviceId && !this.helperSockets(deviceId).length) {
       this.store.setGrace(
@@ -2402,7 +2402,7 @@ export class RoomDO extends DurableObject<Env> {
     const { pauseReason: oldReason, layers: oldLayers, ...rest } = stream;
     const layers = u.layers ?? (u.preset !== undefined ? undefined : oldLayers);
     const pauseReason = paused ? (u.pauseReason ?? oldReason) : undefined;
-    // Pausing drops the last thumbnail at once; the helper's placeholder follows.
+    // Pausing drops the last thumbnail at once (PLANO 6.4.9); the helper's placeholder follows.
     const { thumbnailAt, ...kept } = rest;
     const dropThumbnail = paused && !stream.paused && thumbnailAt !== undefined;
     if (dropThumbnail) this.pendingThumbnailDeletes.push(thumbnailKey(stream.streamId));
@@ -2529,7 +2529,7 @@ export class RoomDO extends DurableObject<Env> {
     });
   }
 
-  /** The streamer, or a moderator under the same rule as removing someone. */
+  /** The streamer, or a moderator under the same rule as removing someone (PLANO 6.4.4). */
   private mayModerate(me: Attachment, stream: RoomStream): boolean {
     if (stream.userId === me.userId) return true;
     if (!me.permissions.canModerate) return false;
@@ -3353,7 +3353,7 @@ export class RoomDO extends DurableObject<Env> {
 }
 
 /**
- * The video track a viewer pulls: the AV1 one when it asks for AV1, the stream has
+ * The video track a viewer pulls (docs/adr/0043): the AV1 one when it asks for AV1, the stream has
  * one and the room allows AV1 for the stream's preset; else the H.264 one.
  */
 export function pulledVideo(

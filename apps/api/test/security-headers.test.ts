@@ -70,8 +70,10 @@ describe('static files (_headers)', () => {
         return [name, values];
       }),
     );
-    // No inline or eval script, no plugin, no framing, no <base> injection.
-    expect(directives.get('script-src')).toEqual(["'self'"]);
+    // No inline or eval script, no plugin, no framing, no <base> injection. The one other origin
+    // is Cloudflare Turnstile's (script and challenge iframe), for instances that turn it on.
+    expect(directives.get('script-src')).toEqual(["'self'", 'https://challenges.cloudflare.com']);
+    expect(directives.get('frame-src')).toEqual(['https://challenges.cloudflare.com']);
     expect(directives.get('object-src')).toEqual(["'none'"]);
     expect(directives.get('frame-ancestors')).toEqual(["'none'"]);
     expect(directives.get('base-uri')).toEqual(["'none'"]);

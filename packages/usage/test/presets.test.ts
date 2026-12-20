@@ -57,7 +57,7 @@ describe('the 120 fps presets', () => {
   });
 });
 
-describe('AV1', () => {
+describe('AV1 (docs/adr/0043, 0046)', () => {
   it("counts an AV1 viewer at its mode's share of the H.264 layer: 65 % to save data, 100 % for quality", () => {
     expect(AV1_MODE_PERCENT).toEqual({ save: 65, quality: 100 });
     expect(codecKbps(8000, 'av1')).toBe(5200);

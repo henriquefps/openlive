@@ -60,7 +60,7 @@ export interface HubState {
   stats: Record<string, HelperStatsPayload>;
   /**
    * Source picker thumbnails of the last listSources with thumbnails, as data: URLs, by
-   * `deviceId/sourceId`. Kept in memory only.
+   * `deviceId/sourceId`. Kept in memory only (PLANO 6.4.9).
    */
   thumbnails: Record<string, string>;
   /** The latest user notice (PROTOCOL.md 8.3), numbered so the same one twice is two. */

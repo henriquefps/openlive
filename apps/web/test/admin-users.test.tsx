@@ -10,7 +10,7 @@ import { fakeApi, renderApp, USER } from './app-helpers.tsx';
 // runner.
 vi.setConfig({ testTimeout: 20_000 });
 
-// /admin/users: the list with search and filters, the detail sheet, and the
+// /admin/users (PLANO 6.4.3): the list with search and filters, the detail sheet, and the
 // confirmed actions (ban with a reason, unban, sign-out, unpairing, delete with "also ban" and
 // the owned-spaces blocker).
 

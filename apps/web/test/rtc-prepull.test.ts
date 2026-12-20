@@ -6,7 +6,7 @@ import { deferUnwatch, PREPULL_LAYER, PrePuller } from '../src/rtc/prepull.ts';
 import { RtcSource } from '../src/rtc/source.ts';
 import { createStream, FakeMediaStream, setup, STREAM } from './rtc-fakes.ts';
 
-// Pull on hover (rtc/prepull.ts): the policy (dwell, hold, cap, full streams, one at a
+// Pull on hover (rtc/prepull.ts, ADR 0025): the policy (dwell, hold, cap, full streams, one at a
 // time), the slot it takes and gives back, and the click that takes the pre-pulled source over,
 // or falls back to a normal pull.
 

@@ -5,7 +5,7 @@ import { DEV_DEVICE_HEADER, DEV_USER_HEADER } from '../src/room/identity';
 import { auditRows, call, fixedRoom, migrate, world } from './api-helpers';
 import { Client, newRoom, roomStub, seed, testStream, USERS } from './room-helpers';
 
-// Room capabilities: validation, the three levels, the defaults,
+// Room capabilities (PLANO-VOZ-TEXTO-E-CAMERA.md 0): validation, the three levels, the defaults,
 // changing them later, and the gating of stream messages and SFU proxy routes.
 
 const ALL = { stream: true, voice: true, camera: true, text: true };

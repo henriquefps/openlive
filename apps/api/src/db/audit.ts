@@ -13,7 +13,7 @@ export interface AuditEntry {
 
 /**
  * An audit_log insert, returned as a statement so it commits in the same batch (one transaction)
- * as the change it records (every role or permission change is audited).
+ * as the change it records (PLANO 6.4.4: every role or permission change is audited).
  */
 export function auditStatement(db: D1Database, e: AuditEntry, now: number): D1PreparedStatement {
   return db

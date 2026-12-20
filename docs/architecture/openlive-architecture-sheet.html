@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Openlive Architecture Sheet</title>
+<meta name="description" content="The architecture of Openlive on one A4 sheet: every piece, where it runs and what it is for.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* hfps tokens (olive-neutral, Inter). One printed A4 sheet, so one light theme. */
+  :root {
+    --bg: oklch(0.966 0.005 106.5);
+    --card: oklch(1 0 0);
+    --fg: oklch(0.153 0.006 107.1);
+    --text: oklch(0.36 0.015 107);
+    --muted: oklch(0.5 0.02 107.3);
+    --border: oklch(0.85 0.012 106.5);
+    --line: oklch(0.42 0.02 107);
+    --accent: oklch(0.5 0.09 135);
+    --accent-soft: oklch(0.93 0.045 135);
+    --accent-soft-border: oklch(0.72 0.08 135);
+    --hero: linear-gradient(135deg, oklch(0.153 0.006 107.1) 0%, oklch(0.22 0.02 120) 55%, oklch(0.36 0.07 135) 100%);
+    color-scheme: light;
+  }
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: oklch(0.92 0.006 106.5);
+    color: var(--text);
+    font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 10.5px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  strong { color: var(--fg); }
+  code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 0.9em; color: var(--fg); }
+
+  /* one A4 sheet */
+  .page {
+    width: 210mm; height: 297mm; margin: 0 auto; background: var(--bg);
+    display: flex; flex-direction: column; overflow: hidden; position: relative;
+  }
+
+  /* --- hero --- */
+  .hero { background: var(--hero); color: #fff; padding: 6.5mm 11mm 10.5mm; }
+  .hero .top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5mm; }
+  .brand { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; letter-spacing: -0.01em; }
+  .brand img { height: 22px; width: 22px; display: block; }
+  .hero .kicker { font-size: 8.5px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: oklch(0.85 0.1 135); margin: 0; }
+  .hero h1 { margin: 0 0 4px; font-size: 25px; line-height: 1.08; letter-spacing: -0.02em; font-weight: 800; }
+  .hero .lead { font-size: 11px; font-weight: 300; max-width: 96ch; margin: 0; opacity: 0.92; }
+
+  /* --- sheets --- */
+  main { padding: 0 8mm; margin-top: -7mm; display: flex; flex-direction: column; gap: 2.2mm; flex: 1; }
+  .sheet {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 4mm 5mm 3.6mm; position: relative; overflow: hidden;
+  }
+  .sheet::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--accent); }
+  .eyebrow {
+    display: flex; align-items: center; gap: 10px; margin: 0 0 3px;
+    font-size: 8px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted);
+  }
+  .eyebrow::after { content: ""; height: 1px; width: 36px; background: var(--border); }
+  h2 { margin: 0 0 2mm; color: var(--fg); font-size: 15px; line-height: 1.15; letter-spacing: -0.015em; font-weight: 800; }
+
+  /* --- figure --- */
+  figure { margin: 0; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 2.4mm 3.5mm 2mm; }
+  figure svg { display: block; width: 94%; height: auto; margin: 0 auto; }
+  figcaption { margin-top: 1.6mm; font-size: 9px; color: var(--muted); line-height: 1.45; }
+  figcaption strong { color: var(--fg); }
+  svg text { font-family: "Inter", ui-sans-serif, system-ui, sans-serif; }
+  .area rect { fill: var(--card); stroke: var(--border); stroke-width: 1.5; stroke-dasharray: 6 5; }
+  .area.cf rect { stroke: var(--accent-soft-border); }
+  .inner rect { fill: var(--bg); stroke: var(--border); stroke-width: 1.2; }
+  .box rect { fill: var(--card); stroke: var(--border); stroke-width: 1.5; }
+  .box.key rect { fill: var(--accent-soft); stroke: var(--accent-soft-border); }
+  .box.dark rect { fill: var(--fg); stroke: none; }
+  .box.plan rect { stroke-dasharray: 5 4; }
+  .t-area { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; fill: var(--muted); }
+  .t-area.cf { fill: var(--accent); }
+  .t-label { font-size: 15px; font-weight: 700; fill: var(--fg); }
+  .t-sub { font-size: 12px; fill: var(--muted); }
+  .t-white { font-size: 15px; font-weight: 700; fill: #fff; }
+  .t-white-sub { font-size: 12px; fill: #fff; opacity: 0.8; }
+  .t-edge { font-size: 11.5px; font-weight: 600; fill: var(--muted); }
+  .t-edge.media { fill: var(--accent); }
+  .t-num { font-size: 12px; font-weight: 700; fill: #fff; }
+  .e-ctl { fill: none; stroke: var(--line); stroke-width: 2; }
+  .e-ctl.dash { stroke-dasharray: 6 5; }
+  .e-media { fill: none; stroke: var(--accent); stroke-width: 3.5; }
+  .num circle { fill: var(--fg); }
+  .num.media circle { fill: var(--accent); }
+
+  /* --- table --- */
+  .table-wrap { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; font-size: 8.9px; }
+  th { text-align: left; font-size: 7.4px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); background: var(--bg); padding: 3.6px 7px; border-bottom: 1px solid var(--border); }
+  td { padding: 3.2px 7px; border-bottom: 1px solid var(--border); vertical-align: top; line-height: 1.32; }
+  tbody tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--fg); white-space: nowrap; }
+  td:nth-child(2) { white-space: nowrap; color: var(--muted); }
+  tr.group td { background: var(--accent-soft); color: var(--accent); font-size: 7.4px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; padding: 2.4px 7px; }
+
+  /* --- three facts --- */
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; }
+  .fact { border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 8px 8px 0; padding: 2mm 3mm; }
+  .fact.plain { border-color: var(--line); background: var(--card); }
+  .fact .label { display: block; font-size: 7.8px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin-bottom: 1.5px; }
+  .fact.plain .label { color: var(--fg); }
+  .fact p { margin: 0; font-size: 9px; line-height: 1.38; }
+
+  footer { margin-top: auto; padding: 1.5mm 9mm 3.5mm; display: flex; align-items: center; justify-content: space-between; font-size: 8.5px; color: var(--muted); }
+  footer .brand { font-size: 10px; color: var(--fg); gap: 6px; }
+  footer .brand img { height: 14px; width: 14px; }
+
+  @media screen { body { padding: 24px 0; } .page { box-shadow: 0 8px 32px oklch(0.153 0.006 107.1 / 0.18); } }
+  @media print { body { background: none; } }
+</style>
+</head>
+<body>
+<div class="page">
+
+<header class="hero">
+  <div class="top">
+    <span class="brand"><img src="../img/icon.svg" alt="">Openlive</span>
+    <p class="kicker">Architecture sheet · Openlive</p>
+  </div>
+  <h1>One Worker Decides, the SFU Carries the Media</h1>
+  <p class="lead">A private alternative to Discord for a group of friends: rooms with screen streams, voice, text and cameras. Each group deploys it to its own Cloudflare account. A small helper on the streamer's computer encodes the screen on the GPU, Cloudflare Realtime carries it, and everyone else watches in the browser about 100 ms behind.</p>
+</header>
+
+<main>
+
+  <section class="sheet">
+    <p class="eyebrow">01 · The picture</p>
+    <h2>How a stream reaches a viewer</h2>
+    <figure>
+      <svg viewBox="0 0 1000 470" role="img" aria-labelledby="fig-t fig-d">
+        <title id="fig-t">Openlive architecture</title>
+        <desc id="fig-d">People open the web app, which talks to one Cloudflare Worker over HTTPS and WebSocket. Clicking Go live sends a command through the person's UserHubDO to the helper on their computer, which holds an outbound WebSocket. The helper captures and encodes the screen and publishes three simulcast layers to the Realtime SFU. The Worker is the only client of the SFU API: it creates the sessions and decides who may publish and pull. The SFU sends each viewer one layer, so media never passes through the Worker. Durable Objects hold rooms, spaces and per-user hubs; D1, R2 and Analytics Engine hold the data, thumbnails and metrics.</desc>
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="oklch(0.42 0.02 107)"/></marker>
+          <marker id="arrg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="oklch(0.5 0.09 135)"/></marker>
+        </defs>
+
+        <!-- areas -->
+        <g class="area"><rect x="4" y="4" width="204" height="462" rx="16"/></g>
+        <text class="t-area" x="20" y="28">STREAMER'S COMPUTER</text>
+        <g class="area cf"><rect x="234" y="4" width="532" height="462" rx="16"/></g>
+        <text class="t-area cf" x="252" y="28">CLOUDFLARE · THE GROUP'S OWN ACCOUNT</text>
+        <g class="area"><rect x="792" y="4" width="204" height="462" rx="16"/></g>
+        <text class="t-area" x="808" y="28">PEOPLE · ANY BROWSER</text>
+
+        <!-- edges first, boxes cover their ends -->
+        <!-- 1 browser <-> worker -->
+        <path class="e-ctl" d="M806,212 H708" marker-start="url(#arr)" marker-end="url(#arr)"/>
+        <text class="t-edge" x="736" y="236" text-anchor="middle">HTTPS</text>
+        <text class="t-edge" x="736" y="250" text-anchor="middle">WS</text>
+        <!-- 2 helper <-> userhub, outbound websocket -->
+        <path class="e-ctl dash" d="M194,226 H222 V334 H254" marker-start="url(#arr)" marker-end="url(#arr)"/>
+        <!-- worker -> state -->
+        <path class="e-ctl" d="M500,246 V280" marker-end="url(#arr)"/>
+        <!-- 4 worker -> sfu api -->
+        <path class="e-ctl" d="M500,172 V122" marker-end="url(#arr)"/>
+        <text class="t-edge" x="512" y="152">SFU API: sessions, tracks</text>
+        <!-- 3 helper -> sfu, media -->
+        <path class="e-media" d="M194,86 H292" marker-end="url(#arrg)"/>
+        <text class="t-edge media" x="243" y="76" text-anchor="middle">f · h · q</text>
+        <!-- 5 sfu -> viewer, media -->
+        <path class="e-media" d="M708,86 H894 V150" marker-end="url(#arrg)"/>
+        <text class="t-edge media" x="840" y="76" text-anchor="middle">one layer</text>
+
+        <!-- helper -->
+        <g class="box dark"><rect x="18" y="48" width="176" height="196" rx="12"/></g>
+        <text class="t-white" x="106" y="80" text-anchor="middle">Openlive helper</text>
+        <text class="t-white-sub" x="106" y="100" text-anchor="middle">Go + pion</text>
+        <text class="t-white-sub" x="106" y="132" text-anchor="middle">captures screen and</text>
+        <text class="t-white-sub" x="106" y="149" text-anchor="middle">one app's sound</text>
+        <text class="t-white-sub" x="106" y="172" text-anchor="middle">encodes on the GPU</text>
+        <text class="t-white-sub" x="106" y="195" text-anchor="middle">publishes 3 layers</text>
+        <text class="t-white-sub" x="106" y="218" text-anchor="middle">no open port</text>
+        <!-- backends -->
+        <g class="box"><rect x="18" y="268" width="176" height="86" rx="12"/></g>
+        <text class="t-label" x="106" y="294" text-anchor="middle">Linux</text>
+        <text class="t-sub" x="106" y="314" text-anchor="middle">portal · PipeWire</text>
+        <text class="t-sub" x="106" y="331" text-anchor="middle">NVENC · VA-API · x264</text>
+        <g class="box"><rect x="18" y="366" width="176" height="86" rx="12"/></g>
+        <text class="t-label" x="106" y="392" text-anchor="middle">macOS</text>
+        <text class="t-sub" x="106" y="412" text-anchor="middle">Swift sidecar</text>
+        <text class="t-sub" x="106" y="429" text-anchor="middle">ScreenCaptureKit · VT</text>
+
+        <!-- sfu -->
+        <g class="box key"><rect x="296" y="48" width="408" height="74" rx="12"/></g>
+        <text class="t-label" x="500" y="78" text-anchor="middle">Realtime SFU + TURN</text>
+        <text class="t-sub" x="500" y="99" text-anchor="middle">forwards the media · knows no rooms and no people</text>
+
+        <!-- worker -->
+        <g class="box dark"><rect x="296" y="176" width="408" height="70" rx="12"/></g>
+        <text class="t-white" x="500" y="205" text-anchor="middle">Worker (Hono)</text>
+        <text class="t-white-sub" x="500" y="226" text-anchor="middle">web app · /api · /ws · can() before every action · holds the secrets</text>
+
+        <!-- state panel -->
+        <g class="inner"><rect x="250" y="284" width="500" height="168" rx="12"/></g>
+        <text class="t-area" x="266" y="304">STATE</text>
+        <g class="box"><rect x="258" y="314" width="156" height="58" rx="10"/></g>
+        <text class="t-label" x="336" y="338" text-anchor="middle">UserHubDO</text>
+        <text class="t-sub" x="336" y="357" text-anchor="middle">tabs and helpers</text>
+        <g class="box"><rect x="422" y="314" width="156" height="58" rx="10"/></g>
+        <text class="t-label" x="500" y="338" text-anchor="middle">RoomDO</text>
+        <text class="t-sub" x="500" y="357" text-anchor="middle">slots · queue · chat</text>
+        <g class="box"><rect x="586" y="314" width="156" height="58" rx="10"/></g>
+        <text class="t-label" x="664" y="338" text-anchor="middle">SpaceDO</text>
+        <text class="t-sub" x="664" y="357" text-anchor="middle">sidebar presence</text>
+        <g class="box"><rect x="258" y="384" width="156" height="58" rx="10"/></g>
+        <text class="t-label" x="336" y="408" text-anchor="middle">D1</text>
+        <text class="t-sub" x="336" y="427" text-anchor="middle">users · spaces · rooms</text>
+        <g class="box"><rect x="422" y="384" width="156" height="58" rx="10"/></g>
+        <text class="t-label" x="500" y="408" text-anchor="middle">R2 (private)</text>
+        <text class="t-sub" x="500" y="427" text-anchor="middle">thumbnails · helper builds</text>
+        <g class="box"><rect x="586" y="384" width="156" height="58" rx="10"/></g>
+        <text class="t-label" x="664" y="408" text-anchor="middle">Analytics Engine</text>
+        <text class="t-sub" x="664" y="427" text-anchor="middle">metrics, ids only</text>
+
+        <!-- browser -->
+        <g class="box dark"><rect x="806" y="154" width="176" height="118" rx="12"/></g>
+        <text class="t-white" x="894" y="186" text-anchor="middle">Web app (React)</text>
+        <text class="t-white-sub" x="894" y="210" text-anchor="middle">watch · Go live</text>
+        <text class="t-white-sub" x="894" y="229" text-anchor="middle">voice · cameras · chat</text>
+        <text class="t-white-sub" x="894" y="248" text-anchor="middle">Automatic picks a layer</text>
+        <g class="box"><rect x="806" y="296" width="176" height="70" rx="12"/></g>
+        <text class="t-label" x="894" y="324" text-anchor="middle">Phone</text>
+        <text class="t-sub" x="894" y="344" text-anchor="middle">installable web app</text>
+        <g class="box plan"><rect x="806" y="378" width="176" height="74" rx="12"/></g>
+        <text class="t-label" x="894" y="406" text-anchor="middle">Native app</text>
+        <text class="t-sub" x="894" y="426" text-anchor="middle">planned · server side ready</text>
+
+        <!-- numbers -->
+        <g class="num"><circle cx="736" cy="194" r="11"/><text class="t-num" x="736" y="198" text-anchor="middle">1</text></g>
+        <g class="num"><circle cx="222" cy="280" r="11"/><text class="t-num" x="222" y="284" text-anchor="middle">2</text></g>
+        <g class="num media"><circle cx="243" cy="108" r="11"/><text class="t-num" x="243" y="112" text-anchor="middle">3</text></g>
+        <g class="num"><circle cx="482" cy="147" r="11"/><text class="t-num" x="482" y="151" text-anchor="middle">4</text></g>
+        <g class="num media"><circle cx="916" cy="118" r="11"/><text class="t-num" x="916" y="122" text-anchor="middle">5</text></g>
+      </svg>
+      <figcaption><strong>1</strong> Someone signs in (Discord or an e-mail link) and opens a room; the web app talks only to the Worker. <strong>2</strong> They click Go live: the command goes through their UserHubDO to the paired helper, which keeps an outbound WebSocket open. <strong>3</strong> The helper captures, encodes on the GPU and publishes three simulcast layers (<code>f</code>, <code>h</code>, <code>q</code>) to the SFU. <strong>4</strong> The Worker, the SFU API's only client, creates every session after <code>can()</code> and a viewer slot from the RoomDO. <strong>5</strong> The SFU sends each viewer the one layer they pull. <strong>The video never passes through the Worker.</strong></figcaption>
+    </figure>
+  </section>
+
+  <section class="sheet">
+    <p class="eyebrow">02 · The pieces</p>
+    <h2>What each one is for</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Piece</th><th>Built with</th><th>Its role in Openlive</th></tr></thead>
+        <tbody>
+          <tr class="group"><td colspan="3">On the streamer's computer</td></tr>
+          <tr><td>Helper</td><td>Go, pion</td><td>Captures a screen and one app's sound, encodes on the GPU, publishes three layers (optional AV1 top). Paired with a device code; outbound connections only.</td></tr>
+          <tr><td>Linux backend</td><td>GStreamer, libpipewire</td><td>Desktop portal and PipeWire frames on the GPU, then NVENC, VA-API or x264. Tarball and Flatpak.</td></tr>
+          <tr><td>macOS backend</td><td>Swift sidecar</td><td>ScreenCaptureKit and VideoToolbox, talking to the Go helper over a socket. Notarized app.</td></tr>
+          <tr class="group"><td colspan="3">In the group's Cloudflare account</td></tr>
+          <tr><td>Worker</td><td>Hono, TypeScript</td><td>The one entry point: web app, REST API, WebSockets. <code>can()</code> before every action; holds the SFU secrets.</td></tr>
+          <tr><td>Realtime SFU + TURN</td><td>Cloudflare Realtime</td><td>Forwards media from one publisher to many viewers. Grants nothing: only the Worker opens sessions.</td></tr>
+          <tr><td>RoomDO</td><td>Durable Object, per room</td><td>Presence, viewer slots (30 s leases), the queue of a full stream, the room's chat. Hibernates when idle.</td></tr>
+          <tr><td>SpaceDO · UserHubDO</td><td>per space · per user</td><td>Who is in voice or live per room; a person's tabs joined to their helpers (commands and stats).</td></tr>
+          <tr><td>D1 · R2 · Analytics Engine</td><td>SQLite · objects · metrics</td><td>Users, roles, invites, audit log (tokens as SHA-256). Thumbnails, helper builds. Metrics with ids only.</td></tr>
+          <tr class="group"><td colspan="3">In the browser, and between them</td></tr>
+          <tr><td>Web app</td><td>React, installable</td><td>Rooms, player, voice, cameras, chat. Automatic switches layers from <code>getStats()</code>, no renegotiation.</td></tr>
+          <tr><td>Protocol</td><td>JSON Schema</td><td>One contract generating the TypeScript and Go types, so Worker, web and helper cannot drift.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="facts">
+    <div class="fact">
+      <span class="label">Media goes around the server</span>
+      <p>The Worker decides who may publish and pull; the SFU moves the bytes. About 100 ms from screen to screen at 1080p60, measured on one machine.</p>
+    </div>
+    <div class="fact plain">
+      <span class="label">The group owns it</span>
+      <p>Accounts, rooms, chat and usage live in the group's own Cloudflare account. Invite-only, nothing recorded, AGPL-3.0.</p>
+    </div>
+    <div class="fact plain">
+      <span class="label">What it costs</span>
+      <p>Free within 1,000 GB of egress a month, then US$ 0.05 per GB. Warnings, an economy mode and a block at the limit the admin picks.</p>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  <span class="brand"><img src="../img/icon.svg" alt="">Openlive</span>
+  <span>Architecture sheet · October 2026 · details in openlive-architecture.html and evidence.md</span>
+</footer>
+
+</div>
+</body>
+</html>

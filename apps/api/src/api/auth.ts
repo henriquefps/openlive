@@ -34,6 +34,7 @@ import {
   signupDecision,
   storableSignupContext,
 } from '../auth/signup';
+import { turnstileKeys, verifyTurnstile } from '../auth/turnstile';
 import {
   createSession,
   ipHash,
@@ -47,7 +48,7 @@ import { randomToken, sha256Hex } from '../db/util';
 import { ApiError } from '../errors';
 import { type AppEnv, body, type Ctx } from './context';
 
-// Login routes. The two GET routes are browser navigations, so they answer with
+// Login routes (PLANO 6.1, 11). The two GET routes are browser navigations, so they answer with
 // redirects back to the app (errors as `?authError=<code>`, translated by the web); the others
 // are JSON. Nothing here logs a token, a code or a secret.
 
@@ -102,11 +103,16 @@ async function startSession(c: Ctx, origin: string, userId: string, returnTo: st
 /**
  * GET /api/auth/policy: what the login page needs before anyone is signed in. `signup` is the
  * policy in effect: `open` also while the instance waits for its first admin to claim it.
+ * `turnstileSiteKey` only when Turnstile is on: the e-mail form then renders the widget.
  */
 auth.get('/auth/policy', async (c) => {
   const { signup } = await accessPolicy(c.env.DB);
   const effective = signup === 'open' || (await instanceClaimable(c.env)) ? 'open' : 'invite_only';
-  return c.json({ signup: effective });
+  const turnstile = turnstileKeys(c.env);
+  return c.json({
+    signup: effective,
+    ...(turnstile ? { turnstileSiteKey: turnstile.siteKey } : {}),
+  });
 });
 
 /**
@@ -197,7 +203,7 @@ auth.get('/auth/discord/callback', async (c) => {
     return startSession(c, origin, known, saved.returnTo);
   }
 
-  // A verified e-mail that already has an account is never joined silently: the
+  // A verified e-mail that already has an account is never joined silently (PLANO 6.1): the
   // person proves they own that account with a magic link first.
   const email = profile.verifiedEmail;
   const emailOwned = email !== null && (await userByEmail(db, email)) !== null;
@@ -241,16 +247,20 @@ const emailStart = z
     /** The interface language, for the e-mail text. */
     locale: z.string().max(35).optional(),
     returnTo: z.string().max(RETURN_TO_MAX).optional(),
+    /** The Turnstile widget's token, when the instance has Turnstile on (auth/turnstile.ts). */
+    turnstileToken: z.string().max(2048).optional(),
     /** The invite token or room code the login started from (invite-only sign-up). */
     ...signupContextInput,
   })
   .refine((v) => (v.email === undefined) !== (v.link === undefined), { path: ['email'] });
 
 /**
- * POST /api/auth/email/start { email, invite?, code? } | { link: true }: e-mails a magic link. The
- * answer is the same whether or not the address has an account. An unknown address gets an
- * account when the link is used, if the sign-up policy allows it; when it would not, no e-mail is
- * sent at all, and the answer is still the same.
+ * POST /api/auth/email/start { email, invite?, code?, turnstileToken? } | { link: true }: e-mails
+ * a magic link. The answer is the same whether or not the address has an account. An unknown
+ * address gets an account when the link is used, if the sign-up policy allows it; when it would
+ * not, no e-mail is sent at all, and the answer is still the same. With Turnstile on, an address
+ * needs a token Cloudflare accepts, checked before any rate limit or database work so bots spend
+ * neither; `{ link: true }` needs none, its signed cookie already comes from a Discord login.
  */
 auth.post('/auth/email/start', async (c) => {
   const origin = originOf(c);
@@ -258,6 +268,18 @@ auth.post('/auth/email/start', async (c) => {
   const secret = c.env.SESSION_SECRET;
   if (!sender || !secret) throw new ApiError(503, 'auth_not_configured');
   const input = await body(c, emailStart);
+  const turnstile = turnstileKeys(c.env);
+  if (turnstile && !input.link) {
+    const result = input.turnstileToken
+      ? await verifyTurnstile(
+          turnstile.secret,
+          input.turnstileToken,
+          c.req.header('CF-Connecting-IP') ?? null,
+        )
+      : 'failed';
+    if (result === 'unavailable') throw new ApiError(503, 'captcha_unavailable');
+    if (result === 'failed') throw new ApiError(400, 'captcha_failed');
+  }
 
   let email = input.email;
   let returnTo = safeReturnTo(input.returnTo);

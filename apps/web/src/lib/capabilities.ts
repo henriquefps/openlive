@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Capability, RoomCapabilities, RoomSettings } from '@openlive/protocol';
 
-// Room capabilities, as the API applies them
+// Room capabilities (PLANO-VOZ-TEXTO-E-CAMERA.md 0), as the API applies them
 // (apps/api/src/room/capabilities.ts): at least one of stream, voice and text, camera only with
 // voice, each level within the one above.
 

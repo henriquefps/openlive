@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Voice settings this device remembers: the devices, push-to-talk
+// Voice settings this device remembers (PLANO-VOZ-TEXTO-E-CAMERA.md 2): the devices, push-to-talk
 // and its key, the "use headphones" hint, and each person's volume. localStorage, like the
 // player's volume (player/volume.ts): storage can be missing or full, so reads fall back to the
 // defaults and writes are dropped.

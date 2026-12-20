@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// TTFF with and without pull on hover (rtc/prepull.ts), through the real
+// TTFF with and without pull on hover (ADR 0039, rtc/prepull.ts), through the real
 // Room page. Same setup as room-player.mjs (helper/README.md "Local end-to-end loop": the API,
 // the dev users and a live `test-stream`).
 //
-// For each mode, RUNS times on a fresh page (session connected before anything):
+// For each mode, RUNS times on a fresh page (session connected before anything, ADR 0025):
 //   click    `?flags=noprepull`: click the card, read the player's `data-ttff-ms`.
 //   prepull  `?flags=prepull`: rest the pointer on the card for HOVER_MS, then click.
 // Each run checks that frames keep coming and that closing sends unsubscribe + slot.release; a

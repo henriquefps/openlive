@@ -7,7 +7,7 @@ import type {
 } from '@openlive/protocol';
 import type { ApiClient } from './client.ts';
 
-// The mobile app's side of its login and sockets (docs/PROTOCOL.md 11.6): the instance
+// The mobile app's side of its login and sockets (docs/PROTOCOL.md 11.6, ADR 0049): the instance
 // description, the code-for-token exchange, signing out, and the single-use socket tickets.
 
 export const APP_CLIENT = 'openlive-mobile';

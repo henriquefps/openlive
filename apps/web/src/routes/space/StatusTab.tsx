@@ -12,7 +12,7 @@ import {
   StatusUnavailableAlert,
 } from '../../components/status/StatusView.tsx';
 
-/** The space status page, for the space's owners and admins. */
+/** The space status page (PLANO 16), for the space's owners and admins. */
 export function StatusTab({ space }: { space: Space }) {
   const { t } = useTranslation();
   const [range, setRange] = useState<StatusRange>('24h');

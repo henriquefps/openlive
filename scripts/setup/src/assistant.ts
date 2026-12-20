@@ -69,6 +69,13 @@ export const ANALYTICS_INSTRUCTIONS = [
   '  estimate only.',
 ].join('\n');
 
+export const TURNSTILE_INSTRUCTIONS = [
+  'Turnstile was not set up, so the e-mail login has no anti-bot challenge (the rest works).',
+  "  cf could not list or create the widget: its login needs Cloudflare's Turnstile permission",
+  '  (Turnstile Sites Write; a recent cf login asks for it). Log in again, then run the setup:',
+  '    pnpm --filter @openlive/setup exec cf auth login --force',
+].join('\n');
+
 /** The domain part of the sender, for the Resend domain check. */
 export function senderDomain(emailFrom: string | null): string | null {
   const addr = emailFrom ? emailAddressOf(emailFrom) : null;

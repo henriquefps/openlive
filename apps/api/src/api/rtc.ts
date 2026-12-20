@@ -17,7 +17,7 @@ import { instanceQuota } from '../usage/quota';
 import { type AppEnv, authenticate, body, type Ctx } from './context';
 import { id } from './schemas';
 
-// The SFU proxy (docs/PROTOCOL.md 11.2). Each route authenticates
+// The SFU proxy (PLANO 6.3, 11 "Proxy do SFU"; docs/PROTOCOL.md 11.2). Each route authenticates
 // (cookie or device token), runs the same room access check as the room socket, applies the
 // checks that need D1, and hands the rest to the room's RoomDO, which owns the room's SFU
 // sessions and makes every Realtime call. The app token and TURN key never leave the Worker.
@@ -64,7 +64,7 @@ const browserPublishRequest = z.object({
   preset,
   maxBitrateKbps: z.number().int().min(1),
 });
-/** A browser stream's simulcast layers: the helper's, highest first. */
+/** A browser stream's simulcast layers: the helper's, highest first (ADR 0028). */
 const BROWSER_RIDS = ['f', 'h', 'q'];
 
 /** Some of the browser layers, at least one, highest first. */
@@ -159,7 +159,7 @@ async function cameraScope(c: Ctx): Promise<Scope> {
 
 /**
  * scope() for the viewer session and its renegotiation, which carry both the streams and the
- * voice: the room needs one of the two.
+ * voice (ADR 0025): the room needs one of the two.
  */
 async function sessionScope(c: Ctx): Promise<Scope> {
   const s = await scope(c);
@@ -208,7 +208,7 @@ async function publishChecks(
   if (!permissions.canStream) {
     throw new ApiError(403, 'stream_permission_required', { roomId: s.roomId });
   }
-  // Quota brake 4: no new streams once the quota blocks them. Brake 3
+  // Quota brake 4 (PLANO 15, ADR 0005): no new streams once the quota blocks them. Brake 3
   // (economy mode) does not refuse: the answer carries the cap the publisher fits under.
   const platform = await platformSettings(c.env.DB);
   const { state: quota } = await instanceQuota(c.env.DB, new Date(), platform);
@@ -221,7 +221,7 @@ async function publishChecks(
   if (input.maxBitrateKbps > settings.maxBitrateKbps) {
     throw new ApiError(403, 'bitrate_not_allowed', { limit: settings.maxBitrateKbps });
   }
-  // Brake 11: the most streams live at once across the instance. Off
+  // Brake 11 (PLANO 15, docs/adr/0056): the most streams live at once across the instance. Off
   // (null) by default, and then not even counted. Streams already live are never ended by it.
   const limit = platform.maxLiveStreams;
   if (limit !== null && (await countLiveStreams(c.env.DB, Date.now())) >= limit) {
@@ -236,7 +236,7 @@ rtc.post('/rtc/rooms/:roomId/publish', async (c) => {
   const deviceId = helperOf(s);
   const input = await body(c, publishRequest);
   const economy = await publishChecks(c, s, input);
-  // One video track per codec, an H.264 one among them (the AV1 one is its top layer).
+  // One video track per codec, an H.264 one among them (the AV1 one is its top layer, ADR 0043).
   const videos = input.tracks.filter((t) => t.kind === 'video');
   const codecs = videos.map((t) => t.codec ?? 'h264');
   if (
@@ -351,7 +351,7 @@ rtc.post('/rtc/rooms/:roomId/browser/unpublish', async (c) => {
   return reply(c, await room(c, s.roomId).rtcUnpublish(s.context, null, sfuSessionId));
 });
 
-/** POST /api/rtc/rooms/:roomId/session (viewer, before any click). */
+/** POST /api/rtc/rooms/:roomId/session (viewer, before any click: ADR 0025). */
 rtc.post('/rtc/rooms/:roomId/session', async (c) => {
   const s = await sessionScope(c);
   const { sessionDescription: offer } = await body(c, viewerSessionRequest);
@@ -440,7 +440,7 @@ rtc.post('/rtc/rooms/:roomId/voice/unsubscribe', async (c) => {
 
 /**
  * POST /api/rtc/rooms/:roomId/camera/publish (web): the caller's camera, video only, simulcast in
- * at most two layers. Quota brake 4 blocks new cameras; the voice keeps going.
+ * at most two layers. Quota brake 4 blocks new cameras; the voice keeps going (PLANO-VOZ 9).
  */
 rtc.post('/rtc/rooms/:roomId/camera/publish', async (c) => {
   const s = await cameraScope(c);

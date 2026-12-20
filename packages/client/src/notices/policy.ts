@@ -2,7 +2,7 @@
 import type { NoticeKind, NoticeSettings } from './settings.ts';
 import type { Sound, SoundOutput } from './sounds.ts';
 
-// What each notice does: which setting turns it on, its
+// What each notice does (PLANO 10 "Avisos sonoros", ADR 0022): which setting turns it on, its
 // sound, its toast, and how often it may repeat. Sounds play only once the page has had an
 // interaction (the autoplay rules) and while the tab is open, background included; the toast
 // comes with every notice, for people with the sound off. Your own voice join and leave are the

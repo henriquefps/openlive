@@ -17,7 +17,7 @@ import {
 } from './browser-encodings.ts';
 import type { BrowserPublishApi } from './browser-api.ts';
 
-// Streaming from the browser (protocol 1.22, docs/PROTOCOL.md 7.2 and 11.2): the tab
+// Streaming from the browser (protocol 1.22, ADR 0055; docs/PROTOCOL.md 7.2 and 11.2): the tab
 // captures with getDisplayMedia, publishes its own SFU session through the browser routes and
 // plays the helper's part on its room socket (stream.announce, stream.update, stream.end,
 // stream.stop). One per tab. It lives outside React so a socket reconnect or a re-render does not

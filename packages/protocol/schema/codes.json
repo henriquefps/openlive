@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://openlive.invalid/protocol/v1/codes.json",
   "title": "Codes",
-  "description": "Error codes, event codes, reasons and WebSocket close codes. The server never sends user-facing text: clients translate these codes.",
+  "description": "Error codes, event codes, reasons and WebSocket close codes. The server never sends user-facing text: clients translate these codes (PLANO.md 19.1).",
   "$defs": {
     "ErrorCode": {
       "title": "ErrorCode",
@@ -89,7 +89,9 @@
         "chat_message_too_long",
         "chat_write_not_allowed",
         "chat_message_not_found",
-        "do_quota_exceeded"
+        "do_quota_exceeded",
+        "captcha_failed",
+        "captcha_unavailable"
       ]
     },
     "ErrorPayload": {
@@ -247,7 +249,7 @@
     },
     "CameraStopReason": {
       "title": "CameraStopReason",
-      "description": "Why the room turned your camera off (since 1.12). moderator: an owner or admin did (voice.cameraOff); quota_exhausted: the quota brake; capability_disabled: the room's camera was turned off; not_allowed: you may no longer use a camera (role, guestsCanUseCamera); limit: the room's maxCameras went below the cameras on.",
+      "description": "Why the room turned your camera off (since 1.12). moderator: an owner or admin did (voice.cameraOff); quota_exhausted: the quota brake (PLANO 15 brake 4); capability_disabled: the room's camera was turned off; not_allowed: you may no longer use a camera (role, guestsCanUseCamera); limit: the room's maxCameras went below the cameras on.",
       "type": "string",
       "enum": ["moderator", "quota_exhausted", "capability_disabled", "not_allowed", "limit"]
     },
@@ -258,7 +260,7 @@
     },
     "EventCode": {
       "title": "EventCode",
-      "description": "User notices delivered by the UserHubDO; the web turns them into a sound and a toast.",
+      "description": "User notices delivered by the UserHubDO; the web turns them into a sound and a toast (PLANO.md 10).",
       "type": "string",
       "enum": [
         "stream_started_in_room",

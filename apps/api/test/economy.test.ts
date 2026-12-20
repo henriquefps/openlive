@@ -6,7 +6,7 @@ import { FakeSfu, offer } from './fake-sfu';
 import { Client, newRoom, roomStub, seed, SPACE_ID, USERS } from './room-helpers';
 import { DEV_DEVICE_HEADER, DEV_USER_HEADER } from '../src/room/identity';
 
-// Brake 3 enforced (docs/PROTOCOL.md 7.2 "Economy mode"): above 90 % of the
+// Brake 3 enforced (PLANO 15, ADR 0037; docs/PROTOCOL.md 7.2 "Economy mode"): above 90 % of the
 // monthly limit, publishes get a quality cap, every StreamInfo carries it, new pulls start on the
 // middle layer, and running streams hear about it at the next meter flush.
 
@@ -108,7 +108,7 @@ describe('economy mode (brake 3)', () => {
     ).toBe('h');
   });
 
-  it('is off below 90 % and when the admin turned it off', async () => {
+  it('is off below 90 % and when the admin turned it off (ADR 0037)', async () => {
     new FakeSfu().install();
     await useGB(500);
     const roomId = await newRoom();

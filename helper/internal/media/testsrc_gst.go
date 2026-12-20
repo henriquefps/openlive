@@ -32,7 +32,7 @@ func HasElement(name string) bool {
 }
 
 // TestBackend is the synthetic source: no capture, a generated pattern with a clock
-// (row "Teste/CI"), or a still image (Image; development).
+// (PLANO.md §9.3, row "Teste/CI"), or a still image (Image; development).
 type TestBackend struct {
 	// Image, when set, is a PNG or JPEG sent instead of the pattern (the README screenshots).
 	Image string

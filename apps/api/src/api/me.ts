@@ -22,7 +22,7 @@ export const me = new Hono<AppEnv>();
 /**
  * GET /api/me: the caller, the spaces they belong to, whether they may claim the instance (no
  * platform admin yet) or create a space, and the instance's quota state as codes, so every user sees the 70/90/100 %
- * warnings of the monthly limit and the free-tier notice. Usage
+ * warnings of the monthly limit and the free-tier notice (PLANO 15, ADR 0024, ADR 0037). Usage
  * numbers stay in the admin overview; the platform admin also gets the cost so far.
  */
 me.get('/me', async (c) => {
@@ -57,17 +57,17 @@ me.get('/me', async (c) => {
       freeTierExceeded: state.freeTierExceeded,
       economyMode: state.economyMode,
       blockNewStreams: state.blockNewStreams,
-      // The cost so far is a usage number: only the platform admin gets it.
+      // The cost so far is a usage number: only the platform admin gets it (ADR 0024).
       ...(user.isPlatformAdmin ? { costUsd: state.cost.usd } : {}),
     },
-    /** The viewer brakes 5 and 6: settings the player applies, on by default. */
+    /** The viewer brakes 5 and 6 (PLANO 15): settings the player applies, on by default. */
     viewerBrakes: { backgroundPause: settings.backgroundPause, idleCheck: settings.idleCheck },
   });
 });
 
 const updateMe = z.strictObject({
   displayName: name.optional(),
-  /** The saved interface language; null goes back to the browser's language. */
+  /** The saved interface language (PLANO 19.1); null goes back to the browser's language. */
   locale: z.enum(['en', 'pt-BR']).nullable().optional(),
 });
 
@@ -92,7 +92,7 @@ me.put('/me', async (c) => {
 
 /**
  * GET /api/me/sessions: the caller's signed-in browsers (`kind: 'browser'`) and mobile apps
- * (`kind: 'app'`, one per app token), newest first.
+ * (`kind: 'app'`, one per app token, ADR 0049), newest first.
  */
 me.get('/me/sessions', async (c) => {
   const { user, sessionId, appTokenId } = await authenticate(c);

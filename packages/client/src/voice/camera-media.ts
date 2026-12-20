@@ -5,10 +5,10 @@ import { CAMERA_ENCODINGS, type CameraMedia } from './camera.ts';
 import type { MediaTrackLike } from './client.ts';
 import { type CameraTrack, MAX_TRACKS_PER_PULL } from './contract.ts';
 
-// Cameras on the room's SFU session, like voice (voice/media.ts): the camera is one
+// Cameras on the room's SFU session (ADR 0025), like voice (voice/media.ts): the camera is one
 // sendonly simulcast video m-section, the others' cameras are pulled at most four per request, all
 // through the session's queue. Each pulled camera is linked to its owner's pulled microphone, so
-// the session puts both in one msid stream (lip sync).
+// the session puts both in one msid stream (lip sync, ADR 0026).
 
 export function sessionCameraMedia<T extends MediaTrackLike>(
   session: RtcSession<T>,

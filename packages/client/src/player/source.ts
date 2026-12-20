@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { VideoCodec } from '@openlive/protocol';
 
-// The seam between the player UI and whatever delivers the media. The
+// The seam between the player UI and whatever delivers the media (PLANO 10, ADR 0025/0028). The
 // player only sees a MediaStream and this interface: the fake source (dev) implements it today, the
 // rtc client (SFU session per room, pull with tracks/new, layer switch with tracks/update) later.
 
-/** Simulcast encodings, highest first: full, half, quarter. */
+/** Simulcast encodings, highest first (ADR 0028): full, half, quarter. */
 export type Rid = 'f' | 'h' | 'q';
 export const RIDS: readonly Rid[] = ['f', 'h', 'q'];
 
@@ -60,7 +60,7 @@ export interface PlayerSource {
   getStats(): Promise<StatsReportLike>;
   /**
    * Pull again after a stall (the watchdog, which passes `stall`) or a failure (the retry button).
-   * A stalled AV1 pull is pulled again in H.264.
+   * A stalled AV1 pull is pulled again in H.264 (docs/adr/0043).
    */
   retry(stall?: Stall): void;
   /** The codec of the video being received (null before the first pull, or unknown). */

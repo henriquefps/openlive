@@ -6,7 +6,7 @@ import { resolveDeviceToken } from '../auth/devices';
 import { resolveSessionToken } from '../auth/session';
 
 // Who is calling: a bearer token (`Authorization: Bearer`), which is the mobile app's app token
-// or a helper's device token, else the session cookie, else the
+// (ADR 0049) or a helper's device token (PLANO 6.2), else the session cookie (PLANO 6.1), else the
 // development header on localhost, else nobody (fail closed).
 
 export interface Identity {

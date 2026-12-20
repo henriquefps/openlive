@@ -21,7 +21,7 @@ import { Page } from '../components/Page.tsx';
 import { ErrorText } from '../components/QueryError.tsx';
 
 /**
- * /app/authorize: the mobile app's login. The app opened this page in the system
+ * /app/authorize: the mobile app's login (ADR 0049). The app opened this page in the system
  * browser; the signed-in person allows or refuses it, and the page sends the browser back to
  * openlive://auth with a one-time code or access_denied. A request that is not exactly what the
  * app sends is refused here, without any redirect.

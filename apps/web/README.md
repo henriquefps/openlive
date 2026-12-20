@@ -8,7 +8,7 @@ pnpm --filter @openlive/api dev   # API on http://localhost:8790
 pnpm --filter @openlive/web dev   # web on http://localhost:5179, /api proxied to the API
 ```
 
-## Localization
+## Localization (PLANO.md 19.1)
 
 - Strings live in `packages/client/locales/<language>/translation.json` (`@openlive/client`, shared
   with the mobile app). `en` is the default and the fallback for any missing key; `pt-BR` is the
@@ -20,7 +20,7 @@ pnpm --filter @openlive/web dev   # web on http://localhost:5179, /api proxied t
 - `pnpm i18n:check` fails if a key is missing or extra in any locale, or a protocol error code has
   no translation. ESLint (`i18next/no-literal-string`) rejects literal text in JSX.
 
-## Design system (`.claude/skills/hfps-app-ui`)
+## Design system (PLANO.md 10, ADR 0014)
 
 - Tailwind v4 and shadcn/ui: style `radix-vega`, base `radix`, base color `olive`, Phosphor icons
   (`components.json` is the skill's). Tokens live in `src/index.css` (the skill's `theme.css`,

@@ -80,7 +80,7 @@ import { formatDate } from '../../i18n/format.ts';
 import { describeUserAgent } from '../../lib/user-agent.ts';
 import { useTutorialScreen } from '../../tutorial/context.ts';
 
-// /admin/users: every account on the instance, the spaces it belongs to, and the
+// /admin/users (PLANO 6.4.3): every account on the instance, the spaces it belongs to, and the
 // platform-wide actions (ban, sign-out, unpairing, deletion). Metadata only: the platform admin
 // never sees stream content, and the API never returns IP addresses.
 

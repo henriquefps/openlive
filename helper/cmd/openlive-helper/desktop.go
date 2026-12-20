@@ -29,7 +29,7 @@ import (
 // autostart entry. Packaging installs dev.hfps.OpenliveHelper.desktop under this name.
 const appID = "dev.hfps.OpenliveHelper"
 
-// desktop is the helper's presence on the desktop while "run" is up: the
+// desktop is the helper's presence on the desktop while "run" is up (PLANO.md §9.5): the
 // tray icon and menu, the global shortcuts and the notifications. Each part is optional:
 // without a tray host, a shortcut portal or a notification server the helper runs without
 // it and says so in the log; the web controls it either way.

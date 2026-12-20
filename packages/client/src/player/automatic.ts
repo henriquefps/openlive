@@ -2,10 +2,10 @@
 import type { Rid } from './source.ts';
 import type { StatsSample } from './stats.ts';
 
-// The "Automatic" quality setting, decided in the viewer: start on the high layer, go
+// The "Automatic" quality setting, decided in the viewer (ADR 0028): start on the high layer, go
 // one layer down after a sustained bad stretch (loss, freezes, frames the network or the decoder
 // cannot keep up with, frames the decoder drops), go one layer up after a stable stretch. Dropped
-// frames are what a phone shows when it cannot decode a 120 fps layer: no
+// frames are what a phone shows when it cannot decode a 120 fps layer (PLANO-120FPS.md §4): no
 // loss, a decode time within budget, but a share of the frames never shown. Each failed climb (a step down soon
 // after a step up) doubles the stable stretch needed before the next one, so a viewer on the edge
 // does not bounce between layers; a climb that holds resets it. Pure: the player feeds it one
@@ -184,8 +184,8 @@ export function stepAuto(
 }
 
 /**
- * Where Automatic starts: the high layer, or the middle one on a cellular connection
- * and in economy mode (callers pass `true` for both).
+ * Where Automatic starts: the high layer (ADR 0028), or the middle one on a cellular connection
+ * (PLANO 10 "Celular") and in economy mode (PLANO 15 brake 3; callers pass `true` for both).
  */
 export function startLayer(layers: readonly Rid[], cellular: boolean): Rid | null {
   if (layers.length === 0) return null;

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Locale-aware formatting with Intl. Units are decimal, as Cloudflare bills them.
+// Locale-aware formatting with Intl (PLANO 19.1). Units are decimal, as Cloudflare bills them.
 
 export function formatBitrate(bitsPerSecond: number, locale: string): string {
   const megabits = bitsPerSecond / 1_000_000;

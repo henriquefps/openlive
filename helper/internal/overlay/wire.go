@@ -17,7 +17,7 @@ import (
 )
 
 // This file is a minimal Wayland wire client: just the requests and events the ping
-// overlay uses. Messages are a header (object id, then size<<16 | opcode)
+// overlay uses (docs/adr/0052). Messages are a header (object id, then size<<16 | opcode)
 // and 32-bit arguments in the host's byte order; file descriptors travel as SCM_RIGHTS.
 
 // wlConn is one connection to the compositor. Requests may be sent from any goroutine;

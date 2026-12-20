@@ -14,7 +14,7 @@ import (
 	"sync"
 )
 
-// Sound is one of the notice sounds: the web has the same
+// Sound is one of the notice sounds (PLANO.md §10 "Avisos sonoros"): the web has the same
 // set for its own notices.
 type Sound string
 

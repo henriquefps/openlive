@@ -2,7 +2,7 @@
 import { randomToken, sha256Hex } from '../db/util';
 import { hmacHex } from './crypto';
 
-// Sessions: the cookie holds a random token; D1 holds only its SHA-256 as the
+// Sessions (PLANO 6.1): the cookie holds a random token; D1 holds only its SHA-256 as the
 // session id, so a database leak gives no usable cookie. Revocable, 30 days, sliding, and rotated
 // on every renewal: the renewed session gets a new token and id, so a stolen cookie stops working
 // once its owner's browser has renewed it.

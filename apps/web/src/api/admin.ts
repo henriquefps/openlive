@@ -14,7 +14,7 @@ import { ME_KEY } from './auth.ts';
 import { apiGet, apiSend } from './client.ts';
 import { queryClient } from './query-client.ts';
 
-// The platform admin: the install-code claim, the month's usage, the
+// The platform admin (PLANO 6.4.3, 15, 15.1): the install-code claim, the month's usage, the
 // platform ceilings and space suspension. The API answers 403 to anyone else.
 
 export const RESOLUTIONS = ['1080p', '1440p', '2160p'] as const;
@@ -28,9 +28,9 @@ export interface PlatformSettings {
   maxBitrateKbps: number;
   maxViewersPerStream: number;
   maxStreamsPerRoom: number;
-  /** Cameras on at once in a room's voice channel (default 6). */
+  /** Cameras on at once in a room's voice channel (PLANO-VOZ-TEXTO-E-CAMERA.md 6; default 6). */
   maxCamerasPerRoom: number;
-  /** The monthly limit: the free tier, a preset, a custom number of GB, or none. */
+  /** The monthly limit (ADR 0037): the free tier, a preset, a custom number of GB, or none. */
   budget: Budget;
   /** What happens at the limit; unused when the budget is unlimited. */
   quotaMode: QuotaMode;
@@ -46,17 +46,17 @@ export interface PlatformSettings {
   signup: 'invite_only' | 'open';
   /** Who may create a space: the platform admin, or anyone signed in. */
   spaceCreation: 'admin_only' | 'members';
-  /** The room capabilities spaces and rooms may have. */
+  /** The room capabilities spaces and rooms may have (PLANO-VOZ-TEXTO-E-CAMERA.md 0). */
   capabilities: RoomCapabilities;
-  /** Streams also send their top layer in AV1 for viewers that decode it. */
+  /** Streams also send their top layer in AV1 for viewers that decode it (docs/adr/0043). */
   allowAv1: boolean;
   /**
-   * Per preset, with AV1 allowed: `av1Save` (the default when absent),
+   * Per preset, with AV1 allowed (docs/adr/0046): `av1Save` (the default when absent),
    * `av1Quality` or `h264` (H.264 only).
    */
   presetCodecs: Partial<Record<Preset, PresetCodec>>;
   /**
-   * The most streams live at once across the instance, or null for no cap. Go-live
+   * The most streams live at once across the instance, or null for no cap (docs/adr/0056). Go-live
    * is refused at the cap; streams already live are never ended by it.
    */
   maxLiveStreams: number | null;
@@ -64,7 +64,7 @@ export interface PlatformSettings {
 
 export { PRESET_CODECS, type PresetCodec };
 
-/** The presets a resolution and fps ceiling allows, as the API derives them. */
+/** The presets a resolution and fps ceiling allows, as the API derives them (PLANO 8.2). */
 export function presetsFor(resolution: Resolution, fps: FrameRate): Preset[] {
   const height = { '1080p': 1080, '1440p': 1440, '2160p': 2160 }[resolution];
   const out: Preset[] = ['text'];
@@ -102,7 +102,7 @@ export interface SpaceUsage {
 export interface Overview {
   /**
    * The billing cycle. `source` says where it came from: the account's Workers Paid
-   * subscription, the admin's reset day or the calendar month.
+   * subscription, the admin's reset day or the calendar month (docs/adr/0054).
    */
   cycle: {
     start: string;
@@ -143,7 +143,7 @@ export interface Overview {
   };
   spaces: SpaceUsage[];
   /**
-   * Streams live across the instance against the cap. Both null while the cap is
+   * Streams live across the instance against the cap (docs/adr/0056). Both null while the cap is
    * off: the count is kept only while a cap is set.
    */
   liveStreams: { count: number | null; limit: number | null };
@@ -182,7 +182,7 @@ export async function setSpaceSuspended(spaceId: string, suspended: boolean): Pr
   await queryClient.invalidateQueries({ queryKey: overviewQuery.queryKey });
 }
 
-// Platform user management: every account, its spaces, a platform-wide ban and
+// Platform user management (PLANO 6.4.3): every account, its spaces, a platform-wide ban and
 // deletion. Metadata only: never stream content, never IPs.
 
 export const USER_FILTERS = ['all', 'no_space', 'banned', 'admins'] as const;

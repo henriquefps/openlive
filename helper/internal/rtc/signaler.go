@@ -29,7 +29,7 @@ type PublishResult struct {
 }
 
 // Signaler is how the publisher reaches the SFU. The real one goes through the Openlive
-// Worker (POST /api/rtc/rooms/:roomId/publish and the session routes);
+// Worker (POST /api/rtc/rooms/:roomId/publish and the session routes, PLANO.md §11);
 // tests use an in-process pion peer.
 type Signaler interface {
 	// Publish creates the publishing session and pushes the tracks in one offer.

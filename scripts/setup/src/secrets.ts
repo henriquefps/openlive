@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The Worker's secrets and where each value comes from.
+// The Worker's secrets (PLANO 19) and where each value comes from.
 
 import { randomBytes } from 'node:crypto';
 
@@ -8,6 +8,8 @@ export type SecretSource =
   | 'generated'
   /** Created by the setup with the Realtime SFU app or TURN key (the token is shown only once). */
   | 'realtime'
+  /** Created by the setup with the Turnstile widget, when cf may (left empty otherwise). */
+  | 'turnstile'
   /** Read from `wrangler whoami`. */
   | 'account'
   /** Filled in by the person who deploys (docs/self-host.md). */
@@ -26,12 +28,22 @@ export const SECRETS: readonly SecretSpec[] = [
   {
     name: 'INSTALL_CODE',
     source: 'generated',
-    description: 'claims the first admin account',
+    description: 'claims the first admin account (PLANO 15.1)',
   },
   { name: 'REALTIME_APP_ID', source: 'realtime', description: 'Realtime SFU app id' },
   { name: 'REALTIME_APP_TOKEN', source: 'realtime', description: 'Realtime SFU app secret' },
   { name: 'TURN_KEY_ID', source: 'realtime', description: 'Realtime TURN key id' },
   { name: 'TURN_KEY_TOKEN', source: 'realtime', description: 'Realtime TURN key secret' },
+  {
+    name: 'TURNSTILE_SITE_KEY',
+    source: 'turnstile',
+    description: 'Turnstile challenge on the e-mail login',
+  },
+  {
+    name: 'TURNSTILE_SECRET_KEY',
+    source: 'turnstile',
+    description: 'Turnstile challenge on the e-mail login',
+  },
   { name: 'CLOUDFLARE_ACCOUNT_ID', source: 'account', description: 'for the usage cron' },
   { name: 'DISCORD_CLIENT_ID', source: 'user', description: 'Discord OAuth app' },
   { name: 'DISCORD_CLIENT_SECRET', source: 'user', description: 'Discord OAuth app' },

@@ -17,7 +17,7 @@ import {
   showHelperNudge,
 } from '../src/golive/state.ts';
 
-// Streaming from the browser: what the Go live panel leads with, and what the tab sends.
+// Streaming from the browser (ADR 0055): what the Go live panel leads with, and what the tab sends.
 
 const SETTINGS: RoomSettings = {
   maxStreams: 4,

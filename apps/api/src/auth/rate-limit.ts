@@ -6,7 +6,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
 
 /**
- * How many of each thing one person may create per hour (L4).
+ * How many of each thing one person may create per hour.
  * Far above what a group of friends does, but low enough that someone looping on them cannot
  * spend the D1 and Durable Object free-tier budgets (src/usage/free-tier.ts): a full day at the
  * limit is a few thousand rows.

@@ -31,9 +31,9 @@ import {
 } from '../../lib/capabilities.ts';
 
 /**
- * The room's capabilities, for the space's owners and admins.
+ * The room's capabilities (PLANO-VOZ-TEXTO-E-CAMERA.md 0), for the space's owners and admins.
  * Turning stream off ends the live streams. With text, the chat's retention and whether guests
- * write.
+ * write (PLANO-VOZ-TEXTO-E-CAMERA.md 11).
  */
 export function RoomFeaturesDialog({
   room,

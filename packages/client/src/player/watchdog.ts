@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Stall watchdog (from app-share's viewer/watchdog.js): while frames should be arriving,
+// Stall watchdog (PLANO 10, from app-share's viewer/watchdog.js): while frames should be arriving,
 // `framesDecoded` must grow. When it stops for `stallMs`, ask the source to pull again, then wait
 // longer before each next try (exponential backoff) until frames flow again. Pure: the player
 // feeds it one reading per second.

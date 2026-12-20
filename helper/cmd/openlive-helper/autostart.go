@@ -22,7 +22,7 @@ const autostartUsage = `Usage: openlive-helper autostart enable|disable|status [
   status   say whether it is on and what it runs
 `
 
-// runAutostart writes or removes the XDG autostart entry (off by default).
+// runAutostart writes or removes the XDG autostart entry (PLANO.md §9.5, off by default).
 func runAutostart(args []string, out io.Writer) error {
 	if len(args) == 0 || args[0] == "-h" || args[0] == "--help" {
 		fmt.Fprint(os.Stderr, autostartUsage)

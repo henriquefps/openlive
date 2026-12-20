@@ -9,7 +9,7 @@ import { claimAdmin } from '../../api/admin.ts';
 import { errorBodyOf } from '../../api/client.ts';
 import { translateError } from '../../i18n/errors.ts';
 
-/** The install-code form: the first person with the code becomes the admin. */
+/** The install-code form (PLANO 15.1 step 1): the first person with the code becomes the admin. */
 export function ClaimForm({ onClaimed }: { onClaimed: () => void }) {
   const { t } = useTranslation();
   const inputId = useId();

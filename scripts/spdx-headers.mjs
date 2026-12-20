@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Every source file starts with an SPDX license line (CONTRIBUTING.md). CI runs the
+// Every source file starts with an SPDX license line (ADR 0006, CONTRIBUTING.md). CI runs the
 // check; the fix adds the line where it is missing, after a shebang if there is one.
 //
 //   node scripts/spdx-headers.mjs          # check, exit 1 listing the files without it

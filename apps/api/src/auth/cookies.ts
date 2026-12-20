@@ -8,10 +8,10 @@ import { readCookie } from './session';
 // The login cookies. All are HttpOnly and SameSite=Lax (Lax so that the top-level redirect back
 // from Discord or from the e-mail link carries them); Secure everywhere but http://localhost.
 //
-// On https origins every name has the __Host- prefix (L3): the
-// browser then only accepts the cookie from this exact host, with Secure and Path=/, so a
-// sibling subdomain of a shared parent domain cannot plant or shadow one. Plain-http localhost
-// cannot have Secure cookies, so local development keeps the plain names.
+// On https origins every name has the __Host- prefix: the browser then only accepts the cookie
+// from this exact host, with Secure and Path=/, so a sibling subdomain of a shared parent domain
+// cannot plant or shadow one. Plain-http localhost cannot have Secure cookies, so local
+// development keeps the plain names.
 
 /** The session id: opaque, random, stored in D1 only as its SHA-256. */
 export const SESSION_COOKIE = 'ol_session';

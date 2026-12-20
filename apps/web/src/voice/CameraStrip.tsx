@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 import type { CameraClient, CameraClientState } from './camera.ts';
 import type { VoiceParticipant } from './contract.ts';
 
-// The camera strip: small tiles near the player, one per person
+// The camera strip (PLANO-VOZ-TEXTO-E-CAMERA.md 2, 5): small tiles near the player, one per person
 // in voice, with their camera on the low layer, or their avatar while it is off. Clicking a camera
 // enlarges it (the high layer) above the strip; the stream stays the centre of the room. On phones
 // the strip scrolls sideways. Video elements are muted: voices play through the voice client.

@@ -9,8 +9,8 @@ import type { Layer } from '@openlive/client';
 import type { StatsSample } from '@openlive/client';
 
 /**
- * "Stats for nerds": the last getStats() sample over the video, and the screen's side
- *: its refresh rate, the frames it presents, and a hint when the screen is
+ * "Stats for nerds" (PLANO 16): the last getStats() sample over the video, and the screen's side
+ * (PLANO-120FPS.md §4): its refresh rate, the frames it presents, and a hint when the screen is
  * slower than the stream.
  */
 export function StatsOverlay({

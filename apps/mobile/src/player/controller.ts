@@ -31,7 +31,7 @@ import type { StreamInfo, VideoCodec } from '@openlive/protocol';
 // background the media stops while the slot is kept; after a minute the slot is given back too, and
 // coming back asks for it again (a full stream shows its queue). It also carries the web's other two
 // viewer rules: the idle brake (brake 6, "Still watching?" after IDLE_MS, the slot released when
-// nobody answers) and the playback metrics, both @openlive/client's classes.
+// nobody answers) and the playback metrics (PLANO 16), both @openlive/client's classes.
 
 /** The part of RoomConnection the controller uses. */
 export interface WatchRoom {

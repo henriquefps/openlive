@@ -15,7 +15,7 @@ import { queryClient } from './query-client.ts';
 export { STATUS_RANGES };
 export type { SpaceStatus, StatusRange, StatusSummary, StatusUnavailable, TtffStats };
 
-// The space status page and the admin's view of every space: the last 24 hours or 7
+// The space status page and the admin's view of every space (PLANO 16): the last 24 hours or 7
 // days of playback and helper metrics, read by the Worker from Analytics Engine
 // (apps/api/src/metrics/status.ts).
 
@@ -45,7 +45,7 @@ export const adminStatusQuery = (range: StatusRange) =>
     refetchInterval: 60_000,
   });
 
-// The Cloudflare limits panel (apps/api/src/usage/cloudflare-limits.ts).
+// The Cloudflare limits panel (docs/adr/0044, apps/api/src/usage/cloudflare-limits.ts).
 
 export const LIMIT_METRICS = [
   'doRowsWritten',
@@ -57,9 +57,9 @@ export const LIMIT_METRICS = [
   'workerRequests',
 ] as const;
 export type LimitMetric = (typeof LIMIT_METRICS)[number];
-/** Workers Paid only (no daily Free limit): the Worker's CPU time in ms. */
+/** Workers Paid only (no daily Free limit): the Worker's CPU time in ms (docs/adr/0054). */
 export type PaidOnlyMetric = 'workerCpuMs';
-/** Where the billing cycle came from. */
+/** Where the billing cycle came from (docs/adr/0054). */
 export type CycleSource = 'detected' | 'manual' | 'calendar';
 /** Warning and critical shares of a limit (same as the API). */
 export const LIMIT_WARN_RATIO = 0.7;
@@ -120,7 +120,7 @@ export interface LimitsReport {
     paidMonthly: Record<LimitMetric, number> & Partial<Record<PaidOnlyMetric, number>>;
     paidUsdPerMillion: Record<LimitMetric, number> & Partial<Record<PaidOnlyMetric, number>>;
   };
-  /** Workers Logs events, estimated from the invocations and the sampling. */
+  /** Workers Logs events, estimated from the invocations and the sampling (docs/adr/0047). */
   logs: {
     sampling: number;
     today: LimitFigure;
@@ -149,7 +149,7 @@ export async function setWorkersPlan(plan: WorkersPlanSetting): Promise<void> {
   await queryClient.invalidateQueries({ queryKey: limitsQuery.queryKey });
 }
 
-// The limits monitor and brake (apps/api/src/usage/limits-brake.ts).
+// The limits monitor and brake (docs/adr/0054, apps/api/src/usage/limits-brake.ts).
 
 export interface BrakeSetting {
   enabled: boolean;

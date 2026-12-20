@@ -9,7 +9,7 @@ import {
   type SessionOptions as CoreSessionOptions,
 } from '@openlive/client';
 
-// The viewer's one SFU session per room is @openlive/client's RtcSession (rtc/session.ts
+// The viewer's one SFU session per room (ADR 0025) is @openlive/client's RtcSession (rtc/session.ts
 // there has the story: pre-connect, the serial queue, resets, publish and pull); this binds it to
 // the browser's RTCPeerConnection and MediaStreamTrack.
 

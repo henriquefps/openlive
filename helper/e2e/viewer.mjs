@@ -10,7 +10,7 @@
 // `wrangler dev` on localhost. Signaling runs in Node (a browser cannot set that header on a
 // WebSocket); the RTCPeerConnection runs in headless Chrome through playwright-core.
 //
-// CODEC=av1 asks for the stream's AV1 track (protocol 1.14), CODEC=h264 forces
+// CODEC=av1 asks for the stream's AV1 track (protocol 1.14, docs/adr/0043), CODEC=h264 forces
 // H.264; without it the viewer asks for nothing and gets H.264. EXPECT_CODEC fails the run unless
 // getStats reports that codec (video/AV1, video/H264) for the decoded video.
 //
@@ -137,7 +137,7 @@ try {
       .join(' '),
   );
 
-  // 1. Pre-connect: one viewer session with a data-channel offer.
+  // 1. Pre-connect: one viewer session with a data-channel offer (ADR 0025).
   const offer = await page.evaluate(async (ice) => {
     const pc = new RTCPeerConnection({ iceServers: ice, bundlePolicy: 'max-bundle' });
     window.pc = pc;
@@ -293,7 +293,7 @@ try {
     const target = want[rid];
     const start = Date.now();
     if (codec === 'av1') {
-      // The AV1 track is the top layer alone: another layer is a new pull,
+      // The AV1 track is the top layer alone (docs/adr/0043): another layer is a new pull,
       // which the Worker answers with the H.264 track (and the top layer with AV1 again).
       codec = (await subscribe(rid)).codec ?? 'h264';
       await until((v) => v.height === target[1] && v.framesDecoded > 0, 15000);

@@ -41,7 +41,7 @@ import { formatUsd } from '../admin/format.ts';
 import { StatusBadge, type StatusTone } from '../StatusBadge.tsx';
 
 /**
- * /admin/limits: the Cloudflare limits this instance can reach. On Workers Free, each
+ * /admin/limits: the Cloudflare limits this instance can reach (docs/adr/0044). On Workers Free, each
  * daily cap's use today (UTC) and over the last 24 hours: Cloudflare documents a reset at 00:00
  * UTC, but a block has outlasted it, so both are shown; the app stops at 100 %. On Workers Paid,
  * the month so far against the included amounts with the overage at list prices, plus whether
@@ -94,7 +94,7 @@ function useFormat() {
 type RowId = LimitMetric | 'workerCpuMs' | 'logEvents';
 
 /**
- * The Worker's CPU time on Workers Paid: included per billing cycle, then billed per
+ * The Worker's CPU time on Workers Paid (docs/adr/0054): included per billing cycle, then billed per
  * million ms. Workers Free has no daily CPU total, so it is a Paid-only line; null elsewhere.
  */
 function cpuOf(data: LimitsReport, paid: boolean) {
@@ -353,7 +353,7 @@ function Row({ metric, data, paid }: { metric: LimitMetric; data: LimitsReport; 
 }
 
 /**
- * Workers Logs events: no Cloudflare analytics field counts them, so the API
+ * Workers Logs events (docs/adr/0047): no Cloudflare analytics field counts them, so the API
  * estimates them from the invocations and the deployed sampling rate. Past the free limit
  * Cloudflare keeps 1 % of the logs; nothing in the app stops.
  */

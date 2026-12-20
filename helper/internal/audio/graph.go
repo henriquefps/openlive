@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Package audio captures one application's audio on Linux: a
+// Package audio captures one application's audio on Linux (PLANO.md §8.6, ADR 0029): a
 // capture node that PipeWire never connects on its own (node.autoconnect=false), linked
 // only to the chosen app's output ports, so other apps (a Discord call) stay out.
 //
@@ -290,7 +290,7 @@ func (g Graph) VoiceSinks() []Node {
 }
 
 // PlaysVoice reports whether a playback stream carries Openlive voice, which no capture
-// may take: the voice sink's own output to the speakers, or a stream that
+// may take (ADR 0045): the voice sink's own output to the speakers, or a stream that
 // plays into a voice sink. Links say where a stream plays now (streams move); a stream
 // not linked into any sink yet is judged by the target it asked for.
 func (g Graph) PlaysVoice(n Node) bool {

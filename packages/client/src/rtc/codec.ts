@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { VideoCodec } from '@openlive/protocol';
 
-// Which video codec this device asks for (protocol 1.14). A stream may publish its
+// Which video codec this device asks for (docs/adr/0043, protocol 1.14). A stream may publish its
 // top layer in AV1 beside H.264; the viewer asks for AV1 when its device can decode it, and the
 // Worker answers with the AV1 track for a top-layer pull where the room allows AV1 for the
 // stream's preset. A stalled AV1 pull is pulled again in H.264 (rtc/source.ts); when its decoder

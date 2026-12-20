@@ -27,7 +27,7 @@ import (
 	"github.com/henriquefps/openlive/helper/internal/sidecar"
 )
 
-// The macOS backend: the Swift sidecar openlive-capture (helper/macos-capture)
+// The macOS backend (PLANO.md §9.3): the Swift sidecar openlive-capture (helper/macos-capture)
 // captures with ScreenCaptureKit and encodes with VideoToolbox; this side starts it, lists
 // sources through it and turns its socket into a Stream. Nothing here needs macOS, so the
 // tests run it against a fake sidecar on Linux; macos_darwin.go only says it is available.
@@ -349,7 +349,7 @@ func locate(s MacSources, ref sidecar.SourceRef) (w, h int, hz float64, win *Mac
 
 // audioConfig is whose audio goes with the capture: the window's app for "window", else the
 // app named. One app only, so a browser in an Openlive voice channel is never captured unless
-// it is the app chosen; the browser warning covers that case.
+// it is the app chosen; the browser warning covers that case (ADR 0045).
 func (b *MacBackend) audioConfig(s MacSources, win *MacWindow) (*sidecar.AudioConfig, error) {
 	switch b.opts.AudioApp {
 	case "":
@@ -697,7 +697,7 @@ func (s *macStream) layerIndex(rid string) (int, error) {
 }
 
 // SetBitrate changes one layer's bitrate in place. VideoToolbox emits no IDR for it; the
-// data-rate window stays the same (the fixed VBV as time).
+// data-rate window stays the same (the fixed VBV as time, ADR 0030).
 func (s *macStream) SetBitrate(rid string, kbps int) error {
 	i, err := s.layerIndex(rid)
 	if err != nil {
@@ -733,7 +733,7 @@ func (s *macStream) EncoderName() string {
 }
 
 // AudioApp is the app whose audio the stream carries: its name and bundle id, which the
-// browser check reads.
+// browser check reads (ADR 0045).
 func (s *macStream) AudioApp() (AudioApp, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

@@ -16,7 +16,7 @@ import {
   verify,
 } from './auth-helpers';
 
-// Invite-only sign-up (platform setting `signup`): both login methods × both
+// Invite-only sign-up (platform setting `signup`, PLANO 6.1, 6.4.7): both login methods × both
 // modes × (existing account, new account with a valid invite or room code, an unusable one, none),
 // the instance-claim exception, and e-mail neutrality. No login ever takes a use of an invite.
 
@@ -350,7 +350,7 @@ describe('invite-only sign-up, e-mail magic link', () => {
       if (!login.sent) return;
       expectSession(login.res);
       expect(await identityOwner('email', email)).not.toBeNull();
-      // Tokens live in D1 only as hashes: the raw invite token is never stored.
+      // Tokens live in D1 only as hashes (PLANO 5): the raw invite token is never stored.
       if (context.invite) {
         const rows = await env.DB.prepare('SELECT signup_json FROM email_tokens WHERE email = ?')
           .bind(email)

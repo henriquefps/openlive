@@ -531,7 +531,7 @@ const platformRules: Row[] = [
       }),
     ),
   ]),
-  // The helper download: the platform admin, or a member of any space.
+  // The helper download (PLANO 17.2): the platform admin, or a member of any space.
   ...([true, false] as const).flatMap((memberOfAnySpace) => [
     row({
       name: `helper.download as platform admin (member of a space: ${memberOfAnySpace})`,
@@ -742,7 +742,7 @@ const generalRules: Row[] = [
 
 // Actions the REST routes need beyond the matrix rows (space reads, quick room and invite upkeep).
 const restRules: Row[] = [
-  // The space status page: the space's managers and the platform admin.
+  // The space status page (PLANO 16): the space's managers and the platform admin.
   ...ROLES.map((role) =>
     row({
       name: `${role} ${role === 'owner' || role === 'admin' ? 'sees' : 'does not see'} the space status`,
@@ -821,7 +821,7 @@ const restRules: Row[] = [
   ]),
 ];
 
-// Room capabilities: stream actions need the stream capability;
+// Room capabilities (PLANO-VOZ-TEXTO-E-CAMERA.md 0): stream actions need the stream capability;
 // the permission to stream does not depend on it.
 const capabilityRules: Row[] = [
   ...ROLES.flatMap((role) => [
@@ -902,7 +902,7 @@ const capabilityRules: Row[] = [
   }),
 ];
 
-// Voice: one row per cell of its matrix (action x role), then the
+// Voice (PLANO-VOZ-TEXTO-E-CAMERA.md 3): one row per cell of its matrix (action x role), then the
 // capability, the room setting and the targets of moderation.
 const VOICE = { stream: true, voice: true, camera: false, text: true };
 const NO_VOICE = { stream: true, voice: false, camera: false, text: true };
@@ -1058,7 +1058,7 @@ const voiceRules: Row[] = [
   ]),
 ];
 
-// Cameras: one row per cell of the camera matrix, then the
+// Cameras (PLANO-VOZ-TEXTO-E-CAMERA.md 3): one row per cell of the camera matrix, then the
 // capability (camera needs voice), the room's guestsCanUseCamera and moderation targets.
 const CAMERA = { stream: true, voice: true, camera: true, text: true };
 const cameraRoom = (extra: Partial<RoomRef> = {}) => room({ capabilities: CAMERA, ...extra });
@@ -1085,7 +1085,7 @@ const cameraMatrix: Row[] = ROLES.flatMap((role) => [
   }),
 ]);
 
-// Text chat: one row per cell of its matrix, then the capability,
+// Text chat (PLANO-VOZ-TEXTO-E-CAMERA.md 11): one row per cell of its matrix, then the capability,
 // the room setting and the authors whose messages a moderator may delete.
 const TEXT = { stream: true, voice: false, camera: false, text: true };
 const NO_TEXT = { stream: true, voice: true, camera: false, text: false };
@@ -1313,9 +1313,9 @@ describe('can()', () => {
   describe('general rules', () => run(generalRules));
   describe('REST-only actions', () => run(restRules));
   describe('room capabilities', () => run(capabilityRules));
-  describe('voice matrix', () => run(voiceMatrix));
+  describe('voice matrix (PLANO-VOZ-TEXTO-E-CAMERA.md 3)', () => run(voiceMatrix));
   describe('voice rules', () => run(voiceRules));
-  describe('camera matrix', () => run(cameraMatrix));
+  describe('camera matrix (PLANO-VOZ-TEXTO-E-CAMERA.md 3)', () => run(cameraMatrix));
   describe('camera rules', () => run(cameraRules));
 
   it('covers every cell of the camera matrix', () => {
@@ -1325,7 +1325,7 @@ describe('can()', () => {
     ).filter((c) => !covered.has(c));
     expect(missing).toEqual([]);
   });
-  describe('chat matrix', () => run(chatMatrix));
+  describe('chat matrix (PLANO-VOZ-TEXTO-E-CAMERA.md 11)', () => run(chatMatrix));
   describe('chat rules', () => run(chatRules));
 
   it('covers every cell of the chat matrix', () => {

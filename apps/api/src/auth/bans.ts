@@ -2,7 +2,7 @@
 import { sha256Hex } from '../db/util';
 import type { Provider } from './accounts';
 
-// Platform bans: a banned account cannot sign in, and its login identities are
+// Platform bans (PLANO 6.4.3): a banned account cannot sign in, and its login identities are
 // recorded so that a new sign-up with the same Discord account or e-mail address is refused too,
 // also after the account was deleted. banned_identities keeps only a hash of each identity.
 

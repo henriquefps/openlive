@@ -36,7 +36,7 @@ headroom.
 There is no server to patch, no certificate to renew, no UDP port range to open, no TURN server
 to run, no database to back up and no process to restart at 3 a.m. `pnpm run setup` creates
 everything and deploys; running it again updates. This is what makes "host your own Discord
-alternative" realistic for someone who is not a sysadmin, which is the point of the project.
+alternative" realistic for someone who is not a sysadmin, which is the point of the project ([ADR 0041](adr/0041-private-alternative-to-discord.md), [PLANO-OPEN-SOURCE.md](planos/PLANO-OPEN-SOURCE.md)).
 
 ### 3. A global network, close to every viewer
 
@@ -44,7 +44,7 @@ The SFU is anycast: each person connects to the nearest Cloudflare location, and
 backbone carries the media between locations. Friends in different cities, or countries, each get
 a short first hop. A single server in one city cannot do that, and for real-time media the
 distance shows up directly as latency (about 100 ms glass-to-glass today,
-evidence.md).
+[evidence.md](architecture/evidence.md)).
 
 ### 4. Everything in one place
 
@@ -81,7 +81,7 @@ work of running a media server.
 - **Free-tier limits are daily hard caps.** On Workers Free, going over a daily limit stops the app
   until 00:00 UTC. On 2026-10-28 the Durable Objects SQLite limit (100,000 rows written a day) did
   exactly that, because the rooms wrote far more than they needed to (a web tab left open on a
-  stream wrote about 34,000 rows a day). The fix
+  stream wrote about 34,000 rows a day). The fix ([ADR 0044](adr/0044-do-writes-in-free-tier.md))
   cuts those writes by more than ten times (a group of five streaming and talking 3 hours a day now
   writes about 1,600 rows a day), keeps them under budgets that CI checks for every free limit the
   app can reach, and adds a "Cloudflare limits" panel to the admin overview: today's use of each

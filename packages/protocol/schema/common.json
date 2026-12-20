@@ -41,7 +41,7 @@
     },
     "Role": {
       "title": "Role",
-      "description": "Role in a space.",
+      "description": "Role in a space (PLANO.md 6.4.3).",
       "type": "string",
       "enum": ["owner", "admin", "member", "guest"]
     },
@@ -63,19 +63,19 @@
     },
     "Preset": {
       "title": "Preset",
-      "description": "Quality preset: text = text and code, game, max = 1440p60, native = native resolution up to 4K60; since 1.8 game120 = 1080p120 and max120 = 1440p120, with only the top simulcast layer at 120 fps.",
+      "description": "Quality preset (PLANO.md 8.2): text = text and code, game, max = 1440p60, native = native resolution up to 4K60; since 1.8 game120 = 1080p120 and max120 = 1440p120 (PLANO-120FPS.md), with only the top simulcast layer at 120 fps.",
       "type": "string",
       "enum": ["text", "game", "max", "native", "game120", "max120"]
     },
     "StreamOrigin": {
       "title": "StreamOrigin",
-      "description": "Who publishes a stream (since 1.22): the native helper, or a desktop browser tab (a fallback with limited quality, up to 1080p60). Absent on StreamInfo means helper.",
+      "description": "Who publishes a stream (since 1.22): the native helper, or a desktop browser tab (a fallback with limited quality, up to 1080p60, docs/adr/0055-browser-go-live-fallback.md). Absent on StreamInfo means helper.",
       "type": "string",
       "enum": ["helper", "browser"]
     },
     "VideoCodec": {
       "title": "VideoCodec",
-      "description": "A video codec (since 1.14). Every stream publishes H.264; a stream may also publish its top layer in AV1 on a second video track, which only viewers whose browser decodes AV1 pull, on the top layer.",
+      "description": "A video codec (PLANO.md 8.3; since 1.14). Every stream publishes H.264; a stream may also publish its top layer in AV1 on a second video track, which only viewers whose browser decodes AV1 pull, on the top layer (docs/adr/0043-av1-second-track.md).",
       "type": "string",
       "enum": ["h264", "av1"]
     },
@@ -248,7 +248,7 @@
     },
     "RoomSettings": {
       "title": "RoomSettings",
-      "description": "Effective limits of the room, already reduced by the platform and space ceilings.",
+      "description": "Effective limits of the room, already reduced by the platform and space ceilings (PLANO.md 6.4.6, 7).",
       "type": "object",
       "properties": {
         "maxStreams": {
@@ -277,7 +277,7 @@
         "maxVoiceParticipants": {
           "type": "integer",
           "minimum": 0,
-          "description": "Most people in the voice channel at once (since 1.10, default 12). Voice does not use viewer slots."
+          "description": "Most people in the voice channel at once (since 1.10; default 12, PLANO-VOZ-TEXTO-E-CAMERA.md 7). Voice does not use viewer slots."
         },
         "guestsCanSpeak": {
           "type": "boolean",
@@ -286,11 +286,11 @@
         "maxCameras": {
           "type": "integer",
           "minimum": 0,
-          "description": "Most cameras on at once in the voice channel (since 1.12, default 6). Cameras cost egress: every camera is pulled by everyone else in voice."
+          "description": "Most cameras on at once in the voice channel (since 1.12; default 6, PLANO-VOZ-TEXTO-E-CAMERA.md 6). Cameras cost egress: every camera is pulled by everyone else in voice."
         },
         "guestsCanUseCamera": {
           "type": "boolean",
-          "description": "Whether guests may turn a camera on (since 1.12, default false). A room setting."
+          "description": "Whether guests may turn a camera on (since 1.12; default false, PLANO-VOZ-TEXTO-E-CAMERA.md 3). A room setting."
         },
         "chatRetentionDays": {
           "$ref": "#/$defs/ChatRetentionDays",
@@ -306,7 +306,7 @@
             "$ref": "#/$defs/Preset"
           },
           "uniqueItems": true,
-          "description": "The presets whose streams also publish an AV1 track, for viewers that decode AV1 (since 1.14). Absent or empty: H.264 only. Set by the platform admin (\"Allow AV1\", then a codec choice per preset); always within allowedPresets."
+          "description": "The presets whose streams also publish an AV1 track, for viewers that decode AV1 (since 1.14; docs/adr/0043-av1-second-track.md). Absent or empty: H.264 only. Set by the platform admin (\"Allow AV1\", then a codec choice per preset); always within allowedPresets."
         },
         "av1QualityPresets": {
           "type": "array",
@@ -314,7 +314,7 @@
             "$ref": "#/$defs/Preset"
           },
           "uniqueItems": true,
-          "description": "Since 1.17: the presets among av1Presets whose AV1 track sends as much as the H.264 top layer, for a sharper picture (\"AV1: quality\"). The other av1Presets save data: their AV1 track sends about 65 % of it. Absent or empty: every AV1 preset saves data."
+          "description": "Since 1.17: the presets among av1Presets whose AV1 track sends as much as the H.264 top layer, for a sharper picture (\"AV1: quality\", docs/adr/0046-av1-modes.md). The other av1Presets save data: their AV1 track sends about 65 % of it. Absent or empty: every AV1 preset saves data."
         }
       },
       "required": ["maxStreams", "maxViewersPerStream", "maxBitrateKbps", "allowedPresets"],
@@ -322,7 +322,7 @@
     },
     "Capability": {
       "title": "Capability",
-      "description": "A room capability: stream = the stream grid and player, voice = the voice channel, camera = cameras in the voice channel (needs voice), text = the text chat. Since 1.9.",
+      "description": "A room capability (PLANO-VOZ-TEXTO-E-CAMERA.md 0): stream = the stream grid and player, voice = the voice channel, camera = cameras in the voice channel (needs voice), text = the text chat. Since 1.9.",
       "type": "string",
       "enum": ["stream", "voice", "camera", "text"]
     },
@@ -420,7 +420,7 @@
     },
     "ChatRetentionDays": {
       "title": "ChatRetentionDays",
-      "description": "Text chat retention in days (since 1.11): 0 = no history (the messages go when the room empties), 7, 30 (the default) or 90.",
+      "description": "Text chat retention in days (PLANO-VOZ-TEXTO-E-CAMERA.md 11, since 1.11): 0 = no history (the messages go when the room empties), 7, 30 (the default) or 90.",
       "type": "integer",
       "enum": [0, 7, 30, 90]
     },
@@ -524,7 +524,7 @@
         },
         "codec": {
           "$ref": "#/$defs/VideoCodec",
-          "description": "The video track's codec (since 1.14); absent means h264. An AV1 track is the stream's top layer alone, without rids: the SFU cannot switch layers inside an AV1 simulcast track."
+          "description": "The video track's codec (since 1.14); absent means h264. An AV1 track is the stream's top layer alone, without rids: the SFU cannot switch layers inside an AV1 simulcast track (docs/adr/0043-av1-second-track.md)."
         }
       },
       "required": ["name", "kind"],
@@ -532,7 +532,7 @@
     },
     "QualityCap": {
       "title": "QualityCap",
-      "description": "Economy mode: the most a stream may publish while the instance's usage is above 90 % of its monthly limit. The helper fits its preset and bitrate under it; viewers start on the middle layer.",
+      "description": "Economy mode (PLANO.md 15, brake 3): the most a stream may publish while the instance's usage is above 90 % of its monthly limit. The helper fits its preset and bitrate under it; viewers start on the middle layer.",
       "type": "object",
       "properties": {
         "maxHeight": {
@@ -634,11 +634,11 @@
         },
         "thumbnailAt": {
           "$ref": "#/$defs/UnixMs",
-          "description": "When the stream's latest thumbnail was stored, which is also its version: GET /api/streams/:streamId/thumbnail?v=<thumbnailAt>. Absent while there is none."
+          "description": "When the stream's latest thumbnail was stored (PLANO.md 6.4.9), which is also its version: GET /api/streams/:streamId/thumbnail?v=<thumbnailAt>. Absent while there is none."
         },
         "qualityCap": {
           "$ref": "#/$defs/QualityCap",
-          "description": "Present while economy mode caps the stream."
+          "description": "Present while economy mode caps the stream (PLANO.md 15, brake 3)."
         },
         "layers": {
           "$ref": "#/$defs/VideoLayers",
@@ -774,11 +774,11 @@
       },
       "required": ["roomId", "sourceId", "preset"],
       "additionalProperties": false,
-      "description": "The helper's current stream. A helper streams one source at a time."
+      "description": "The helper's current stream. A helper streams one source at a time (PLANO.md 9.5)."
     },
     "HelperAudioApp": {
       "title": "HelperAudioApp",
-      "description": "The app whose audio a stream captures (since 1.16): its name as the OS gives it, its process and, when it looks like a web browser, the browser family. The web warns when that is the browser it plays voice in.",
+      "description": "The app whose audio a stream captures (since 1.16): its name as the OS gives it, its process and, when it looks like a web browser, the browser family. The web warns when that is the browser it plays voice in (docs/adr/0045).",
       "type": "object",
       "properties": {
         "name": {
@@ -809,7 +809,7 @@
     },
     "VoiceSink": {
       "title": "VoiceSink",
-      "description": "The helper's virtual speaker for voice playback (since 1.16): app-audio capture never takes what is played into it, and it plays on the user's speakers. The web finds it among the browser's audio outputs by label.",
+      "description": "The helper's virtual speaker for voice playback (since 1.16, docs/adr/0045): app-audio capture never takes what is played into it, and it plays on the user's speakers. The web finds it among the browser's audio outputs by label.",
       "type": "object",
       "properties": {
         "name": {

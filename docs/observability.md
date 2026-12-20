@@ -16,11 +16,11 @@ The Cloudflare limits (Workers, Durable Objects, D1) are read by the limits moni
 minutes from the GraphQL Analytics API, stored in D1 (`platform_settings` `limits_snapshot`) and
 shown on the admin's Limits brake screen (`/admin/limits-brake`); the platform admins get an e-mail at 50 %, 70 % and the
 brake's share, once a day each, and the brake pauses the instance at its share
-(`apps/api/src/usage/limits-monitor.ts`). On
+([ADR 0054](adr/0054-limits-monitor-and-brake.md), `apps/api/src/usage/limits-monitor.ts`). On
 Workers Paid, also turn on Cloudflare's billing usage notifications.
 
 The usage meter (egress, viewer and stream minutes per day for the quota) is separate and stays in
-D1 (`usage_daily`); these metrics are for quality, not billing.
+D1 (`usage_daily`, PLANO.md §15); these metrics are for quality, not billing.
 
 ## Workers Analytics Engine
 

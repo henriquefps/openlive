@@ -43,7 +43,7 @@ import { translateError } from '../../i18n/errors.ts';
 import { CreateSpaceDialog } from '../SpacesPage.tsx';
 import { CreateInviteDialog } from '../space/InvitesTab.tsx';
 
-// /admin/setup: the platform admin's onboarding wizard. Seven steps; every one can be
+// /admin/setup: the platform admin's onboarding wizard (PLANO 15.1). Seven steps; every one can be
 // skipped for now, and the step is saved so the wizard resumes where it was left.
 
 export const SETUP_STEPS = [
@@ -360,7 +360,7 @@ function ChecksStep() {
   );
 }
 
-/** Decision 24: usage above the free quota is billed, so the warning is not optional. */
+/** Decision 24 (PLANO 15): usage above the free quota is billed, so the warning is not optional. */
 function CostWarning() {
   const { t } = useTranslation();
   return (

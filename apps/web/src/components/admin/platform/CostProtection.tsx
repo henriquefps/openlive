@@ -97,7 +97,7 @@ const LINK =
 
 /**
  * /admin/how-it-works: the cost protection layers in the order they act, what each stops and
- * when, each with its state now and a way to its own screen.
+ * when, each with its state now and a way to its own screen (PLANO 15, ADRs 0005, 0037, 0053, 0054).
  */
 export function HowItWorks({ state }: { state: PlatformState }) {
   const { t } = useTranslation();
@@ -177,7 +177,7 @@ export function HowItWorks({ state }: { state: PlatformState }) {
 }
 
 /**
- * /admin/breaker: the per-object circuit breaker. Nothing to set; its state is
+ * /admin/breaker: the per-object circuit breaker (docs/adr/0053). Nothing to set; its state is
  * always on, and the trips come from the status metrics (one Analytics Engine point per trip).
  */
 export function BreakerPanel({ state }: { state: PlatformState }) {

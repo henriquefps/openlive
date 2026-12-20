@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Voice settings this browser remembers are @openlive/client's
+// Voice settings this browser remembers (PLANO-VOZ-TEXTO-E-CAMERA.md 2) are @openlive/client's
 // (voice/prefs.ts there, on localStorage when the platform has one).
 
 export {

@@ -1,11 +1,11 @@
 # openlive-helper
 
-The native streaming helper. It has three `MediaBackend`s:
+The native streaming helper (PLANO.md §9). It has three `MediaBackend`s:
 
-- the **synthetic test source** ("helper de teste"): a moving test pattern with a
+- the **synthetic test source** ("helper de teste", PLANO.md §20): a moving test pattern with a
   frame counter and a millisecond wall clock (so latency can be read on the viewer), encoded as
   three simulcast layers, plus a 440 Hz Opus test tone;
-- the **Linux screen backend**: a monitor or a window through the Wayland
+- the **Linux screen backend** (PLANO.md §8.5, §9.3): a monitor or a window through the Wayland
   ScreenCast portal and PipeWire, scaled on the GPU, NVENC or VA-API (x264 as the fallback), plus the
   audio of one app;
 - the **macOS screen backend** (added after the Linux backend): a display or a window through the Swift sidecar
@@ -32,7 +32,7 @@ openlive-helper debug ping [--x 0.5] [--y 0.5] [--name Test] [--color olive] [--
 only tells the layers apart through the rid/mid header extensions. It sends a PLI on the top layer
 every `--pli-every` and logs fps, bitrate and forced-IDR delay per layer every `--stats-every`.
 
-`run` keeps an outbound WebSocket to the user hub (`/ws/hub`): no port is opened on
+`run` keeps an outbound WebSocket to the user hub (`/ws/hub`, PLANO.md §9.4): no port is opened on
 this machine, and the web's "Go live" screen lists the sources, starts, pauses, changes the preset
 and stops streams through it, from any of the user's devices. The web lists the Linux backend's
 "choose a screen" and "choose a window", which always show the system dialog (a window can send its
@@ -133,7 +133,7 @@ source_hidden}` and shows black, restoring it resumes. `--still-pause <d>` adds 
   source pauses the video only. Linux and macOS behave the same: the curtain covers video and
   audio. In `stream`, `SIGUSR1` toggles it. Other compositors: no names, no
   window matching, no minimized pause (logged).
-- **App audio**. `--audio-app <name>` captures one app: a capture node with
+- **App audio** (ADR 0029). `--audio-app <name>` captures one app: a capture node with
   `node.autoconnect=false`, linked only to that app's playback ports; links from anything else
   into it are removed, and new streams of the app are linked as they appear (checked every
   second). `--audio-app window` takes the shared window's process and its children (browsers
@@ -154,7 +154,7 @@ source_hidden}` and shows black, restoring it resumes. `--still-pause <d>` adds 
   registry, a `pw_stream` and link-factory proxies inside the helper process, the one place
   where a stall would reach the video (the design's own consequence); the child processes keep
   that failure apart, and the Flatpak runtime ships them too (`pw-record`, `pw-link`, `pw-dump`).
-- **Voice sink**. Sharing a browser window with its audio would also capture the
+- **Voice sink** (ADR 0045). Sharing a browser window with its audio would also capture the
   voice channel that browser plays. While `run` runs, the helper keeps a virtual speaker,
   "Openlive – voice" (`node.name=openlive-voice`, a `pw-loopback` child process), reports it in
   `helper.status.voiceSink`, and the web plays voice and its notice sounds into it. The sink plays
@@ -170,7 +170,7 @@ source_hidden}` and shows black, restoring it resumes. `--still-pause <d>` adds 
 
 ## Desktop: tray, shortcuts, notifications, autostart (`run`)
 
-`run` lives in the system tray; the web stays the interface. Every part is
+`run` lives in the system tray (PLANO.md §9.5); the web stays the interface. Every part is
 optional: where the desktop lacks one, the helper logs it once and keeps running headless, and the
 web still controls it.
 
@@ -205,7 +205,7 @@ web still controls it.
   when the system locale is Portuguese.
 - **Restart after a crash** (Linux): `run` starts a copy of itself and starts it again after a
   crash (a fatal signal, or a Go panic after 10 s), after 1, 2, 5, 10 and 30 s. It gives up
-  after 5 crashes in 10 minutes. Quit, Ctrl+C and logout end it. Set
+  after 5 crashes in 10 minutes. Quit, Ctrl+C and logout end it (ADR 0050). Set
   `OPENLIVE_HELPER_SUPERVISED=1` to run it in one process (debuggers). If driver crashes come
   back, the next step is the encoder in a child process.
 - **Autostart**: `openlive-helper autostart enable` writes
@@ -272,8 +272,8 @@ openlive-helper doctor                                    # macOS version, Scree
   picker, unlike Wayland), with a thumbnail for the web's picker (macOS 14+). A window's own app
   audio can go with it (`--audio-app window`, the web's "with audio"); a display takes the app
   named with `--audio-app`. Only that app is captured, so a browser in an Openlive voice channel
-  is left out unless it is the app shared, which shows the browser warning (the bundle id is reported as the binary: `com.google.Chrome`, `com.apple.Safari`…).
-  There is no voice sink on macOS: the voice sink is PipeWire's.
+  is left out unless it is the app shared, which shows the browser warning (ADR 0045; the bundle id is reported as the binary: `com.google.Chrome`, `com.apple.Safari`…).
+  There is no voice sink on macOS: the voice sink is PipeWire's (ADR 0045).
 - **Layers.** As on Linux: the preset's heights at the source's aspect ratio (a 3440x1440
   display at 1080p60 is 2576x1080, h 1728x720, q 1152x480), widths multiples of 16, never above
   the display's refresh rate. The sidecar encodes all three from one capture. A closed window
@@ -332,7 +332,7 @@ the stream loses frame rate before it blocks up. Without it (`--llrc off` in the
 is dropped, but the bitrate overshoots by ~40 % and each frame waits ~30 ms in the encoder.
 
 **Install (the app).** Releases are **Openlive Helper.app**, universal, signed with a Developer
-ID, notarized, in `openlive-helper-<version>-macos.dmg`, which members download from
+ID, notarized, in `openlive-helper-<version>-macos.dmg` (ADR 0048), which members download from
 the instance's `/download`:
 
 1. Open the disk image and drag **Openlive Helper** onto Applications.
@@ -356,7 +356,7 @@ appear for about 2 s at that point of the streamer's screen, in the viewer's col
 (ring, dot, crosshair, star). Nothing is injected: the marker takes no input, so clicks go to what
 is under it, and it never takes the keyboard.
 
-- **Drawing** (`internal/overlay`): the helper's own small Wayland client, pure Go,
+- **Drawing** (`internal/overlay`, docs/adr/0052): the helper's own small Wayland client, pure Go,
   drawing in shared memory with `golang.org/x/image`; no Qt or GTK, so the tarball and the
   Flatpak need nothing more than the Wayland socket. Each ping is a small surface on the layer
   shell's overlay layer (above fullscreen windows, with an empty input region), created when the
@@ -377,31 +377,31 @@ test -tags integration ./internal/overlay/` draws one and checks the click-throu
 
 ## Layout
 
-| Package               | What                                                                                                                                                                                                                                                                            |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cmd/openlive-helper` | CLI.                                                                                                                                                                                                                                                                            |
-| `internal/media`      | `MediaBackend` / `Stream` (§9.3), presets, the GStreamer test backend (go-gst), the Linux screen backend, the macOS backend (the sidecar's process and socket), encoder choice (NVENC → VA-API → x264; VideoToolbox on macOS), PLI/FIR → IDR limiter (rate-limited, coalesced). |
-| `internal/sidecar`    | The macOS sidecar's wire format (length-prefixed messages), mirrored by `macos-capture/Sources/CaptureProtocol`.                                                                                                                                                                |
-| `macos-capture/`      | The Swift sidecar: ScreenCaptureKit capture, VideoToolbox encode, Opus, the bench (`macos-capture/README.md`).                                                                                                                                                                  |
-| `internal/portal`     | xdg-desktop-portal ScreenCast sessions, the rotating restore token and the chosen source (`screencast.json`), the restored-source check.                                                                                                                                        |
-| `internal/compositor` | KWin queries through a scripting callback: outputs by name, windows and their minimized state, matching a stream to its output or window.                                                                                                                                       |
-| `internal/overlay`    | Viewers' pointer pings on the streamer's screen: a minimal pure-Go Wayland client (layer shell, `wl_shm`), the animation and drawing, mapping a ping to the shared output or window.                                                                                            |
-| `internal/audio`      | PipeWire graph model (`pw-dump`), per-app selection, the link plan, the `pw-record`/`pw-link` capture, the voice sink (`pw-loopback`).                                                                                                                                          |
-| `internal/rtc`        | pion publisher: one simulcast track (one encoding per layer), the AV1 top-layer track + Opus, the rid/mid stamper, GCC → encoder bitrate with hysteresis and a loss watchdog (§8.4), the `Signaler` interface, the loopback.                                                    |
-| `internal/api`        | REST client (pairing, `/api/rtc/*` signaling) and the room WebSocket client, on the generated types in `packages/protocol/go`.                                                                                                                                                  |
-| `internal/tray`       | StatusNotifierItem and DBusMenu, the menu state machine, the icons drawn from the app glyph.                                                                                                                                                                                    |
-| `internal/hotkeys`    | Shortcut config parsing, the GlobalShortcuts portal session, and the triggers as macOS key codes.                                                                                                                                                                               |
-| `internal/macagent`   | The macOS desktop agent (`openlive-capture agent`): menu bar item, UserNotifications and Carbon shortcuts over the sidecar protocol.                                                                                                                                            |
-| `internal/notify`     | Notification policy, the notice sounds, the network-unstable watch, the D-Bus notifier.                                                                                                                                                                                         |
-| `internal/autostart`  | The XDG autostart entry and the application entry the portals need.                                                                                                                                                                                                             |
-| `internal/single`     | The one-`run`-per-instance lock.                                                                                                                                                                                                                                                |
-| `internal/i18n`       | Desktop strings, English and pt-BR.                                                                                                                                                                                                                                             |
-| `internal/store`      | Keyring and file token stores, the config file (with its `desktop` block).                                                                                                                                                                                                      |
+| Package               | What                                                                                                                                                                                                                                                                                      |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cmd/openlive-helper` | CLI.                                                                                                                                                                                                                                                                                      |
+| `internal/media`      | `MediaBackend` / `Stream` (§9.3), presets, the GStreamer test backend (go-gst), the Linux screen backend, the macOS backend (the sidecar's process and socket), encoder choice (NVENC → VA-API → x264; VideoToolbox on macOS), PLI/FIR → IDR limiter (rate-limited, coalesced; ADR 0030). |
+| `internal/sidecar`    | The macOS sidecar's wire format (length-prefixed messages), mirrored by `macos-capture/Sources/CaptureProtocol`.                                                                                                                                                                          |
+| `macos-capture/`      | The Swift sidecar: ScreenCaptureKit capture, VideoToolbox encode, Opus, the bench (`macos-capture/README.md`).                                                                                                                                                                            |
+| `internal/portal`     | xdg-desktop-portal ScreenCast sessions, the rotating restore token and the chosen source (`screencast.json`), the restored-source check.                                                                                                                                                  |
+| `internal/compositor` | KWin queries through a scripting callback: outputs by name, windows and their minimized state, matching a stream to its output or window.                                                                                                                                                 |
+| `internal/overlay`    | Viewers' pointer pings on the streamer's screen: a minimal pure-Go Wayland client (layer shell, `wl_shm`), the animation and drawing, mapping a ping to the shared output or window.                                                                                                      |
+| `internal/audio`      | PipeWire graph model (`pw-dump`), per-app selection, the link plan, the `pw-record`/`pw-link` capture, the voice sink (`pw-loopback`).                                                                                                                                                    |
+| `internal/rtc`        | pion publisher: one simulcast track (one encoding per layer, ADR 0028), the AV1 top-layer track (ADR 0043) + Opus, the rid/mid stamper, GCC → encoder bitrate with hysteresis and a loss watchdog (§8.4), the `Signaler` interface, the loopback.                                         |
+| `internal/api`        | REST client (pairing, `/api/rtc/*` signaling) and the room WebSocket client, on the generated types in `packages/protocol/go`.                                                                                                                                                            |
+| `internal/tray`       | StatusNotifierItem and DBusMenu, the menu state machine, the icons drawn from the app glyph.                                                                                                                                                                                              |
+| `internal/hotkeys`    | Shortcut config parsing, the GlobalShortcuts portal session, and the triggers as macOS key codes.                                                                                                                                                                                         |
+| `internal/macagent`   | The macOS desktop agent (`openlive-capture agent`): menu bar item, UserNotifications and Carbon shortcuts over the sidecar protocol.                                                                                                                                                      |
+| `internal/notify`     | Notification policy, the notice sounds, the network-unstable watch, the D-Bus notifier.                                                                                                                                                                                                   |
+| `internal/autostart`  | The XDG autostart entry and the application entry the portals need.                                                                                                                                                                                                                       |
+| `internal/single`     | The one-`run`-per-instance lock.                                                                                                                                                                                                                                                          |
+| `internal/i18n`       | Desktop strings, English and pt-BR.                                                                                                                                                                                                                                                       |
+| `internal/store`      | Keyring and file token stores, the config file (with its `desktop` block).                                                                                                                                                                                                                |
 
 `Stream.SetBitrate` and `Stream.RequestKeyframe` take the layer's RID, unlike the §9.3 sketch:
 each layer has its own encoder, and a PLI/FIR arrives for one layer's SSRC.
 
-Encoder rules: CBR, no B-frames, low-latency tuning, a
+Encoder rules (ADR 0030): CBR, no B-frames, low-latency tuning, a
 **fixed VBV** (250 ms at the start bitrate by default, `--vbv`; only the bitrate changes live), a **long fallback GOP**
 (10 s), and every PLI/FIR forces an IDR, at most one per 250 ms per layer with requests inside the
 window merged into one IDR at its end. x264 runs with sliced threads: with frame threads (as in the
@@ -430,7 +430,7 @@ intra-refresh option in GStreamer and `qp-min-i` barely changed the IDR size (19
 34 vs 202/180/176 KB). The default stays 250 ms: the iPhone loop of #35 was the viewer's
 re-pull (#38), not the IDR size.
 
-## 120 fps
+## 120 fps (PLANO-120FPS.md F1)
 
 - **Capture rate.** The capture asks KWin for the preset's rate (`max-framerate`). A monitor slower
   than the preset (read from `kscreen-doctor -j`: KWin's scripting API has no refresh rate) caps
@@ -456,12 +456,12 @@ re-pull (#38), not the IDR size.
   It also lists the monitors and their refresh rates. On the development machine (RTX 4080):
   NVENC 120.2 fps, level 5.2; x264 80 fps (does not hold it).
 
-## AV1
+## AV1 (docs/adr/0043)
 
 A stream can also publish its **top layer in AV1** on a second track, `<prefix>-video-av1`
 (protocol 1.14): the same size and frame rate as `f`, no simulcast, at 65 % of its bitrate to
 save data or at 100 % for a sharper picture, as the platform admin chose for the preset ("AV1:
-save data" or "AV1: quality": `RoomSettings.av1QualityPresets`, protocol 1.17).
+save data" or "AV1: quality": `RoomSettings.av1QualityPresets`, protocol 1.17) (docs/adr/0046).
 Viewers whose browser decodes AV1 pull it on the top layer; every other layer, and every other
 viewer, stays on the H.264 simulcast track.
 
@@ -506,12 +506,12 @@ experiment measured that the CPU path does not hold 1080p60). `--encoder` forces
   `gststream_gst.go` changes the bitrate live and forces IDRs. Its `Stop` drains every encoder
   (EOS) before the pipeline goes to NULL: destroying an NVENC session with frames in flight made
   the driver's completion thread read freed memory, a SIGSEGV in `libnvcuvid` seconds after a
-  preset change.
+  preset change (ADR 0050).
 - The per-layer branch after the GL mixer: NVENC `[glcolorscale] → cudaupload → nvh264enc`;
   VA-API `[glcolorscale] → gldownload → vapostproc → VAMemory NV12 → vah264enc` (gldownload
   exports a DMA-BUF and vapostproc imports it, so frames stay on the GPU where the driver allows
   it); x264 `gldownload → videoconvert → x264enc`.
-- Rules for every encoder: CBR, no B-frames, constrained baseline (what pion's fmtp
+- Rules for every encoder (ADR 0030): CBR, no B-frames, constrained baseline (what pion's fmtp
   signals and iOS plays), a long GOP, an IDR on `force-key-unit`, live `bitrate` changes, a fixed
   VBV. **VA-API caveat:** `vah264enc` applies a new bitrate by draining and resetting its GOP, so
   every change is an IDR (gst-plugins-bad 1.28 `sys/va`); the helper spaces VA bitrate changes 3 s
@@ -606,7 +606,7 @@ go test -tags integration ./internal/media/ ./internal/compositor/ ./internal/au
 
 The `integration` tag adds tests that need this desktop and are never run in CI: the Linux
 pipeline on a GL test pattern (start time, fps per layer from the first second, a source restart
-at a new size, the curtain), 12 live preset changes on NVENC, where
+at a new size, the curtain), 12 live preset changes on NVENC (ADR 0050), where
 `MALLOC_MMAP_THRESHOLD_=65536` makes a use-after-free crash at once, the KWin watch script, the tray over the session bus (menu layout, a click, the icon change), the GlobalShortcuts binding (`OPENLIVE_PRESS=1` waits for a real key press), and a real per-app capture linked to the first app playing audio (it checks
 that nothing else is linked in). The portal itself needs a person at the dialog; see the pull request that
 added it for the measured run. `stream --test-pattern mandelbrot` runs the whole Linux path without a

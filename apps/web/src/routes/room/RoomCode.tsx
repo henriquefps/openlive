@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { joinUrl } from '../../api/spaces.ts';
 
-/** A quick room's code, with buttons to copy it or its /join link for sharing. */
+/** A quick room's code, with buttons to copy it or its /join link for sharing (PLANO 7). */
 export function RoomCode({ code }: { code: string }) {
   const { t } = useTranslation();
   const copy = async (text: string, done: string) => {

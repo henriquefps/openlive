@@ -6,7 +6,7 @@ import { refreshHzFrom, screenLimit } from '../src/player/display.ts';
 import type { StatsSample } from '@openlive/client';
 import { StatsOverlay } from '../src/player/StatsOverlay.tsx';
 
-// Stats for nerds and the viewer's screen: received fps, the screen's refresh
+// Stats for nerds and the viewer's screen (PLANO-120FPS.md §4): received fps, the screen's refresh
 // rate and the frames it shows, and "your screen is 60 Hz" when it caps a 120 fps stream.
 
 function sample(patch: Partial<StatsSample> = {}): StatsSample {

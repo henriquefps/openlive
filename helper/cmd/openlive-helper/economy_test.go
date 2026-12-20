@@ -10,7 +10,7 @@ import (
 	protocol "github.com/henriquefps/openlive/packages/protocol/go"
 )
 
-// Economy mode: the preset and bitrate a capped stream runs.
+// Economy mode (PLANO.md §15 brake 3): the preset and bitrate a capped stream runs.
 
 var economy = &protocol.QualityCap{MaxHeight: 1080, MaxBitrateKbps: 8000}
 

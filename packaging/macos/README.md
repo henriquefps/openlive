@@ -1,6 +1,6 @@
 # macOS packaging of the helper
 
-One release artifact: `openlive-helper-<version>-macos.dmg`, a disk image with
+One release artifact (ADR 0048): `openlive-helper-<version>-macos.dmg`, a disk image with
 **Openlive Helper.app** and a link to Applications. The app is universal (Apple silicon and
 Intel), needs macOS 13 or later, is signed with a Developer ID Application certificate with the
 hardened runtime, and the app and the disk image are both notarized and stapled.
@@ -77,7 +77,7 @@ hdiutil detach "/Volumes/Openlive Helper"
 
 ## Attach it to the release (maintainer)
 
-The official disk image goes on the public repository's GitHub release for the tag, next to the
+The official disk image goes on the GitHub release for the tag, next to the
 Linux files the `release-helper` workflow attached to the draft (the full order is in
 [../RELEASING.md](../RELEASING.md)). From the Mac, with `gh` logged in:
 

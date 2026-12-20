@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Page } from '../components/Page.tsx';
 
 /**
- * /login/verify?token=: where the magic link lands. Opening it uses nothing, so a mail
+ * /login/verify?token=: where the magic link lands (PLANO 6.1). Opening it uses nothing, so a mail
  * scanner that follows links cannot burn it; the button posts the token as a plain top-level form,
  * and the API answers with the session cookie and a redirect.
  *

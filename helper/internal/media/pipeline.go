@@ -16,7 +16,7 @@ const (
 	thumbSinkName    = "thumbsink"
 )
 
-// Thumbnail branch: one small JPEG of the encoder input
+// Thumbnail branch (PLANO.md §6.4.9, §15 brake 7): one small JPEG of the encoder input
 // every thumbEvery, kept in an appsink that holds only the newest (internal/thumbnail
 // takes it every 10 s). Its queue is leaky and the appsink drops, so the branch can never
 // hold the tee, and so the encoders, back.

@@ -7,7 +7,7 @@ import worker from '../src/index';
 import { DEV_USER_HEADER } from '../src/room/identity';
 import { call, type Json, migrate, newUser } from './api-helpers';
 
-// The onboarding wizard's checks and progress and the tutorial state.
+// The onboarding wizard's checks and progress (PLANO 15.1) and the tutorial state (PLANO 10).
 
 beforeAll(migrate);
 beforeEach(async () => {

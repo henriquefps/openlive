@@ -18,15 +18,15 @@ import { errorCodeOf, type RtcSession, SessionClosed, SessionReset } from './ses
 // with the slot the room socket granted, keeps one MediaStream for the player whatever happens
 // underneath (a retry or a new session swaps its tracks), switches layers with PUT .../layer and
 // pulls again when the transport needs it: the watchdog's retry, a new SFU session, or a stream
-// that resumes after a pause (the SFU collects a pulled track that gets no packets).
-// It asks for AV1 when the browser decodes it (rtc/codec.ts): the Worker answers
+// that resumes after a pause (the SFU collects a pulled track that gets no packets, PLANO 11).
+// It asks for AV1 when the browser decodes it (rtc/codec.ts, docs/adr/0043): the Worker answers
 // with the stream's AV1 track for a pull on the top layer, H.264 otherwise. Leaving the top layer
 // of an AV1 pull is a new pull (H.264) and the source stays on H.264 from then on, so Automatic
 // never goes back and forth between the two tracks; a stalled AV1 pull falls back to H.264 too.
 
 /**
  * The layers of a preset (@openlive/usage, as the helper sends them): the top one per preset (up to
- * 120 fps), h at 720p60 (never faster than the top), q at 480p30.
+ * 120 fps), h at 720p60 (never faster than the top), q at 480p30 (ADR 0028).
  */
 export function presetLayers(preset: Preset): Layer[] {
   const top = QUALITY_PRESETS[preset];
@@ -106,7 +106,7 @@ export class RtcSource<
   /** A pull is on its way: a layer wanted meanwhile is applied when it lands. */
   private pulling = false;
   private offReset: (() => void) | null = null;
-  /** This source pulls H.264: its AV1 pull stalled, or it left the AV1 layer. */
+  /** This source pulls H.264: its AV1 pull stalled, or it left the AV1 layer (docs/adr/0043). */
   private h264Only = false;
   private readonly codecFor: () => VideoCodec;
 
@@ -306,7 +306,7 @@ export class RtcSource<
         const rid = this.wantedLayer;
         const token = this.token;
         if (this.codec === 'av1') {
-          // The AV1 track is the top layer alone: another layer is a pull on the
+          // The AV1 track is the top layer alone (docs/adr/0043): another layer is a pull on the
           // H.264 track, which the Worker picks for any layer but the top one. The source stays on
           // H.264 from then on: going back up is a PUT .../layer, and a later pull (a retry, a
           // resume) does not bring the AV1 track back. Automatic leaves the top layer when the

@@ -51,10 +51,10 @@ CHROME=/path/to/chrome pnpm screenshots
 ```
 
 The README header and the GitHub social preview are drawn from `scripts/readme-header.html` and
-`scripts/social-preview.html` with the hfps-visuals renderer:
+`scripts/social-preview.html` with the hfps renderer (`render.mjs`, not in this repository: it
+screenshots one element in headless Chrome at 2x; set `R` to its path):
 
 ```sh
-R=.claude/skills/hfps-visuals/assets/render.mjs
 node $R scripts/social-preview.html docs/img/social-preview.png .stage 1360
 node $R scripts/readme-header.html docs/img/readme-header-light.png .light 1360
 node $R scripts/readme-header.html docs/img/readme-header-dark.png .dark 1360

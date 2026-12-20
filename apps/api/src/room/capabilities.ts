@@ -2,8 +2,8 @@
 import { Capability, type RoomCapabilities } from '@openlive/protocol';
 import { z } from 'zod';
 
-// Room capabilities: stream, voice, camera (a sub-option of voice)
-// and text. The same object is stored at three levels, like the other limits: the
+// Room capabilities (PLANO-VOZ-TEXTO-E-CAMERA.md 0): stream, voice, camera (a sub-option of voice)
+// and text. The same object is stored at three levels, like the other limits (PLANO 6.4.6): the
 // platform (platform_settings `capabilities`) and the space (settings_json `capabilities`) say
 // what the level below may have, and the room (settings_json `capabilities`) what it has. Each
 // level only restricts the one above.

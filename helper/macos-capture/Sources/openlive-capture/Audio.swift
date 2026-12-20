@@ -6,7 +6,7 @@ import CoreMedia
 import Foundation
 @preconcurrency import ScreenCaptureKit
 
-/// One app's audio: its own ScreenCaptureKit stream whose filter includes that
+/// One app's audio (PLANO.md §8.6): its own ScreenCaptureKit stream whose filter includes that
 /// app only, so nothing else is heard (a browser in an Openlive voice channel is left out
 /// unless it is the app captured), with this process left out too. The PCM (48 kHz stereo) is
 /// encoded to Opus by AudioToolbox in 20 ms packets.

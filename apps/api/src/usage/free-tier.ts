@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Cloudflare's limits that this app can reach, checked against the docs on
+// Cloudflare's limits that this app can reach (docs/adr/0044), checked against the docs on
 // 2026-10-28:
 // - developers.cloudflare.com/durable-objects/platform/pricing/ (SQLite-backed objects).
 //   Workers Free: requests 100,000/day ("HTTP requests, RPC sessions, WebSocket messages, and
@@ -18,7 +18,7 @@
 //   daily CPU total, only 10 ms per invocation, so CPU is a Paid-only figure (PAID_METRICS).
 // Free limits are hard caps that Cloudflare documents as resetting at 00:00 UTC: past one, every
 // further operation of that kind fails until then. A block has been seen to outlast 00:00 UTC
-//. Paid amounts are included each month and billed beyond.
+// (docs/adr/0044, "Reset seen to lag"). Paid amounts are included each month and billed beyond.
 
 export const LIMIT_METRICS = [
   'doRowsWritten',
@@ -78,7 +78,7 @@ export const PAID_USD_PER_MILLION = {
 export const LIMIT_WARN_RATIO = 0.7;
 export const LIMIT_CRITICAL_RATIO = 0.9;
 
-// Workers Logs, checked on 2026-12-03:
+// Workers Logs (docs/adr/0047), checked on 2026-12-03:
 // - developers.cloudflare.com/observability/pricing/: since 2026-12-01 Workers Logs are billed by
 //   volume as Observability: Workers Free ingests 0.5 GB a day (ingestion stops at the limit until
 //   00:00 UTC; requests are not refused), Workers Paid includes 50 GB per billing cycle, then

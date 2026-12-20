@@ -30,7 +30,7 @@ const PC: HelperInfo = {
   os: 'linux',
   arch: 'amd64',
   helperVersion: '0.1.0',
-  protocol: { major: 1, minor: 23 },
+  protocol: { major: 1, minor: 24 },
 };
 const SETTINGS: RoomSettings = {
   maxStreams: 4,
@@ -44,7 +44,7 @@ const SOURCES: SourceDescriptor[] = [
   { sourceId: 'w_term', kind: 'window', label: 'Terminal', hasAudio: false },
 ];
 
-describe('presets and upload', () => {
+describe('presets and upload (PLANO 9.5)', () => {
   it('needs about 22 Mb/s of upload for 1440p60 with its layers', () => {
     expect(uploadNeededKbps('max', false)).toBe(21450);
     expect(uploadNeededKbps('game', true)).toBe(16416);

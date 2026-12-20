@@ -4,7 +4,7 @@
 export const DEFAULT_RETURN_TO = '/spaces';
 /**
  * Long enough for the mobile app's /app/authorize request, whose state, PKCE challenge and device
- * name survive the login round trip. The e-mail token and the Discord cookie hold it.
+ * name survive the login round trip (ADR 0049). The e-mail token and the Discord cookie hold it.
  */
 export const RETURN_TO_MAX = 1024;
 

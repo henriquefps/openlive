@@ -103,7 +103,7 @@ rooms.post('/spaces/:spaceId/rooms', async (c) => {
   const settings = applyPatch({}, input.settings);
   checkLimits(settings, ceiling, '/settings');
   await throttleCreate(c, 'room', user.id);
-  // Without a choice, "Watch together", within what the space allows.
+  // Without a choice, "Watch together" (PLANO-VOZ-TEXTO-E-CAMERA 0), within what the space allows.
   settings['capabilities'] = newRoomCapabilities(
     input.settings.capabilities,
     WATCH_TOGETHER,
@@ -253,7 +253,7 @@ const JOIN_PER_IP: Omit<Limit, 'bucket'> = { max: 30, windowMs: 60 * 60 * 1000 }
 const joinByCode = z.strictObject({ code: z.string().max(64) });
 
 /**
- * POST /api/rooms/join { code }: enters a quick room by its code. Members of the
+ * POST /api/rooms/join { code }: enters a quick room by its code (PLANO 6.4.7). Members of the
  * room's space enter with their own role; anyone else signed in becomes a guest of that room only,
  * through a room_access grant that ends when the room expires. A restricted room still needs a
  * grant: the code does not override what its managers chose.
@@ -367,7 +367,7 @@ rooms.patch('/rooms/:roomId', async (c) => {
   assertOpen(room, now);
   const input = await body(c, updateRoom);
   if (input.settings?.capabilities !== undefined) {
-    // Capabilities are the space managers' choice, also in a quick room.
+    // Capabilities are the space managers' choice, also in a quick room (PLANO-VOZ-TEXTO 0).
     authorize(
       scope.actor,
       'room.fixed.manage',
@@ -461,7 +461,7 @@ rooms.delete('/rooms/:roomId', async (c) => {
   return c.body(null, 204);
 });
 
-// --- room_access: per-room view and stream grants ---
+// --- room_access: per-room view and stream grants (PLANO 5, 6.4.5) ---
 
 rooms.get('/rooms/:roomId/access', async (c) => {
   const user = await requireUser(c);

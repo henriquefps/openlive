@@ -12,7 +12,7 @@ import (
 )
 
 // Layer is one simulcast encoding. RIDs sort "asciibetically" from best to worst
-// (f < h < q), the order the SFU's ridNotAvailable policy uses.
+// (f < h < q), the order the SFU's ridNotAvailable policy uses (ADR 0028).
 type Layer struct {
 	RID    string
 	Width  int
@@ -23,7 +23,7 @@ type Layer struct {
 	MinKbps int
 	// VBV is the encoder's buffer, as time at Kbps (0: DefaultVBV). It bounds the size of
 	// an IDR: at 8 Mbit/s on noise, 250 ms gave 176–202 KB IDRs and 125 ms ~70 KB. It is
-	// fixed for the encoder's life (changing it makes NVENC emit an IDR).
+	// fixed for the encoder's life (ADR 0030: changing it makes NVENC emit an IDR).
 	VBV time.Duration
 	// Codec is the layer's codec; empty is H.264. AV1 layers mirror the H.264 ones on a
 	// second track (AV1Layers) and carry an "a" before their RID inside the helper.
@@ -50,7 +50,7 @@ func WithVBV(layers []Layer, d time.Duration) []Layer {
 	return out
 }
 
-// Preset is a named top layer plus the protocol preset the room shows.
+// Preset is a named top layer plus the protocol preset the room shows (PLANO.md §8.2).
 type Preset struct {
 	Name     string
 	Aliases  []string

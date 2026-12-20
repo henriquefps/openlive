@@ -24,7 +24,7 @@ import (
 )
 
 // runHub is the long-running mode: stay connected to the user hub and stream what the web
-// asks for. The web lists the Linux backend's monitor and window (picked in
+// asks for (PLANO.md §9.4). The web lists the Linux backend's monitor and window (picked in
 // the system dialog), or on macOS every display and window (the capture sidecar), and, with
 // --test-source or where neither backend is built, the synthetic test pattern.
 func runHub(args []string) error {

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The single authorization function. Pure: callers load the
+// The single authorization function (PLANO 6.4.10). Pure: callers load the
 // actor's membership, the room and the actor's room_access row, then ask.
 // Implements the role matrix, the guest rules, the platform admin role, the room capabilities,
 // voice and the text chat.
@@ -90,7 +90,7 @@ export interface ResourceByAction {
   'chat.delete': { room: RoomRef; author: Target };
   'room.quick.create': { space: SpaceRef };
   'room.fixed.manage': { space: SpaceRef };
-  /** Edit or end a quick room early: managers, or the member who created it. */
+  /** Edit or end a quick room early: managers, or the member who created it (PLANO 7). */
   'room.quick.manage': { space: SpaceRef; createdBy: string | null };
   /** See the space, its members and its room list (access layer 2). */
   'space.view': { space: SpaceRef };
@@ -111,23 +111,23 @@ export interface ResourceByAction {
   'member.role.change': { space: SpaceRef; target: Target; newRole: SpaceRole };
   'member.ban': { space: SpaceRef; target: Target };
   'space.settings.update': { space: SpaceRef };
-  /** The space status page: owners and admins, and the platform admin. */
+  /** The space status page (PLANO 16): owners and admins, and the platform admin. */
   'space.status.view': { space: SpaceRef };
   'space.delete': { space: SpaceRef };
   'space.transfer': { space: SpaceRef; target: Target };
   'platform.usage.view': Record<string, never>;
   'platform.settings.update': Record<string, never>;
   'platform.space.suspend': { space: SpaceRef };
-  /** See every account, its spaces, sessions, devices and activity. */
+  /** See every account, its spaces, sessions, devices and activity (PLANO 6.4.3). */
   'platform.user.view': Record<string, never>;
   /** Ban or unban an account from the whole instance, or sign it out everywhere. */
   'platform.user.ban': Record<string, never>;
-  /** Delete an account and its personal data (LGPD). */
+  /** Delete an account and its personal data (PLANO 14, LGPD). */
   'platform.user.delete': Record<string, never>;
   /** Create a space: the platform admin, or anyone signed in when the policy allows it. */
   'space.create': { policy: SpaceCreationPolicy };
   /**
-   * Download the helper from the instance: the platform admin, or anyone who is an
+   * Download the helper from the instance (PLANO 17.2): the platform admin, or anyone who is an
    * unbanned member of at least one space (`memberOfAnySpace`, loaded by the caller).
    */
   'helper.download': { memberOfAnySpace: boolean };
@@ -189,7 +189,7 @@ function activeGrant(grant: RoomGrant | null, now: number): RoomGrant | null {
 /**
  * The actor's effective role in a room, if they may see it. Someone with no
  * space membership but an active room_access row is a guest of that room only
- * (room invites and quick rooms by code).
+ * (room invites and quick rooms by code, PLANO 6.4.7).
  */
 function roomRole(
   actor: Actor,
@@ -232,7 +232,7 @@ function requireRole(actor: Actor, spaceId: string, allowed: readonly SpaceRole[
   return allowed.includes(s.role) ? ALLOW : deny('insufficient_role');
 }
 
-// Voice, once the actor's role in the room is known. can() uses
+// Voice (PLANO-VOZ-TEXTO-E-CAMERA.md 3), once the actor's role in the room is known. can() uses
 // these after roomRole(); the RoomDO uses them directly, since it holds each connection's role
 // and the room's settings rather than the D1 rows.
 
@@ -265,7 +265,7 @@ export function canModerateVoiceAs(
   return canActOn(role, actorUserId, target);
 }
 
-// Cameras: a sub-option of voice, so the camera capability only
+// Cameras (PLANO-VOZ-TEXTO-E-CAMERA.md 3): a sub-option of voice, so the camera capability only
 // counts with voice on (intersect() keeps that true for stored settings).
 
 export function canUseCameraAs(
@@ -287,7 +287,7 @@ export function canModerateCameraAs(
   if (!capabilities.voice || !capabilities.camera) return deny('capability_disabled');
   return canModerateVoiceAs(role, actorUserId, capabilities, target);
 }
-// Text chat, the same way: can() after roomRole(), the RoomDO
+// Text chat (PLANO-VOZ-TEXTO-E-CAMERA.md 11), the same way: can() after roomRole(), the RoomDO
 // directly with the connection's role and the room's settings.
 
 export function canReadChatAs(capabilities: RoomCapabilities): Decision {

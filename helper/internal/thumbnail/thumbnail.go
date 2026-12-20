@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Package thumbnail sends the stream's card snapshot: a
+// Package thumbnail sends the stream's card snapshot (PLANO.md §6.4.9, §15 brake 7): a
 // small JPEG every 10 s while live, so the room's cards show the stream without pulling
 // video. The frames come from the encoder input (a low-priority branch of the capture
 // pipeline that never stalls the encoders, internal/media); this package decides when to

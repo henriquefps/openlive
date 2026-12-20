@@ -21,7 +21,7 @@ import {
 import { DEV_USER_HEADER } from '../src/room/identity';
 import { fixedRoom, type Json, migrate, newUser, world, type World } from './api-helpers';
 
-// Observability: the viewer metrics endpoint, the Analytics Engine points it and the
+// Observability (PLANO 16): the viewer metrics endpoint, the Analytics Engine points it and the
 // error middleware write (on a mock binding), the helper window, and the status API read back
 // through a fake Analytics Engine SQL API.
 

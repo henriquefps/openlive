@@ -3,7 +3,7 @@ import { applyD1Migrations } from 'cloudflare:test';
 import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
 
-// 0017_stream_liveness: existing stream_starts rows are seen at their start, and
+// 0017_stream_liveness (docs/adr/0056): existing stream_starts rows are seen at their start, and
 // those started over a day before the migration are ended, so they never count as live.
 describe('0017_stream_liveness', () => {
   it('ends the old rows, keeps the recent ones open, and indexes the open ones', async () => {

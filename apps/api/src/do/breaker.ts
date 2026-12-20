@@ -2,7 +2,7 @@
 import { type MetricScope, metricsDataset, writeBreakerTrip } from '../metrics/points';
 import { TokenBuckets } from '../room/pings';
 
-// A circuit breaker inside every Durable Object. Both outages that took the
+// A circuit breaker inside every Durable Object (ADR 0053). Both outages that took the
 // instance down for a day were one object going wild: an alarm re-arming itself in the past (880
 // alarms a minute for two hours) and, before it, rows written per event. Cloudflare's account
 // analytics lag minutes behind, so this layer counts, in memory and in real time, what each object
@@ -21,7 +21,7 @@ export type BreakerObject = 'RoomDO' | 'SpaceDO' | 'UserHubDO';
  * Per object, most invocations allowed in a fixed one-minute and one-hour window, by kind
  * (`request` is a fetch or an RPC call). Far above any real use, derived from the measured
  * scenarios: in a normal group's hour the room peaks at 47 invocations a minute, 18 alarms and
- * 622 messages an hour (test/free-tier.test.ts). `message` and `total` are a base:
+ * 622 messages an hour (test/free-tier.test.ts, ADR 0053). `message` and `total` are a base:
  * BREAKER_PER_SOCKET is added for every socket open in the window.
  */
 export const BREAKER_LIMITS = {

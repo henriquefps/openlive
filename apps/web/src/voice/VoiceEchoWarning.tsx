@@ -6,7 +6,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useActiveVoice } from './use-voice-session.ts';
 import { currentBrowser, echoRisk } from './voice-sink.ts';
 
-// "People in voice will hear themselves in your stream": the stream captures the audio
+// "People in voice will hear themselves in your stream" (ADR 0045): the stream captures the audio
 // of the browser this tab plays voice in, and the voice does not go to the helper's voice sink.
 
 type Captured = Pick<HelperAudioApp, 'name' | 'binary' | 'browser'> | null | undefined;
@@ -66,7 +66,7 @@ export function VoiceEchoWarning({
 }
 
 /**
- * The same warning for a browser stream: a shared screen with sound carries the whole
+ * The same warning for a browser stream (ADR 0055): a shared screen with sound carries the whole
  * system's audio, the voice this tab plays included, unless the voice goes to the helper's sink.
  */
 export function BrowserEchoWarning({ systemAudio }: { systemAudio: boolean }) {

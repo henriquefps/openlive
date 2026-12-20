@@ -37,6 +37,8 @@ jobs:
       - run: pnpm i18n:check
       - run: pnpm spdx:check
       - run: pnpm notices --check
+      - run: pnpm test:leak-check
+      - run: pnpm leak-check
 
   go:
     name: Go

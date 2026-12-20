@@ -130,7 +130,7 @@ describe('publish', () => {
       status: 403,
       body: { code: 'preset_not_allowed', preset: 'native' },
     });
-    // A 120 fps preset is a valid preset (protocol 1.8), off by default.
+    // A 120 fps preset is a valid preset (protocol 1.8), off by default (PLANO-120FPS.md).
     expect(await rest('POST', url, HELPER, { ...PUBLISH, preset: 'max120' })).toMatchObject({
       status: 403,
       body: { code: 'preset_not_allowed', preset: 'max120' },
@@ -213,7 +213,7 @@ describe('publish', () => {
     }
   });
 
-  it("takes the platform admin's ceilings: a 120 fps preset once allowed", async () => {
+  it("takes the platform admin's ceilings: a 120 fps preset once allowed (PLANO-120FPS.md)", async () => {
     new FakeSfu().install();
     const roomId = await newRoom();
     const url = `/rtc/rooms/${roomId}/publish`;
@@ -827,7 +827,7 @@ describe('usage meter', () => {
     const b = await viewer(roomId, streamId, USERS.admin.id);
     const who = (user: string) => ({ user });
     // a watches the top layer (9 Mbps), b the low one (1.2 Mbps): two joins, both at the top
-    // layer's rate (the SFU starts every pull on the top layer).
+    // layer's rate (the SFU starts every pull on the top layer, ADR 0039).
     await rest('POST', `/rtc/rooms/${roomId}/subscribe`, who(USERS.member2.id), {
       sessionId: a.sessionId,
       slotId: a.slotId,
@@ -905,7 +905,7 @@ describe('usage meter', () => {
   });
 });
 
-describe('AV1', () => {
+describe('AV1 (docs/adr/0043)', () => {
   const TRACKS_AV1 = [
     { mid: '0', trackName: 'video', kind: 'video', rids: ['f', 'h', 'q'] },
     { mid: '1', trackName: 'video-av1', kind: 'video', codec: 'av1' },
@@ -1048,7 +1048,7 @@ describe('AV1', () => {
     ['saving data (the default)', {}, 0.65],
     ['saving data, stored as `auto` from before AV1 modes', { game: 'auto' }, 0.65],
     ['saving data', { game: 'av1Save' }, 0.65],
-    ['for quality', { game: 'av1Quality' }, 1],
+    ['for quality (docs/adr/0046)', { game: 'av1Quality' }, 1],
   ])(
     'meters an AV1 viewer %s at its share of the top layer, its join included',
     async (_, codecs, share) => {

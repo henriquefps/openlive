@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Budgets for test/free-tier.test.ts: the most each scenario may cost. A change
+// Budgets for test/free-tier.test.ts (docs/adr/0044): the most each scenario may cost. A change
 // that goes over fails the test; raise a budget only with a reason in the ADR. Derivation: the
 // measured cost when they were set (in brackets), plus about 25 % headroom for setup noise.
 // Daily limits: src/usage/free-tier.ts.
@@ -17,7 +17,7 @@ export interface Budget {
   workerRequests: number;
   /**
    * Workers Logs events, unsampled: invocations (Worker requests, DO requests and WebSocket
-   * messages) plus console lines.
+   * messages) plus console lines (docs/adr/0047).
    */
   logEvents: number;
 }
@@ -53,7 +53,7 @@ export const FREE_TIER_BUDGET = {
   groupDayDoRowsWritten: 20_000,
   /**
    * Workers Logs events of that day at the template's sampling (0.1), cron runs included
-   *: [239] of the free 200,000. Unsampled it would be about 2,400.
+   * (docs/adr/0047): [239] of the free 200,000. Unsampled it would be about 2,400.
    */
   groupDayLogEvents: 300,
   /**

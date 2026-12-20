@@ -2,7 +2,7 @@
 // Feature flags for unfinished or development-only UI: `?flags=a,b` on any URL turns them on for
 // this browser (kept in localStorage), `?flags=` turns them all off.
 //
-//   multiview   the multi-view placeholder in the watch view (a later phase)
+//   multiview   the multi-view placeholder in the watch view (PLANO 10, a later phase)
 //   fake        fake media (canvas clock + tone) instead of the SFU; development builds only
 //   prepull     pull a stream's low layer while the pointer rests on its card (rtc/prepull.ts; on
 //               by default)
@@ -39,7 +39,7 @@ export function fakeMediaEnabled(): boolean {
 }
 
 /**
- * Pull on hover (rtc/prepull.ts): on by default since it took the first frame from a
+ * Pull on hover (rtc/prepull.ts, ADR 0039): on by default since it took the first frame from a
  * median of ~950 ms to ~365 ms for ~3–6 MB per hover without a click. `noprepull` turns it off
  * for this browser (`prepull` forces it on).
  */

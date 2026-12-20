@@ -3,7 +3,7 @@ import type { Context } from 'hono';
 import type { ErrorCode } from '@openlive/protocol';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 
-// The API never returns user-facing text: only a code plus
+// The API never returns user-facing text (PLANO 19.1): only a code plus
 // parameters, which the web app translates.
 export type ErrorBody<P extends Record<string, unknown> = Record<string, unknown>> = {
   code: string;
@@ -42,7 +42,7 @@ export class ApiError extends Error {
 /**
  * Cloudflare's error once the instance used up a daily free-tier limit of Durable Objects, as
  * production saw it: "Exceeded allowed rows written in Durable Objects free tier." (also rows
- * read, requests, duration). Every DO call fails until 00:00 UTC.
+ * read, requests, duration). Every DO call fails until 00:00 UTC (docs/adr/0044).
  */
 export function isDoQuotaError(err: unknown): boolean {
   const message = err instanceof Error ? err.message : String(err);
@@ -67,7 +67,7 @@ export function doQuotaResponse(
   retryAfterS?: number,
 ): Response {
   const retryAfter = brake?.retryAfter ?? retryAfterS ?? secondsToUtcMidnight();
-  // The instance's own limits brake answers the same, with a reason the clients
+  // The instance's own limits brake (docs/adr/0054) answers the same, with a reason the clients
   // show apart ("paused by the instance's limits brake") and its release time.
   const params = brake ? { reason: LIMITS_BRAKE_REASON, releasesAt: brake.releasesAt } : {};
   if (c.req.header('Upgrade')?.toLowerCase() === 'websocket') {
@@ -82,7 +82,7 @@ export function doQuotaResponse(
   return c.json(apiError('do_quota_exceeded', params), 503, { 'Retry-After': String(retryAfter) });
 }
 
-/** The close reason and error `reason` of a refusal by the limits brake. */
+/** The close reason and error `reason` of a refusal by the limits brake (docs/adr/0054). */
 export const LIMITS_BRAKE_REASON = 'limits_brake';
 
 /**

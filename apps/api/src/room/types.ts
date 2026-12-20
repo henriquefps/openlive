@@ -52,7 +52,7 @@ export interface Attachment {
  */
 export type RoomStream = Omit<StreamInfo, 'viewerCount'>;
 
-/** A user's live stream as the platform admin sees it: metadata only. */
+/** A user's live stream as the platform admin sees it: metadata only (PLANO 6.4.3). */
 export interface UserStreamInfo {
   streamId: string;
   preset: StreamInfo['preset'];

@@ -29,7 +29,7 @@ import { WebAudioSounds } from './sounds.ts';
 import { type Notice, HubNoticeWatcher, RoomNoticeWatcher } from './watch.ts';
 import type { RoomState } from '../room/connection.ts';
 
-// The app's sound notices, in the shell: one notifier for
+// The app's sound notices (PLANO 10 "Avisos sonoros", ADR 0022), in the shell: one notifier for
 // the tab, a watcher on each room this tab has open (the pages, the voice), the hub's watcher
 // for your own streams, and the stream ducking fed from who speaks in voice. Sounds wait for the
 // page's first interaction; the toast never does.
@@ -153,7 +153,7 @@ export function HubNotices() {
   return null;
 }
 
-/** The sounds play where the voice does: into the voice sink while it does. */
+/** The sounds play where the voice does: into the voice sink while it does (ADR 0045). */
 function SoundSink({ sounds }: { sounds: WebAudioSounds }) {
   const sinkId = useActiveVoice()?.voice.voiceSinkId ?? '';
   useEffect(() => {

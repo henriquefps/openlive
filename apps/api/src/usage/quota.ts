@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The instance's quota right now: the billing cycle, the month's
+// The instance's quota right now (PLANO 15, brakes 1–4; ADR 0037): the billing cycle, the month's
 // estimate from usage_daily, the real usage from usage_real_daily, the brake state from
 // quotaState() against the admin's monthly limit, and the projection to the cycle's end. The
 // cycle is the one the limits monitor detected from the account's Workers Paid subscription, else
-// the admin's reset day, else the calendar month.
+// the admin's reset day, else the calendar month (docs/adr/0054).
 // The admin overview shows all of it; /api/me exposes only the codes and the limit.
 
 import {

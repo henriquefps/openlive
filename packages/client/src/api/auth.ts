@@ -2,7 +2,7 @@
 import type { DeviceList } from '@openlive/protocol';
 import { ApiError, type ApiClient } from './client.ts';
 
-// The signed-in user and their sessions. On the web the session lives in an HttpOnly
+// The signed-in user and their sessions (PLANO 6.1). On the web the session lives in an HttpOnly
 // cookie the page cannot read; GET /api/me is how a client learns who is signed in.
 
 export interface User {
@@ -18,18 +18,18 @@ export interface Membership {
   name: string;
   slug: string;
   role: string;
-  /** The platform admin suspended the space. */
+  /** The platform admin suspended the space (PLANO 6.4.3). */
   suspended?: boolean;
 }
 
-/** The instance's quota brake state: codes only, the numbers are for the admin. */
+/** The instance's quota brake state (PLANO 15): codes only, the numbers are for the admin. */
 export interface QuotaCodes {
   /** Relative to the monthly limit; always 'ok' when unlimited. */
   level: 'ok' | 'warn_70' | 'warn_90' | 'warn_100';
   /** The monthly limit in GB (a setting, not usage); null when unlimited. */
   limitGB: number | null;
   mode: 'block' | 'alerts_only';
-  /** Usage is past the free tier, so Cloudflare bills it. */
+  /** Usage is past the free tier, so Cloudflare bills it (ADR 0024). */
   freeTierExceeded: boolean;
   economyMode: boolean;
   blockNewStreams: boolean;
@@ -54,17 +54,17 @@ export interface Me {
   /** Whether "Create space" works for the caller (platform setting `spaceCreation`). */
   canCreateSpace?: boolean;
   quota?: QuotaCodes;
-  /** The viewer brakes 5 and 6, on by default. */
+  /** The viewer brakes 5 and 6 (PLANO 15), on by default. */
   viewerBrakes?: ViewerBrakes;
 }
 
-/** Whether the player pauses a hidden tab's video and asks "Still watching?". */
+/** Whether the player pauses a hidden tab's video and asks "Still watching?" (PLANO 15). */
 export interface ViewerBrakes {
   backgroundPause: boolean;
   idleCheck: boolean;
 }
 
-/** A signed-in browser, or the mobile app on one device (its app token). */
+/** A signed-in browser, or the mobile app on one device (its app token, ADR 0049). */
 export type Session =
   | {
       id: string;

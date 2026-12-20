@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The instance-wide cap on concurrent live streams. Realtime
+// The instance-wide cap on concurrent live streams (PLANO 15 brake 11, docs/adr/0056). Realtime
 // egress has no Cloudflare spend cap, and the per-room limits and the monthly budget do not bound
 // how many streams are live at once. The count reuses stream_starts, which the room already writes
 // at every go-live: no new Durable Object, no request to the rooms.

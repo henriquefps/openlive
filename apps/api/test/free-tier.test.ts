@@ -16,7 +16,7 @@ import {
 } from '../src/usage/free-tier';
 import { DEV_DEVICE_HEADER, DEV_USER_HEADER } from '../src/room/identity';
 
-// What normal use costs against the Workers Free daily limits (src/usage/free-tier.ts):
+// What normal use costs against the Workers Free daily limits (docs/adr/0044, src/usage/free-tier.ts):
 // a fake clock drives a room with a stream, viewers renewing their slots as the web does, people
 // in voice, a few chat messages, the space sidebar and the hub, and test/write-counter.ts counts
 // Durable Object rows written and read, DO requests, D1 rows, Worker requests and console lines
@@ -30,7 +30,7 @@ afterEach(() => {
 
 const CAPS = { stream: true, voice: true, camera: false, text: true };
 const HELPER = { user: USERS.member1.id, device: 'd_writes_pc' };
-const PROTOCOL = { major: 1, minor: 23 };
+const PROTOCOL = { major: 1, minor: 24 };
 const TRACKS = [
   { mid: '0', trackName: 'video', kind: 'video', rids: ['f', 'h', 'q'] },
   { mid: '1', trackName: 'audio', kind: 'audio' },
@@ -334,7 +334,7 @@ async function scenario(
     await runDueAlarms();
   }
   counter.pause();
-  // Real use never trips a circuit breaker, see src/do/breaker.ts.
+  // Real use never trips a circuit breaker, see src/do/breaker.ts (ADR 0053).
   let trips = 0;
   for (const stub of objects) {
     trips += await runInDurableObject(stub, (instance) => {
@@ -353,7 +353,7 @@ const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
 const invocations = (t: Totals) => t.workerRequests + t.doRequests + t.doWsMessages;
 /** Workers Logs events, unsampled. */
 const unsampledLogEvents = (t: Totals) => logEvents(invocations(t), t.consoleLines, 1);
-/** The cron runs every 5 minutes: 288 invocations a day, silent when nothing happens. */
+/** The cron runs every 5 minutes (docs/adr/0054): 288 invocations a day, silent when nothing happens. */
 const CRON_RUNS_PER_DAY = 288;
 
 function table(title: string, report: SqlRecord[], t: Totals, days = 1): string {
@@ -413,7 +413,7 @@ function check(counter: UsageCounter, budget: Budget): void {
   expect(t.d1RowsRead, 'D1 rows read').toBeLessThanOrEqual(budget.d1RowsRead);
   expect(t.workerRequests, 'Worker requests').toBeLessThanOrEqual(budget.workerRequests);
   expect(unsampledLogEvents(t), 'Workers Logs events').toBeLessThanOrEqual(budget.logEvents);
-  // Warnings and errors only: nothing logs per message, renewal or tick.
+  // Warnings and errors only: nothing logs per message, renewal or tick (docs/adr/0047).
   expect(t.consoleLines, 'console lines').toBe(0);
 }
 

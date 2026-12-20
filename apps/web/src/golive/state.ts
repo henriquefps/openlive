@@ -18,13 +18,13 @@ import {
 } from '@openlive/usage';
 import { PROTOCOL } from '../room/connection.ts';
 
-// The "Go live" flow: pick a helper, a source, a preset and the
+// The "Go live" flow (PLANO 10 "Transmitir", 9.4, 9.5): pick a helper, a source, a preset and the
 // app audio, then start. Pure functions and a reducer, so the screen stays thin and testable.
 
 /** The top layer of each preset, as the helper encodes it (helper/internal/media/presets.go). */
 export const PRESETS: Record<Preset, PresetLayer> = QUALITY_PRESETS;
 export const PRESET_ORDER: readonly Preset[] = QUALITY_PRESET_ORDER;
-/** Upload headroom over the send rate. */
+/** Upload headroom over the send rate (PLANO 9.5). */
 const UPLOAD_HEADROOM = 1.3;
 /** The first protocol minor that has the 120 fps presets (PROTOCOL.md 1.8). */
 const HIGH_FPS_MINOR = 8;
@@ -43,7 +43,7 @@ export function knowsHighFrameRate(helper: Pick<HelperInfo, 'protocol'> | undefi
   );
 }
 
-/** The upload a preset needs, with headroom (1440p60 needs about 22 Mb/s). */
+/** The upload a preset needs, with headroom (PLANO 9.5: 1440p60 needs about 22 Mb/s). */
 export function uploadNeededKbps(preset: Preset, audio: boolean): number {
   return Math.round(sendKbps(preset, audio) * UPLOAD_HEADROOM);
 }
@@ -57,7 +57,7 @@ export function roomCapKbps(settings: RoomSettings, preset: Preset, audio: boole
 /**
  * The presets to offer: text, game and max always (greyed out when the room does not allow them);
  * native and the 120 fps ones only where the room allows them, and the 120 fps ones only to a
- * helper that knows them.
+ * helper that knows them (PLANO-120FPS.md §4).
  */
 export function offeredPresets(
   settings: RoomSettings,
@@ -141,7 +141,7 @@ export function defaultPreset(settings: RoomSettings): Preset | null {
  * Whether a helper can take a stream for this room:
  * - `outdated`: older protocol minor, still usable (warns, refuses only below the minimum);
  * - `unsupported`: another protocol major;
- * - `busy`: streaming elsewhere (another room, or another instance);
+ * - `busy`: streaming elsewhere (another room, or another instance, PLANO 9.5);
  * - `live_here`: already streaming in this room.
  */
 export type HelperFit = 'ready' | 'outdated' | 'unsupported' | 'busy' | 'live_here';
@@ -160,8 +160,8 @@ export function helperFit(
 
 /**
  * The newest protocol minor that changed what a helper does (1.21, global voice shortcuts). 1.22
- * (streaming from the browser) and 1.23 (the instance's stream cap, an error code) are web and
- * Worker only, so a 1.21 helper is not outdated.
+ * (streaming from the browser), 1.23 (the instance's stream cap, an error code) and 1.24 (the
+ * login challenge's error codes) are web and Worker only, so a 1.21 helper is not outdated.
  */
 export const HELPER_PROTOCOL_MINOR = Math.min(PROTOCOL.minor, 21);
 
@@ -292,7 +292,7 @@ export function wizard(state: WizardState, action: WizardAction): WizardState {
       };
     case 'chooseSource': {
       const choices = audioChoices(state.sources ?? [], action.sourceId);
-      // A window's own audio is the natural default; a screen starts silent.
+      // A window's own audio is the natural default; a screen starts silent (PLANO 8.3).
       const audio = choices.find((c) => c.kind === 'source') ?? { kind: 'none' as const };
       return {
         ...state,
@@ -337,7 +337,7 @@ export const isPortalPicker = (sourceId: string): boolean =>
   sourceId === 'portal:screen' || sourceId === 'portal:window';
 
 /**
- * What the Go live panel leads with (no stored preference, chosen each time):
+ * What the Go live panel leads with (ADR 0055; no stored preference, chosen each time):
  * - `helper`: a helper is paired and online: today's flow, plus a discreet link to the browser;
  * - `install`: none is: "Install the helper (recommended)" first, the browser as the second
  *   choice. `download` is false on Windows, where there is no helper yet.

@@ -1,5 +1,5 @@
--- Helper pairing (docs/PROTOCOL.md 11.1) and the Realtime sessions the
--- RoomDOs create.
+-- Helper pairing (PLANO 6.2, docs/PROTOCOL.md 11.1) and the Realtime sessions the
+-- RoomDOs create (PLANO 15 brake 1, ADR 0027).
 
 -- A pending pairing (RFC 8628 style). The helper holds the device code, the person types the user
 -- code. Only the device code's SHA-256 is stored. Rows go once exchanged or expired; the device

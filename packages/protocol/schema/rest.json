@@ -496,7 +496,7 @@
     },
     "PublishTrack": {
       "title": "PublishTrack",
-      "description": "A local track in the helper's offer. A simulcast video track is one track with its rids.",
+      "description": "A local track in the helper's offer. A simulcast video track is one track with its rids (ADR 0028).",
       "type": "object",
       "properties": {
         "mid": {
@@ -629,7 +629,7 @@
         },
         "qualityCap": {
           "$ref": "common.json#/$defs/QualityCap",
-          "description": "Present when economy mode is on: fit the stream under it before announcing."
+          "description": "Present when economy mode is on: fit the stream under it before announcing (PLANO.md 15, brake 3)."
         }
       },
       "required": ["sfuSessionId", "sessionDescription", "tracks", "announceWithinMs"],
@@ -675,7 +675,7 @@
     },
     "ViewerSessionRequest": {
       "title": "ViewerSessionRequest",
-      "description": "POST /api/rtc/rooms/:roomId/session (web). The viewer's one SFU session in this room, opened before any click. With an offer (a data channel is enough), the SFU answers it and DTLS connects with no media.",
+      "description": "POST /api/rtc/rooms/:roomId/session (web). The viewer's one SFU session in this room, opened before any click (ADR 0025). With an offer (a data channel is enough), the SFU answers it and DTLS connects with no media.",
       "type": "object",
       "properties": {
         "sessionDescription": {
@@ -722,7 +722,7 @@
         "rid": {
           "type": "string",
           "pattern": "^[A-Za-z0-9]{1,16}$",
-          "description": "Simulcast layer to start on; the highest when absent."
+          "description": "Simulcast layer to start on; the highest when absent (ADR 0028)."
         },
         "codec": {
           "$ref": "common.json#/$defs/VideoCodec",
@@ -798,7 +798,7 @@
     },
     "LayerRequest": {
       "title": "LayerRequest",
-      "description": "PUT /api/rtc/rooms/:roomId/layer (web): switch the simulcast layer with tracks/update, no renegotiation.",
+      "description": "PUT /api/rtc/rooms/:roomId/layer (web): switch the simulcast layer with tracks/update, no renegotiation (ADR 0028).",
       "type": "object",
       "properties": {
         "sessionId": {
@@ -847,7 +847,7 @@
     },
     "ViewerMetricsRequest": {
       "title": "ViewerMetricsRequest",
-      "description": "POST /api/metrics/viewer (web, since 1.7): one stream's playback numbers over the last window (about 30 s), aggregated from getStats() in the page. Ids only, no personal data.",
+      "description": "POST /api/metrics/viewer (web, since 1.7): one stream's playback numbers over the last window (about 30 s), aggregated from getStats() in the page (PLANO.md §16). Ids only, no personal data.",
       "type": "object",
       "properties": {
         "roomId": {

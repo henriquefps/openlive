@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The limits monitor's cron run: today's figures (and the billing cycle's on
+// The limits monitor's cron run (docs/adr/0054): today's figures (and the billing cycle's on
 // Workers Paid) from the GraphQL Analytics API, the snapshot stored for the admin panel, the alert
 // e-mails, and the brake engaged or released. Its own cost per run: 7 GraphQL queries (16 on Paid:
 // both windows also read the Worker's CPU time), the subscriptions once an hour (plan and billing

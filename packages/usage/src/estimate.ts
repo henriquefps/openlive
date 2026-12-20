@@ -163,7 +163,7 @@ const pullsGB = (kbps: number, pulls: number, hours: number, o: Overheads) =>
 
 /**
  * GB of one hour of a voice channel: every microphone is received by everyone else at VOICE_KBPS
- *, each pull joining once.
+ * (PLANO-VOZ-TEXTO-E-CAMERA.md 6), each pull joining once.
  */
 export function voiceHourGB(people: number, o: Overheads): number {
   return pullsGB(VOICE_KBPS, people * Math.max(0, people - 1), 1, o);
@@ -252,7 +252,7 @@ export function estimateMonth(
   };
 }
 
-// Workers and Durable Objects. The measured hour of the normal group (5 friends: 1
+// Workers and Durable Objects (docs/adr/0044). The measured hour of the normal group (5 friends: 1
 // streams, 4 watch, all in voice, 20 chat messages) in apps/api/test/free-tier-budget.ts; the
 // estimate scales it by person-hours. Requests count incoming WebSocket messages 1:1, an upper
 // bound (Cloudflare bills them 20:1).

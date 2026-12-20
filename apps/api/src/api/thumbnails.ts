@@ -6,7 +6,7 @@ import { thumbnailKey } from '../room/thumbnails';
 import { type AppEnv, authenticate } from './context';
 import { id } from './schemas';
 
-// Serving stream thumbnails (docs/PROTOCOL.md 11.3). A thumbnail shows the screen,
+// Serving stream thumbnails (PLANO 6.4.9; docs/PROTOCOL.md 11.3). A thumbnail shows the screen,
 // so it follows the stream's access rule: the caller must be allowed into the stream's room
 // (can(room.view), the same check as the room socket) on every request. Nothing is public: the
 // bucket is private, the URL is not a capability, and the cache is the browser's own.

@@ -12,7 +12,7 @@ import { seqOf } from '../src/room/chat-store';
 import { DEV_USER_HEADER } from '../src/room/identity';
 import { effectiveSettings } from '../src/room/settings';
 
-// The text chat (docs/PROTOCOL.md 7.6): the room messages, history,
+// The text chat (docs/PROTOCOL.md 7.6, PLANO-VOZ-TEXTO-E-CAMERA.md 11): the room messages, history,
 // edits and deletes with their permissions, the rate limit, unread counts, mentions, retention by
 // the alarm, "no history", and erasing a deleted account's messages.
 

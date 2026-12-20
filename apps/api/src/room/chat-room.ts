@@ -27,7 +27,7 @@ import {
 import { ChatStore, messageId, seqOf, toMessage } from './chat-store';
 import type { Attachment } from './types';
 
-// The room's text chat (docs/PROTOCOL.md 7.6). The RoomDO owns the
+// The room's text chat (PLANO-VOZ-TEXTO-E-CAMERA.md 11, docs/PROTOCOL.md 7.6). The RoomDO owns the
 // sockets and hands chat messages here after its checks (web connection, text capability); this
 // class owns the chat's tables and rules, and reaches the sockets through ChatHost.
 
@@ -121,7 +121,7 @@ export class RoomChat {
     this.store.forgetPerson(userId);
   }
 
-  /** The last connection left: with no history, the chat goes. */
+  /** The last connection left: with no history, the chat goes (PLANO-VOZ-TEXTO 11). */
   emptied(): void {
     if (this.retentionDays() === 0) this.store.clear();
   }

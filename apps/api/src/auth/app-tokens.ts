@@ -2,7 +2,7 @@
 import { newId, randomToken, sha256Hex } from '../db/util';
 import { pkceChallenge, safeEqual } from './crypto';
 
-// The mobile app's credentials (docs/PROTOCOL.md 11.6), the native-app pattern of
+// The mobile app's credentials (ADR 0049, docs/PROTOCOL.md 11.6), the native-app pattern of
 // RFC 8252: the system browser signs in, the person allows the app on /app/authorize, the
 // instance redirects to openlive://auth with a one-time code, and the app exchanges the code and
 // its PKCE verifier (RFC 7636, S256 only) for an app token. The app then sends the token as
@@ -11,7 +11,7 @@ import { pkceChallenge, safeEqual } from './crypto';
 // Codes, tokens and tickets are stored only as SHA-256 hashes and never reach a log. Tokens and
 // tickets carry a prefix, so a bearer is told apart from a helper's device token without a lookup.
 
-/** The one client this instance knows: the Openlive app. */
+/** The one client this instance knows: the Openlive app (PLANO-APP-MOBILE.md). */
 export const APP_CLIENT = 'openlive-mobile';
 /** The only redirect URI, compared exactly: nothing else is ever redirected to. */
 export const APP_REDIRECT_URI = 'openlive://auth';

@@ -13,7 +13,7 @@ import {
 } from './prefs.ts';
 import { findVoiceSinkDevice } from './sink.ts';
 
-// The voice client: one per room page. Join asks for the
+// The voice client (PLANO-VOZ-TEXTO-E-CAMERA.md 2, 4): one per room page. Join asks for the
 // microphone, joins on the room socket, publishes one Opus track on the room's SFU session and
 // pulls everyone else's microphone as the room lists them (`voice.tracks`). Mute and push-to-talk
 // only switch the track off (`enabled = false`): no renegotiation. Deafen silences every voice
@@ -155,7 +155,7 @@ export interface VoiceClientState {
   outputId: string;
   canPickOutput: boolean;
   /**
-   * The voice sink's deviceId while voice plays into it (voice-sink.ts); null while
+   * The voice sink's deviceId while voice plays into it (voice-sink.ts, ADR 0045); null while
    * voice plays on `outputId` (no helper sink, no setSinkId, the label not found).
    */
   voiceSinkId: string | null;
@@ -177,7 +177,7 @@ export interface VoiceClientOptions<T extends MediaTrackLike = MediaTrackLike> {
   saveVolume?: (userId: string, volume: number) => void;
 }
 
-/** What the browser does to the microphone before it is sent. */
+/** What the browser does to the microphone before it is sent (PLANO-VOZ 4). */
 export function micConstraints(deviceId: string): UserMediaConstraints {
   return {
     audio: {

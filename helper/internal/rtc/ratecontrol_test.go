@@ -180,7 +180,7 @@ func TestAllocateWithAV1(t *testing.T) {
 	}
 }
 
-// TestAllocateWithAV1Quality: in the quality mode the AV1 top layer has the
+// TestAllocateWithAV1Quality: in the quality mode (docs/adr/0046) the AV1 top layer has the
 // H.264 one's target, so it takes a larger share of the total.
 func TestAllocateWithAV1Quality(t *testing.T) {
 	p, _ := media.FindPreset("1080p60")

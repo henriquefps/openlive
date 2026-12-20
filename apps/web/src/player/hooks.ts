@@ -33,7 +33,7 @@ export function useSourceSnapshot(source: PlayerSource | null): {
 
 export type { Quality };
 
-/** A cellular connection, where Automatic starts on the middle layer. */
+/** A cellular connection, where Automatic starts on the middle layer (PLANO 10 "Celular"). */
 export function isCellular(): boolean {
   const connection = (navigator as Navigator & { connection?: { type?: string } }).connection;
   return isCellularConnection(connection?.type);
@@ -55,7 +55,7 @@ export function usePlaybackLoop({
   quality: Quality;
   /** Frames are expected now (live, not paused, track not muted). */
   active: boolean;
-  /** Economy mode caps the stream: Automatic starts on the middle layer. */
+  /** Economy mode caps the stream (PLANO 15 brake 3): Automatic starts on the middle layer. */
   economy?: boolean;
   intervalMs?: number;
 }): { sample: StatsSample | null; unstable: boolean } {
@@ -135,7 +135,7 @@ export function useTrackMuted(stream: MediaStream | null): boolean {
 }
 
 /**
- * Keeps the screen on while `active`: the Wake Lock API, taken again when the
+ * Keeps the screen on while `active` (PLANO 10 "Celular"): the Wake Lock API, taken again when the
  * page becomes visible, or, where there is none, a tiny muted video playing in a loop (the
  * app-share trick for older Safari and Firefox).
  */

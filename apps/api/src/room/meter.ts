@@ -11,7 +11,7 @@ import {
 } from '@openlive/usage';
 import type { MeterRow, RoomStore } from './store';
 
-// The RoomDO's usage meter. Between two events nothing changes in a
+// The RoomDO's usage meter (PLANO 15 brake 1, ADR 0027). Between two events nothing changes in a
 // room, so the DO accrues at the start of every event: each held slot adds the elapsed seconds at
 // the bitrate of the layer its viewer pulled, each live stream adds stream-seconds. A subscribe
 // adds one join at its layer's bitrate. Totals are kept raw (megabit-seconds, summed join Mbps),
@@ -22,15 +22,15 @@ import type { MeterRow, RoomStore } from './store';
 // megabit-seconds, so it goes through the same formula; it adds no viewer minutes and no joins.
 // Cameras (docs/PROTOCOL.md 7.7): each pulled camera adds its layer's bitrate (500 kbps high, 150
 // kbps low) the same way, and each camera pull adds a join at the high layer's rate. A stream's
-// AV1 track is counted for the viewers that pull it at its mode's share of the
+// AV1 track (docs/adr/0043) is counted for the viewers that pull it at its mode's share of the
 // H.264 layer's bitrate (AV1_MODE_PERCENT; the room's av1QualityPresets give the mode of the
-// stream's preset), joins included.
+// stream's preset) (docs/adr/0046), joins included.
 // The totals accrue in memory at every event and are written only when the rates change (a slot,
-// pull or stream comes or goes: rateKey), after a join and after a flush. An
+// pull or stream comes or goes: rateKey), after a join and after a flush (docs/adr/0044). An
 // eviction in between loses nothing: the stored row accrued from its last_at at the same rates
 // gives the same totals.
 
-/** Middle and low simulcast layers (720p60 3–5 Mbps, 480p30 0.8–1.5 Mbps). */
+/** Middle and low simulcast layers (PLANO 8.2: 720p60 3–5 Mbps, 480p30 0.8–1.5 Mbps). */
 const LAYER_KBPS = [Infinity, 4_000, 1_200];
 
 /** The bitrate a viewer of `rid` receives: the publish's top bitrate, capped per layer. */
@@ -48,7 +48,7 @@ export interface StreamRates {
   av1Modes?: Map<string, Av1Mode>;
 }
 
-/** The AV1 mode of a stream of `preset` in a room: `quality` where the room says. */
+/** The AV1 mode of a stream of `preset` in a room (docs/adr/0046): `quality` where the room says. */
 export function av1ModeFor(settings: RoomSettings | null, preset: Preset): Av1Mode {
   return settings?.av1QualityPresets?.includes(preset) ? 'quality' : 'save';
 }
@@ -95,7 +95,7 @@ export function accrue(store: RoomStore, rates: StreamRates, now: number): strin
     for (const slot of i.layers) {
       const top = rates.topKbps.get(slot.stream_id);
       if (top === undefined) continue;
-      // An AV1 viewer receives the AV1 track's bitrate, by its mode (0046).
+      // An AV1 viewer (docs/adr/0043) receives the AV1 track's bitrate, by its mode (0046).
       const kbps = codecKbps(
         layerKbps(top, rates.rids.get(slot.stream_id) ?? [], slot.rid),
         slot.codec,

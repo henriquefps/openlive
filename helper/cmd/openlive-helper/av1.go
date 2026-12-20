@@ -12,9 +12,9 @@ import (
 	protocol "github.com/henriquefps/openlive/packages/protocol/go"
 )
 
-// AV1: a stream publishes its H.264 layers and, when the room allows AV1 for
+// AV1 (docs/adr/0043): a stream publishes its H.264 layers and, when the room allows AV1 for
 // its preset and the GPU encodes it, its top layer in AV1 on a second track, at the bitrate of
-// the preset's mode (save data or quality). The choice is made once, at the
+// the preset's mode (docs/adr/0046: save data or quality). The choice is made once, at the
 // start: a preset change keeps the tracks the publication has, at the new preset's mode.
 
 // withAV1 adds the AV1 track's layer when mode and the room say so. settings is nil

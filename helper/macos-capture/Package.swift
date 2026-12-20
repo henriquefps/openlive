@@ -1,7 +1,7 @@
 // swift-tools-version:5.10
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// openlive-capture: the macOS sidecar of the Openlive helper. It captures a
+// openlive-capture: the macOS sidecar of the Openlive helper (PLANO.md §9.3). It captures a
 // display or a window with ScreenCaptureKit, encodes the simulcast layers with VideoToolbox and
 // an app's audio as Opus, and hands them to the Go helper over a Unix socket (README.md). The
 // same binary is the helper's menu bar agent (Agent.swift).

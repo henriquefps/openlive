@@ -2,7 +2,7 @@
 import type { MiddlewareHandler } from 'hono';
 import { type MetricsDataset, writeError } from './points';
 
-// Error counts per code: every /api response with status 400 or more becomes one
+// Error counts per code (PLANO 16): every /api response with status 400 or more becomes one
 // Analytics Engine point with its code. Routes that resolved a space (loadSpace, the SFU proxy's
 // room check) note it, so the space's status page lists its own errors.
 

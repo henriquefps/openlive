@@ -37,10 +37,10 @@ import { formatDate, formatMB } from '../i18n/format.ts';
 import { ANDROID_RELEASES_URL } from '../lib/android-app.ts';
 import { DESKTOP_OSES, detectDesktopOs } from '../lib/os.ts';
 
-// The helper download. The page asks the instance which version it
+// The helper download (PLANO 10 "Download", 17.2). The page asks the instance which version it
 // offers (GET /api/helper/latest, published with `pnpm run helper:publish`) and links straight to
 // the public GitHub release files; a build the instance serves itself comes from its own bucket.
-// The macOS disk image is built and notarized on a Mac. The Android card links the APK
+// The macOS disk image is built and notarized on a Mac (ADR 0048). The Android card links the APK
 // of android.json (GET /api/helper/android) and always the releases page. Windows comes later.
 
 /** The encoder notes and `doctor` (helper/README.md, "Encoders"). */

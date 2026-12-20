@@ -11,20 +11,20 @@ import (
 	protocol "github.com/henriquefps/openlive/packages/protocol/go"
 )
 
-// Codec is a video codec a layer is encoded with.
+// Codec is a video codec a layer is encoded with (PLANO.md §8.3).
 type Codec string
 
 const (
 	CodecH264 Codec = "h264"
 	// CodecAV1 is published as a second track beside the H.264 one: the top layer only,
-	// for the viewers whose browser decodes it.
+	// for the viewers whose browser decodes it (docs/adr/0043).
 	CodecAV1 Codec = "av1"
 )
 
-// An AV1 layer's bitrate as a share of the H.264 layer it mirrors, per mode:
+// An AV1 layer's bitrate as a share of the H.264 layer it mirrors, per mode (docs/adr/0046):
 // "AV1: save data" sends less than H.264 for a similar picture (AV1 needs ~30–40 % less
 // bitrate at these sizes; 65 % is the assumption until the F3-style measurement on real
-// content), "AV1: quality" as much as H.264 for a sharper one. packages/usage
+// content) (docs/adr/0043), "AV1: quality" as much as H.264 for a sharper one. packages/usage
 // uses the same numbers (AV1_MODE_PERCENT).
 const (
 	AV1SavePercent    = 65
@@ -93,7 +93,7 @@ func av1Kbps(kbps, percent int) int { return max(100, (kbps*percent+5000)/10000*
 // WithAV1 returns the H.264 layers followed by the AV1 track's one layer: the mirror of the
 // top layer at percent (AV1Layers). Layers that already carry one get it anew, at percent. The SFU cannot switch layers inside an AV1 simulcast track (it does
 // not negotiate the Dependency Descriptor), so an AV1 viewer gets the top layer and a lower
-// one comes from the H.264 track.
+// one comes from the H.264 track (docs/adr/0043).
 func WithAV1(layers []Layer, percent int) []Layer {
 	h264 := LayersOf(layers, CodecH264)
 	if len(h264) == 0 {

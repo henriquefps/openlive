@@ -3,7 +3,7 @@
 Each group runs Openlive in **its own Cloudflare account**. Every instance gets its own free
 Realtime quota (1,000 GB of egress a month), and nobody else pays for your bandwidth. This guide is
 a checklist: do the boxes in order and you end with a running instance, your admin account and a
-first invite.
+first invite (PLANO.md §17.1, PLANO-OPEN-SOURCE.md §2).
 
 One Worker serves everything: the web app as static assets, the REST API under `/api/*` and the
 room WebSocket under `/ws/*`, with D1 for data, Durable Objects for rooms, a private R2 bucket for
@@ -45,7 +45,7 @@ several instances, each with its own `--env`.
   - **Discord:** a Discord account, for an application at
     <https://discord.com/developers/applications>.
   - **E-mail (magic link):** a [Resend](https://resend.com) account and a domain you can add DNS
-    records to. Resend only sends to people other than you from a **verified domain**.
+    records to. Resend only sends to people other than you from a **verified domain** ([ADR 0034](adr/0034-magic-link-email-through-resend.md)).
 - [ ] **Node 26 and pnpm 12.15**: install Node from <https://nodejs.org>, then `corepack enable`.
 - [ ] **This repository**, and its dependencies:
 
@@ -57,7 +57,7 @@ several instances, each with its own `--env`.
 ## 2. Log in to Cloudflare (twice)
 
 The setup drives two pinned CLIs: wrangler for D1, R2 and the deploy, and `cf` for the Realtime
-app and TURN key, which wrangler's login cannot create.
+app, the TURN key and the Turnstile widget, which wrangler's login cannot create.
 
 ```sh
 pnpm --filter @openlive/api exec wrangler login
@@ -176,11 +176,19 @@ It asks before each step that creates something or deploys. What each step does 
 5. **R2 bucket** (private: no public URL).
 6. **Realtime SFU app and TURN key.** Cloudflare shows their tokens only once, so they go straight
    into the secrets file and are never printed.
-7. **`SESSION_SECRET`, `INSTALL_CODE`** generated, **`CLOUDFLARE_ACCOUNT_ID`** stored.
-8. **Key check.** The login keys and the analytics token are checked again; a refused key stops
+7. **Turnstile widget** (with a domain of yours). An anti-bot challenge on the e-mail login form,
+   so bots cannot spend your Resend quota or mail strangers. The setup finds the widget an earlier
+   run made for your domain (`Openlive <domain>`, managed mode) or creates one, and stores
+   `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`. It needs the **Turnstile Sites Write**
+   permission on `cf`'s login: without it the setup says so and goes on, and the login works
+   without the challenge. To add it later, run
+   `pnpm --filter @openlive/setup exec cf auth login --force` and the setup again. On a
+   workers.dev address there is no widget. Turn it off by emptying both lines in the secrets file.
+8. **`SESSION_SECRET`, `INSTALL_CODE`** generated, **`CLOUDFLARE_ACCOUNT_ID`** stored.
+9. **Key check.** The login keys and the analytics token are checked again; a refused key stops
    here, before anything is deployed.
-9. **Build** the web app, **apply the D1 migrations** remotely.
-10. **Deploy** with `wrangler deploy --secrets-file`: code and secrets go up as **one version**,
+10. **Build** the web app, **apply the D1 migrations** remotely.
+11. **Deploy** with `wrangler deploy --secrets-file`: code and secrets go up as **one version**,
     so no version without secrets ever takes traffic. With a custom domain the same deploy
     attaches the domain and its DNS record and certificate.
 
@@ -208,12 +216,11 @@ deploy it.
       [Troubleshooting](#9-troubleshooting)).
 - [ ] **Sign in** with Discord or the e-mail link.
 - [ ] **Claim the instance**: _Claim it with the install code_ (`/admin/claim`), enter the code.
-      The first account to do so becomes the platform admin.
+      The first account to do so becomes the platform admin (PLANO.md §15.1).
       **Do this right after the first deploy.** Until the instance is claimed, sign-up is open:
       anyone who finds the address can create an account (so that you can create yours). They
       cannot become admin without the install code, and once you claim the instance it is
-      invite-only, but accounts made before that stay; check `/admin/users` after claiming
-      (L5).
+      invite-only, but accounts made before that stay; check `/admin/users` after claiming.
 - [ ] **Onboarding** (`/admin/setup`): the checks of the instance (each with ✅ or what is
       missing), the cost calculator, the monthly limit, and your first **space**.
 
@@ -305,7 +312,7 @@ for most groups means: Realtime under 1,000 GB of egress a month.
   20 to 31 such hours a month.
 - **What happens above it:** Cloudflare bills $0.05/GB to the card and does not stop. Openlive
   stops instead, at the **monthly limit you choose** in the admin panel, under _Platform
-  settings › Monthly limit_ (`/admin/settings/budget`):
+  settings › Monthly limit_ (`/admin/settings/budget`) ([ADR 0037](adr/0037-monthly-budget-tiers.md)):
   - **Free tier**, 1,000 GB (default, $0);
   - **1,500 / 2,000 / 5,000 GB** (about $25 / $50 / $200 a month at most);
   - **custom** GB (or a monthly dollar amount), or **unlimited**.
@@ -317,7 +324,7 @@ for most groups means: Realtime under 1,000 GB of egress a month.
   minutes, then live streams get 10 minutes of grace). A full stream (25 Mbps, 6 viewers) is about
   101 GB an hour, about $5 an hour above the free tier, and a full room of 5 streams about $25 an
   hour. On a paid budget, also set the **maximum live streams across the instance** in the admin
-  panel (off by default): once that many streams
+  panel (off by default, [ADR 0056](adr/0056-instance-live-stream-cap.md)): once that many streams
   are live, a new go-live is refused with "This server already has its maximum of N live streams
   at once" until one ends. Streams already live are never cut by it, also when you lower it. It
   is approximate: a stream counts from the moment it goes live, so two go-lives in the same
@@ -325,7 +332,7 @@ for most groups means: Realtime under 1,000 GB of egress a month.
   15 minutes.
 
 - **Where to see it:** the onboarding and the admin panel have the **cost calculator** (the same
-  formula as the meter, `apps/api/src/usage/calculator.ts`):
+  formula as the meter, [`packages/usage/src/calculator.ts`](../packages/usage/src/calculator.ts)):
   _Platform settings › Monthly estimate_ (`/admin/settings/estimate`), and a summary at the
   bottom of every settings screen that changes it. The cycle's real usage is _Platform › This
   billing cycle_ (`/admin/usage`; exact with the analytics token, estimated without).
@@ -379,13 +386,13 @@ or `/admin#limits-brake` open the screen that holds that section now.
 On Workers Free, Cloudflare caps each day's Worker requests, Durable Object requests, duration and
 SQLite rows read and written, and D1 rows read and written
 ([DO pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/)). Normal use
-stays far inside them; if one is reached anyway,
+stays far inside them ([ADR 0044](adr/0044-do-writes-in-free-tier.md)); if one is reached anyway,
 rooms and the sidebar stop and everyone sees "This instance hit a Cloudflare daily free limit".
 The app then waits instead of retrying: the room socket tries again every 15 minutes, and video
 asks nothing of the API for the same 15 minutes.
 
 Cloudflare documents that the daily free limits **reset at 00:00 UTC**, but a block has been seen
-to last past it: count on it clearing as the last 24 hours' use
+to last past it (ADR 0044, "Reset seen to lag"): count on it clearing as the last 24 hours' use
 drops below the limit, **up to 24 hours**. Nothing on your side lifts it sooner; Workers Paid
 bills the same use instead of refusing it.
 
@@ -400,14 +407,14 @@ and its answer: start there if a figure looks wrong.
 Openlive has several brakes. They are independent: each one watches something different, and any
 one of them stopping something is enough. In plain words:
 
-| Brake                                                          | Watches                                                                           | What it does                                                                                                    | When it lets go                                     |
-| -------------------------------------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| **Viewer ceiling** (admin settings)                            | Viewers per stream, bitrate, streams per room                                     | Caps what one stream can cost per hour                                                                          | Always on                                           |
-| **Monthly limit** (Realtime budget)                            | Streaming egress (Cloudflare bills it and never stops it by itself)               | Warns at 70 % and 90 %, economy mode above 90 %, at 100 % blocks new streams; running ones end after 10 minutes | When the billing cycle turns over                   |
-| **Live-stream cap** (admin settings, off by default)           | Streams live at once across the instance                                          | Refuses a new go-live once that many are live; never cuts a live stream                                         | When a stream ends                                  |
-| **Circuit breaker** (in every room, space and hub)             | One object doing far too much: alarms, requests, messages per minute and per hour | That object alone stops for 10 minutes                                                                          | After the 10 minutes                                |
-| **Limits brake** (the **Limits brake** screen)                 | Cloudflare's own figures for the whole account, every 5 minutes                   | Pauses the whole instance: rooms, spaces and live connections refused; login and the admin panel keep working   | 00:00 UTC, the end of the billing cycle, or by hand |
-| **Cloudflare spend caps** (Workers Paid, Cloudflare dashboard) | The account's Workers and Durable Objects bill beyond the included amounts        | Blocks those products for the **whole account**, every project on it, until the billing cycle ends              | The next billing cycle                              |
+| Brake                                                          | Watches                                                                           | What it does                                                                                                               | When it lets go                                     |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| **Viewer ceiling** (admin settings)                            | Viewers per stream, bitrate, streams per room                                     | Caps what one stream can cost per hour                                                                                     | Always on                                           |
+| **Monthly limit** (Realtime budget)                            | Streaming egress (Cloudflare bills it and never stops it by itself)               | Warns at 70 % and 90 %, economy mode above 90 %, at 100 % blocks new streams; running ones end after 10 minutes            | When the billing cycle turns over                   |
+| **Live-stream cap** (admin settings, off by default)           | Streams live at once across the instance                                          | Refuses a new go-live once that many are live; never cuts a live stream ([ADR 0056](adr/0056-instance-live-stream-cap.md)) | When a stream ends                                  |
+| **Circuit breaker** (in every room, space and hub)             | One object doing far too much: alarms, requests, messages per minute and per hour | That object alone stops for 10 minutes ([ADR 0053](adr/0053-durable-object-circuit-breaker.md))                            | After the 10 minutes                                |
+| **Limits brake** (the **Limits brake** screen)                 | Cloudflare's own figures for the whole account, every 5 minutes                   | Pauses the whole instance: rooms, spaces and live connections refused; login and the admin panel keep working              | 00:00 UTC, the end of the billing cycle, or by hand |
+| **Cloudflare spend caps** (Workers Paid, Cloudflare dashboard) | The account's Workers and Durable Objects bill beyond the included amounts        | Blocks those products for the **whole account**, every project on it, until the billing cycle ends                         | The next billing cycle                              |
 
 The limits brake is there so the last row never happens: it stops Openlive while your other
 projects still have room.
@@ -415,7 +422,7 @@ projects still have room.
 #### The limits brake in detail
 
 Every 5 minutes the instance reads Cloudflare's figures and stores them, so the admin panel shows
-them without asking Cloudflare. It needs the
+them without asking Cloudflare ([ADR 0054](adr/0054-limits-monitor-and-brake.md)). It needs the
 analytics token the usage cron already uses (`CLOUDFLARE_API_TOKEN` with Account Analytics: Read,
 and `CLOUDFLARE_ACCOUNT_ID`); without them it does nothing.
 
@@ -522,7 +529,7 @@ and empty. Nothing else about the checkout, such as the branch or the author, is
 
 ### The mobile app
 
-Nothing to configure. The Worker serves what the Openlive app needs: the instance
+Nothing to configure. The Worker serves what the Openlive app needs (docs/adr/0049): the instance
 description at `/.well-known/openlive.json` (its address, version and protocol range; no personal
 data), the app's login (`/app/authorize`, through your usual Discord or e-mail login) and its
 tokens. People add your instance in the app by its address, by the QR code in Settings → "Use the
@@ -556,10 +563,12 @@ Then update the secrets file too, or the next setup run puts the old value back.
   (`pnpm --filter @openlive/setup exec cf realtime sfu apps delete <old-id>`, or
   `cf realtime turn keys delete <old-id>`).
 - `INSTALL_CODE`: only matters until the admin account exists.
+- `TURNSTILE_SECRET_KEY`: `pnpm --filter @openlive/setup exec cf turnstile widgets rotate-secret
+<TURNSTILE_SITE_KEY>` prints a new one; put it in the file and run the setup.
 
 ### Restore the database
 
-Openlive has no backup of its own. D1 Time Travel
+Openlive has no backup of its own ([ADR 0021](adr/0021-backup-out-of-scope.md)). D1 Time Travel
 restores the database to any minute of the last 7 days on Workers Free (30 on Workers Paid):
 
 ```sh
@@ -580,14 +589,16 @@ pnpm exec wrangler d1 delete openlive $C           # the database
 pnpm exec wrangler r2 bucket delete openlive-thumbnails   # empty it first in the dashboard
 pnpm --filter @openlive/setup exec cf realtime sfu apps delete <REALTIME_APP_ID>
 pnpm --filter @openlive/setup exec cf realtime turn keys delete <TURN_KEY_ID>
+pnpm --filter @openlive/setup exec cf turnstile widgets delete <TURNSTILE_SITE_KEY>
 rm .secrets.production .instance.production.json wrangler.production.generated.jsonc
 ```
 
 ### Cloudflare features that inject scripts
 
 Some zone features add scripts to every HTML page Cloudflare proxies. Openlive's Content Security
-Policy allows only its own scripts (`script-src 'self'`), so the browser would block them and fill
-the console with CSP errors. Openlive therefore sends **`Cache-Control: no-cache, no-transform`**
+Policy allows only its own scripts and Turnstile's (`script-src 'self'
+https://challenges.cloudflare.com`, for the login challenge), so the browser would block them and
+fill the console with CSP errors. Openlive therefore sends **`Cache-Control: no-cache, no-transform`**
 on its HTML (the app's `index.html`, which is also what every deep link gets, and every other
 static file but the hashed `/assets/*`), and `no-store, no-transform` on the Worker's own
 responses. Cloudflare documents that `no-transform` stops these injections, so you can leave them

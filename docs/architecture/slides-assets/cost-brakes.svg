@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1900 560" role="img" aria-label="Top: the instance's monthly limit as a bar from 0 to 100 percent, with a warning at 70 percent, a warning and economy mode (1080p, 8 Mbps) at 90 percent, and new streams blocked at 100 percent, applied at 95 percent of the estimate with a 10-minute grace for running streams. Bottom: four per-viewer brakes: viewer slots, 6 per stream by default with a queue; a hidden tab stops its media after 60 seconds; an idle viewer is asked after 2 hours; and room cards show small JPEG thumbnails instead of video.">
+<style>
+svg {
+  --bg: oklch(0.966 0.005 106.5);
+  --card: oklch(1 0 0);
+  --fg: oklch(0.153 0.006 107.1);
+  --muted-fg: oklch(0.5 0.02 107.3);
+  --border: oklch(0.85 0.012 106.5);
+  --line: oklch(0.42 0.02 107);
+  --accent: oklch(0.5 0.09 135);
+  --accent-soft: oklch(0.93 0.045 135);
+  --accent-soft-border: oklch(0.72 0.08 135);
+  --radius: 16px; }
+text { font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+.node-box rect {
+  fill: var(--card);
+  stroke: var(--border);
+  stroke-width: 2; }
+.node-diamond polygon {
+  fill: var(--accent-soft);
+  stroke: var(--accent-soft-border);
+  stroke-width: 2; }
+.node-title {
+  font-size: 20px;
+  font-weight: 700;
+  fill: var(--fg); }
+.node-sub {
+  font-size: 15px;
+  font-weight: 400;
+  fill: var(--muted-fg); }
+.node-diamond .node-title {
+  font-size: 19px;
+  font-weight: 700;
+  fill: var(--fg); }
+.label-bg {
+  fill: var(--card); }
+.branch-label {
+  font-size: 14.5px;
+  font-weight: 600;
+  fill: var(--muted-fg); }
+.edge-label {
+  font-size: 15px;
+  font-weight: 700; }
+.edge-label.yes {
+  fill: var(--accent); }
+.edge-label.no {
+  fill: var(--muted-fg); }
+path.edge, line.edge {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 2.5; }
+path.edge.loop {
+  stroke-dasharray: 7 7; }
+.lane rect { fill: var(--bg); stroke: var(--border); stroke-width: 1.5; }
+.lane.native rect { fill: var(--accent-soft); stroke: var(--accent-soft-border); }
+.lane-label { font-size: 13px; font-weight: 700; letter-spacing: 0.16em; fill: var(--muted-fg); }
+.lane.native .lane-label { fill: var(--accent); }
+.node-box.key rect { fill: var(--accent-soft); stroke: var(--accent-soft-border); }
+</style>
+      <g class="lane">
+        <rect x="20" y="20" width="1860" height="270" rx="18"></rect>
+        <text class="lane-label" x="48" y="56">THE INSTANCE'S MONTHLY LIMIT (1,000 GB FREE BY DEFAULT)</text>
+      </g>
+      <g class="lane">
+        <rect x="20" y="310" width="1860" height="230" rx="18"></rect>
+        <text class="lane-label" x="48" y="346">PER-VIEWER BRAKES</text>
+      </g>
+
+      <!-- usage bar: 0 % at x=100, 100 % at x=1800 -->
+      <rect x="100" y="150" width="1190" height="44" rx="10" fill="var(--card)" stroke="var(--border)" stroke-width="2"></rect>
+      <rect x="1290" y="150" width="340" height="44" fill="var(--bg)" stroke="var(--border)" stroke-width="2"></rect>
+      <rect x="1630" y="150" width="170" height="44" rx="10" fill="var(--border)" stroke="var(--border)" stroke-width="2"></rect>
+      <line class="edge" x1="1290" y1="140" x2="1290" y2="214"></line>
+      <line class="edge" x1="1630" y1="140" x2="1630" y2="214"></line>
+      <line class="edge" x1="1800" y1="140" x2="1800" y2="214"></line>
+
+      <text class="branch-label" x="100" y="232">0 %</text>
+      <text class="node-title" x="1278" y="104" text-anchor="end">70 % · warning</text>
+      <text class="node-title" x="1618" y="104" text-anchor="end">90 % · economy mode</text>
+      <text class="node-sub" x="1618" y="130" text-anchor="end">1080p, 8 Mbps cap</text>
+      <text class="node-title" x="1800" y="262" text-anchor="end">100 % · new streams blocked</text>
+      <text class="branch-label" x="100" y="262">Past the free 1,000 GB, a cost notice appears whatever the limit.</text>
+
+      <g class="node-box key">
+        <rect x="60" y="390" width="380" height="110" rx="16"></rect>
+        <text class="node-title" text-anchor="middle" x="250" y="432">Viewer slots</text>
+        <text class="node-sub" text-anchor="middle" x="250" y="460">6 per stream by default</text>
+        <text class="node-sub" text-anchor="middle" x="250" y="484">full stream: a queue</text>
+      </g>
+      <g class="node-box">
+        <rect x="520" y="390" width="380" height="110" rx="16"></rect>
+        <text class="node-title" text-anchor="middle" x="710" y="432">Hidden tab</text>
+        <text class="node-sub" text-anchor="middle" x="710" y="460">media stops after 60 s</text>
+        <text class="node-sub" text-anchor="middle" x="710" y="484">the slot is kept</text>
+      </g>
+      <g class="node-box">
+        <rect x="980" y="390" width="380" height="110" rx="16"></rect>
+        <text class="node-title" text-anchor="middle" x="1170" y="432">Idle viewer</text>
+        <text class="node-sub" text-anchor="middle" x="1170" y="460">"Still watching?" after 2 h</text>
+        <text class="node-sub" text-anchor="middle" x="1170" y="484">no answer: slot released</text>
+      </g>
+      <g class="node-box">
+        <rect x="1440" y="390" width="380" height="110" rx="16"></rect>
+        <text class="node-title" text-anchor="middle" x="1630" y="432">Thumbnails</text>
+        <text class="node-sub" text-anchor="middle" x="1630" y="460">320 px JPEG every 10 s</text>
+        <text class="node-sub" text-anchor="middle" x="1630" y="484">cards never pull video</text>
+      </g>
+    </svg>

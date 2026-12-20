@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Lip sync: the SFU puts every pulled track in its own msid stream, and browsers only
+// Lip sync (ADR 0026): the SFU puts every pulled track in its own msid stream, and browsers only
 // synchronise audio with video inside one stream. Before setRemoteDescription, the viewer rewrites
 // the SFU's offer so each stream's audio joins its video's msid stream: audio goes from +72 ms late
 // to −5 ms, for about 60 ms more video latency.

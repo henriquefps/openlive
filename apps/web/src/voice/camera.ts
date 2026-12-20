@@ -6,7 +6,7 @@ import {
   type CameraMedia as CoreCameraMedia,
 } from '@openlive/client';
 
-// The camera in the voice channel (PROTOCOL 7.7) is
+// The camera in the voice channel (PLANO-VOZ-TEXTO-E-CAMERA.md 2, 4, 7; PROTOCOL 7.7) is
 // @openlive/client's CameraClient (voice/camera.ts there has the story: simulcast, layers, the
 // network steps); this binds it to the browser's MediaStreamTrack and localStorage.
 

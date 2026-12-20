@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://openlive.invalid/protocol/v1/messages/helper.sourceThumbnail.json",
   "title": "HelperSourceThumbnailMessage",
-  "description": "A source picker thumbnail. Relayed only to the user's own web session that asked; never stored by the hub, R2 or any DO.",
+  "description": "A source picker thumbnail. Relayed only to the user's own web session that asked; never stored by the hub, R2 or any DO (PLANO.md 6.4.9).",
   "x-openlive": { "phase": 3, "channels": ["hub"], "from": ["helper"], "to": ["web"] },
   "type": "object",
   "properties": {

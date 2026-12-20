@@ -78,7 +78,7 @@ describe('CostCalculator', () => {
     expect(within(max).getByText('30.9 hours a month')).toBeInTheDocument();
   });
 
-  it('adds the measured overheads when they are on', () => {
+  it('adds the measured overheads (ADR 0027) when they are on', () => {
     render(<CostCalculator ceiling={{ bitrateMbps: 12, slots: 6 }} overheads />);
     // 1.5 × 32.4 GB + 6 joins × 22.5 MB.
     expect(metric('One hour of a full stream')).toBe('48.7 GB');
@@ -145,7 +145,7 @@ describe('/admin/settings', () => {
     expect(calls.some((c) => c.method === 'PUT')).toBe(true);
   });
 
-  it('shows the 120 fps presets, their cost, and that the bitrate limit cuts them', async () => {
+  it('shows the 120 fps presets, their cost, and that the bitrate limit cuts them (PLANO-120FPS.md)', async () => {
     fakeApi({
       'GET /api/me': me({}, { isPlatformAdmin: true }),
       'GET /api/admin/settings': () =>
@@ -247,7 +247,7 @@ describe('/admin/settings', () => {
     expect(saved).toEqual({ ...SETTINGS, signup: 'open', spaceCreation: 'members' });
   });
 
-  it('allows AV1 with a codec per preset (save data, quality, H.264) and what a viewer costs in each', async () => {
+  it('allows AV1 with a codec per preset (save data, quality, H.264) and what a viewer costs in each (docs/adr/0043, 0046)', async () => {
     let saved: unknown;
     fakeApi({
       'GET /api/me': me({}, { isPlatformAdmin: true }),
@@ -278,7 +278,7 @@ describe('/admin/settings', () => {
     expect(plain(game.textContent)).toContain(
       '~3.3 GB an hour per viewer on H.264, ~2.2 GB on AV1 save data, ~3.3 GB on AV1 quality.',
     );
-    // The three choices. jsdom lacks what Radix Select calls to open.
+    // The three choices (docs/adr/0046). jsdom lacks what Radix Select calls to open.
     Element.prototype.hasPointerCapture ??= () => false;
     Element.prototype.releasePointerCapture ??= () => {};
     Element.prototype.scrollIntoView ??= () => {};
@@ -871,7 +871,7 @@ async function banner(quota: Record<string, unknown>, user: Partial<typeof USER>
   return alert ? plain(alert.textContent) : null;
 }
 
-describe('quota banner', () => {
+describe('quota banner (ADR 0024, ADR 0037)', () => {
   it('warns every signed-in user above 70 % of the chosen limit', async () => {
     const text = await banner(codes({ level: 'warn_90', limitGB: 1500, economyMode: true }));
     expect(text).toContain("90% of this month's 1,500 GB limit is used");

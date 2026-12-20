@@ -51,5 +51,5 @@ Out of scope:
 - Vulnerabilities in dependencies with no demonstrated impact on Openlive; report them upstream.
 
 What Openlive does not claim: streams are not end-to-end encrypted yet
-; media is encrypted in transit
+([ADR 0007](docs/adr/0007-end-to-end-encryption-later-optional.md)); media is encrypted in transit
 (DTLS-SRTP) and passes through Cloudflare's SFU.

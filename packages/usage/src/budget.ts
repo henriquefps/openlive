@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The monthly usage budget: the limit the brakes act on. The free
+// The monthly usage budget (PLANO 15, brakes 2–4; ADR 0037): the limit the brakes act on. The free
 // tier (1,000 GB, the default), three larger presets, a custom number of GB, or no limit at all.
 // Above the free tier Cloudflare bills every GB, so each limit has a maximum cost.
 

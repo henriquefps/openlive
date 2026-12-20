@@ -43,7 +43,7 @@ import { onQuarterHour } from '../src/usage/scheduled';
 import { FakeSender } from './auth-helpers';
 import { Client, newRoom, roomStub, seed, SPACE_ID, upgrade, USERS } from './room-helpers';
 
-// The limits monitor and brake against a fake Cloudflare API: never a real account.
+// The limits monitor and brake (docs/adr/0054) against a fake Cloudflare API: never a real account.
 
 const NOW = Date.UTC(2026, 10, 7, 12, 0);
 const MIDNIGHT = Date.UTC(2026, 10, 8);
@@ -782,7 +782,7 @@ describe('while the brake holds', () => {
   });
 
   it('a space and a hub close an open socket with 1013 at its next message', async () => {
-    // Sockets opened before the brake, in objects the cron's list does not reach.
+    // Sockets opened before the brake, in objects the cron's list does not reach (docs/adr/0054).
     for (const path of ['/ws/hub', `/ws/spaces/${SPACE_ID}`]) {
       const sock = await exports.default.fetch(`http://localhost${path}`, {
         headers: { Upgrade: 'websocket', [DEV_USER_HEADER]: USERS.member1.id },

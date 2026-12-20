@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Sending the magic link. The provider sits behind EmailSender so another
+// Sending the magic link (PLANO 6.1, ADR 0034). The provider sits behind EmailSender so another
 // one can be added and tests use a fake; Resend is the default.
 
 export interface EmailMessage {
@@ -56,7 +56,7 @@ export function emailSender(env: Env): EmailSender | null {
   return new ResendEmailSender(env.RESEND_API_KEY, env.EMAIL_FROM?.trim() || DEFAULT_EMAIL_FROM);
 }
 
-// The message text, per language (e-mails follow the user's language, `en` default).
+// The message text, per language (PLANO 19.1: e-mails follow the user's language, `en` default).
 
 export const EMAIL_LOCALES = ['en', 'pt-BR'] as const;
 export type EmailLocale = (typeof EMAIL_LOCALES)[number];

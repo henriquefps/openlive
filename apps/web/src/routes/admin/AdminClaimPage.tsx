@@ -13,7 +13,7 @@ export function AdminClaimPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const me = useQuery(meQuery);
-  // Straight into the onboarding wizard.
+  // Straight into the onboarding wizard (PLANO 15.1).
   const toSetup = () => void navigate({ to: '/admin/setup' });
   return (
     <Page title={t('admin.claim.title')} description={t('admin.claim.intro')}>

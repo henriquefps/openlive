@@ -2,7 +2,7 @@
 import type { VideoCodec } from '@openlive/protocol';
 import { type CapabilitiesOf, CodecPreference, decodesAv1 as decodes } from '@openlive/client';
 
-// Which video codec this browser asks for (protocol 1.14): @openlive/client's
+// Which video codec this browser asks for (docs/adr/0043, protocol 1.14): @openlive/client's
 // CodecPreference over RTCRtpReceiver.getCapabilities, with the "AV1 failed" flag kept in
 // sessionStorage so a reload of the tab remembers it.
 

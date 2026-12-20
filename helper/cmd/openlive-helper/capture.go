@@ -122,7 +122,7 @@ func runStream(args []string) error {
 		}
 		info.Label = protocol.Label(shared.Label)
 		layers, enc = s.Layers(), s.Encoder()
-		// Always show what is being shared.
+		// Always show what is being shared (PLANO.md §8.5).
 		log.Info("sharing", "source", shared.Kind, "label", shared.Label, "size", fmt.Sprintf("%dx%d", shared.Width, shared.Height))
 	}
 	log.Info("capture started", "preset", preset.Name, "encoder", enc, "layers", describeLayers(layers), "audioApp", f.audioApp)

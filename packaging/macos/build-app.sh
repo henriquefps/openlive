@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: AGPL-3.0-only
-# Builds the macOS release of the helper (packaging/macos/README.md): "Openlive
+# Builds the macOS release of the helper (ADR 0048, packaging/macos/README.md): "Openlive
 # Helper.app" with the Go helper and the Swift sidecar, both universal (arm64 + x86_64), signed
 # inside-out with the Developer ID and the hardened runtime, notarized and stapled, inside a
 # signed, notarized and stapled disk image with an Applications link.

@@ -2,7 +2,7 @@
 import type { ChatMessage, Role } from '@openlive/protocol';
 
 // The text chat's durable state, in the RoomDO's SQLite next to the rest of the room
-//: messages, each user's read position, the people the room knows
+// (PLANO-VOZ-TEXTO-E-CAMERA.md 11): messages, each user's read position, the people the room knows
 // by name (for @mentions) and the recent sends of each user (rate limit). Nothing here is in D1:
 // the chat goes away with the room.
 
@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS chat_people (
   display_name TEXT NOT NULL,
   wrote        INTEGER NOT NULL DEFAULT 0
 );
--- The rate limit lives in memory now: it wrote four rows per message.
+-- The rate limit lives in memory now (docs/adr/0044): it wrote four rows per message.
 DROP TABLE IF EXISTS chat_rate;
 `;
 
@@ -216,7 +216,7 @@ export class ChatStore {
     this.rate.clear();
   }
 
-  // --- Account deletion ---
+  // --- Account deletion (PLANO-VOZ-TEXTO-E-CAMERA.md 11, "Privacidade") ---
 
   /** Deletes a user's live messages; returns their seqs. Their mentions go too. */
   deleteAuthor(userId: string): number[] {

@@ -10,7 +10,7 @@ import {
 import { thumbnailKey } from '../src/room/thumbnails';
 import { Client, roomStub, seed, SPACE_ID, testStream, USERS } from './room-helpers';
 
-// The housekeeping cron: idempotent, bounded, logged.
+// The housekeeping cron (PLANO 11 "Tarefas agendadas"): idempotent, bounded, logged.
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

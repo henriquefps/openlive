@@ -32,7 +32,7 @@ type Command struct {
 }
 
 // HubConn is the helper's connection to its user's UserHubDO: the web controls the helper
-// through it, with no port open on this machine.
+// through it (PLANO.md §9.4), with no port open on this machine.
 type HubConn struct {
 	conn    *websocket.Conn
 	welcome protocol.HubWelcomePayload

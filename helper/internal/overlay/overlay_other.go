@@ -9,7 +9,7 @@ import (
 	"log/slog"
 )
 
-// errUnsupported: the macOS overlay is a later phase.
+// errUnsupported: the macOS overlay is a later phase (PLANO-CONTROLE-REMOTO.md §0).
 var errUnsupported = errors.New("pointer pings are not drawn on this system yet")
 
 // Probe reports no overlay outside Linux.

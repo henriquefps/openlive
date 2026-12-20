@@ -1,6 +1,6 @@
 # openlive-capture (macOS sidecar)
 
-The macOS capture backend of the helper: a small Swift program that captures a
+The macOS capture backend of the helper (PLANO.md §9.3): a small Swift program that captures a
 display or a window with **ScreenCaptureKit**, encodes the simulcast layers with **VideoToolbox**
 (hardware H.264) and an app's audio as **Opus**, and hands everything to the Go helper over a
 Unix socket. The Go side is `helper/internal/media/macos.go` (the `MediaBackend`) and
@@ -93,7 +93,7 @@ keychain is also only unlocked in the GUI session, so `codesign` over SSH fails 
   control** (`EnableLowLatencyRateControl`), real time, constrained baseline, no frame
   reordering (no B-frames), the bitrate as `AverageBitRate` plus a `DataRateLimits` cap of the
   bitrate over the VBV window (250 ms by default: no window carries more, which bounds an IDR as
-  the VBV does on Linux), the 10 s GOP as a fallback, and `ForceKeyFrame` on request.
+  the VBV does on Linux), the 10 s GOP as a fallback, and `ForceKeyFrame` on request (ADR 0030).
   A bitrate change applies in place: VideoToolbox emits no IDR for it, so the limit follows the
   new bitrate over the same window. Each layer encodes on its own queue with at most 3 frames in
   flight; a frame over that is skipped before encoding (`busy` in the stats), never after, so a
@@ -107,7 +107,7 @@ keychain is also only unlocked in the GUI session, so `codesign` over SSH fails 
   or the one picked with `--audio-app`, with its helper processes such as
   `com.google.Chrome.helper`), with `excludesCurrentProcessAudio`, 48 kHz stereo. The browser in
   an Openlive voice channel is therefore never captured unless it is the app shared; that case
-  shows the browser warning (the helper reports the app's bundle id as its binary). AudioToolbox
+  shows the browser warning (ADR 0045; the helper reports the app's bundle id as its binary). AudioToolbox
   encodes Opus at 128 kbit/s in 20 ms packets (`AVAudioConverter`).
 - **Window state.** For a window, the sidecar checks every second whether it is still there and
   on screen: a closed window ends the stream (`ended`), a minimized or hidden one pauses it
@@ -202,7 +202,7 @@ itself stays outside the bundle in development: the Screen Recording permission 
 `openlive-helper` (the responsible process), and moving it into a bundle would need a new grant.
 The captures run from the bundle's binary too; macOS still asks `openlive-helper`.
 
-**The release app** (`packaging/macos/build-app.sh`) keeps what this bundle fixed:
+**The release app** (`packaging/macos/build-app.sh`, ADR 0048) keeps what this bundle fixed:
 the bundle id `dev.hfps.OpenliveHelper` (the notification permission and the Screen Recording
 grant are tied to it), `LSUIElement`, and the sidecar in **`Contents/MacOS/`**, now next to
 `openlive-helper`, which is the `CFBundleExecutable` (a binary in `Contents/Helpers/` would not

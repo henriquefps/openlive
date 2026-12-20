@@ -25,7 +25,7 @@ import { DUCK_AMOUNTS_DB, streamDucking } from './ducking.ts';
 import { voiceShortcutHelpers } from './global-shortcuts.ts';
 import { keyLabel, loadPrefs, savePrefs, type VoicePrefs } from './prefs.ts';
 
-// Settings → Voice: the microphone, the speakers and
+// Settings → Voice (PLANO-VOZ-TEXTO-E-CAMERA.md 5): the microphone, the speakers and
 // push-to-talk, and lowering the stream while someone speaks (ducking.ts), for this browser. The room's voice bar reads the same prefs when it opens; its
 // quick menu changes them too.
 

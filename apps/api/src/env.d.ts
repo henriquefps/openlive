@@ -10,11 +10,17 @@ interface AuthEnv {
   SESSION_SECRET?: string | undefined;
   DISCORD_CLIENT_ID?: string | undefined;
   DISCORD_CLIENT_SECRET?: string | undefined;
-  /** Resend API key (sending access) for the magic link. */
+  /** Resend API key (sending access) for the magic link (ADR 0034). */
   RESEND_API_KEY?: string | undefined;
-  /** Install code that lets the first user claim the platform admin role. */
+  /**
+   * Cloudflare Turnstile widget on the magic-link form (auth/turnstile.ts); on only with both.
+   * The setup creates the widget for the instance's domain.
+   */
+  TURNSTILE_SITE_KEY?: string | undefined;
+  TURNSTILE_SECRET_KEY?: string | undefined;
+  /** Install code that lets the first user claim the platform admin role (PLANO 15.1). */
   INSTALL_CODE?: string | undefined;
-  /** Realtime SFU app and its token; the onboarding checks test them (api/checks.ts). */
+  /** Realtime SFU app and its token (PLANO 8.1); the onboarding checks test them (api/checks.ts). */
   REALTIME_APP_ID?: string | undefined;
   REALTIME_APP_TOKEN?: string | undefined;
   /** Realtime TURN key and its token. */
@@ -29,7 +35,7 @@ interface AuthEnv {
   /** "1" logs every Analytics Engine data point as it is written (metrics/points.ts). */
   METRICS_LOG?: string | undefined;
   /**
-   * Workers Logs head_sampling_rate, 0 to 1 (a var the setup renders from the config):
+   * Workers Logs head_sampling_rate, 0 to 1 (a var the setup renders from the config, ADR 0047):
    * the limits panel's log events estimate. Missing means every invocation is logged.
    */
   LOG_SAMPLING_RATE?: string | undefined;

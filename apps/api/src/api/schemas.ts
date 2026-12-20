@@ -6,7 +6,7 @@ import { z } from 'zod';
 /** Same pattern as the protocol's Id. */
 export const id = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 
-/** Lowercase letters, digits and inner hyphens, as in /s/friends/r/game-night. */
+/** Lowercase letters, digits and inner hyphens, as in /s/friends/r/game-night (PLANO 7). */
 export const slug = z.string().regex(/^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])?$/);
 
 export const name = z.string().trim().min(1).max(80);

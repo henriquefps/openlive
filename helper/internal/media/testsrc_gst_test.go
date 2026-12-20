@@ -111,7 +111,7 @@ loop:
 	}
 }
 
-// TestTestPipelineSnapshot takes the thumbnail branch's JPEG while the
+// TestTestPipelineSnapshot takes the thumbnail branch's JPEG (PLANO.md §6.4.9) while the
 // encoders keep producing: a 320 px frame, small, at most one per 2 s.
 func TestTestPipelineSnapshot(t *testing.T) {
 	if testing.Short() {
@@ -169,7 +169,7 @@ loop:
 }
 
 // TestStopDrainsEncoders: Stop sends EOS through every encoder before the pipeline goes
-// to NULL (an NVENC session destroyed with frames in flight crashed the process),
+// to NULL (an NVENC session destroyed with frames in flight crashed the process, ADR 0050),
 // and does it quickly even when nobody reads the frames any more.
 func TestStopDrainsEncoders(t *testing.T) {
 	if testing.Short() {
@@ -218,7 +218,7 @@ func TestStopDrainsEncoders(t *testing.T) {
 // TestStopFreesTheStream: once stopped and dropped, a stream can be collected. Its signal
 // handlers and pad probes used to keep it, and through it every pipeline, alive for the
 // life of the process (go-gst holds their Go functions until GStreamer drops the closure),
-// with the GL display, CUDA context and VRAM of an NVENC stream.
+// with the GL display, CUDA context and VRAM of an NVENC stream (ADR 0051).
 func TestStopFreesTheStream(t *testing.T) {
 	if testing.Short() {
 		t.Skip("integration test: runs GStreamer")

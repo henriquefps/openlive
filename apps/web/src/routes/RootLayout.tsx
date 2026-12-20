@@ -128,7 +128,7 @@ const NAV = [
   { to: '/download', key: 'download', icon: DownloadSimpleIcon, prefixes: ['/download'] },
 ] as const;
 
-/** The platform admin's entry, or the claim page while the instance has no admin. */
+/** The platform admin's entry, or the claim page while the instance has no admin (PLANO 15.1). */
 function adminNav(me: Me | null | undefined) {
   if (me?.user.isPlatformAdmin) {
     return [

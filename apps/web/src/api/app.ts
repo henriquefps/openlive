@@ -3,7 +3,7 @@ import type { AppAuthorizeRequest, AppAuthorizeResponse } from '@openlive/protoc
 import { APP_CLIENT, APP_REDIRECT_URI } from '@openlive/client';
 import { apiSend } from './client.ts';
 
-// The mobile app: the consent page of its login (/app/authorize) and the links that
+// The mobile app (ADR 0049): the consent page of its login (/app/authorize) and the links that
 // open it from the web (an invite's "Open in app"). The API checks every value again; these
 // checks only decide what the page shows, and that it never redirects anywhere but the app.
 
@@ -61,7 +61,7 @@ export function openInApp(url: string): void {
   window.location.href = url;
 }
 
-/** openlive://join: the app gets this instance and the invite together. */
+/** openlive://join: the app gets this instance and the invite together (PLANO-APP-MOBILE 2.2). */
 export function appJoinLink(origin: string, inviteToken: string): string {
   return `openlive://join?${new URLSearchParams({ instance: origin, invite: inviteToken })}`;
 }

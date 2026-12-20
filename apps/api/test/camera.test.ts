@@ -12,7 +12,7 @@ import { effectiveSettings } from '../src/room/settings';
 import { mediaKindOfMid, sendRidsOfMid } from '../src/rtc/sdp';
 import { DEV_DEVICE_HEADER, DEV_USER_HEADER } from '../src/room/identity';
 
-// Cameras in the voice channel (docs/PROTOCOL.md 7.7): the camera
+// Cameras in the voice channel (docs/PROTOCOL.md 7.7, PLANO-VOZ-TEXTO-E-CAMERA.md V2): the camera
 // routes of the SFU proxy (11.2) against the fake Realtime API (video only, two layers, limits,
 // the quota brake), the room's camera state and moderation, and the usage meter per layer.
 
@@ -523,7 +523,7 @@ describe('quota brake and usage meter', () => {
         .bind(SPACE_ID)
         .first<{ gb: number; vm: number }>();
     const o = overheads(true);
-    // The two pulls were charged one join each at the high layer's rate.
+    // The two pulls were charged one join each at the high layer's rate (ADR 0039).
     await roomStub(roomId).flushUsage();
     expect((await usage())?.gb).toBeGreaterThanOrEqual(2 * joinGB(CAMERA_LAYERS.h.kbps / 1000, o));
     // Start the minute after the joins, so only the per-layer seconds are compared below.

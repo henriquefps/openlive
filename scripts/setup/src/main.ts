@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// `pnpm run setup`: the self-host setup (docs/self-host.md).
+// `pnpm run setup`: the self-host setup (PLANO 17.1, PLANO-OPEN-SOURCE 2.1, docs/self-host.md).
 
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -12,6 +12,7 @@ import {
   emailInstructions,
   parseLoginChoice,
   senderDomain,
+  TURNSTILE_INSTRUCTIONS,
 } from './assistant.ts';
 import * as cloud from './cloudflare.ts';
 import {
@@ -493,6 +494,16 @@ async function main(): Promise<void> {
         const { id, token: secret } = cloud.realtimeCreate(tools, s.id, inst().workerName);
         put(s.id === 'sfu' ? 'REALTIME_APP_ID' : 'TURN_KEY_ID', id);
         put(s.id === 'sfu' ? 'REALTIME_APP_TOKEN' : 'TURN_KEY_TOKEN', secret);
+        break;
+      }
+      case 'turnstile': {
+        const route = inst().route;
+        const widget =
+          route.kind === 'custom_domain' ? cloud.turnstileWidget(tools, route.domain) : null;
+        if (widget) {
+          put('TURNSTILE_SITE_KEY', widget.siteKey);
+          put('TURNSTILE_SECRET_KEY', widget.secret);
+        } else console.log(TURNSTILE_INSTRUCTIONS);
         break;
       }
       case 'session-secret':

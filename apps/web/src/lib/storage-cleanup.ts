@@ -2,7 +2,7 @@
 // Keys earlier builds wrote to localStorage and nothing reads any more. Removed once per page
 // load; storage can be unavailable, so every access is guarded.
 
-/** The per-room "lowest latency" switch, removed 2026-10-27. */
+/** The per-room "lowest latency" switch (ADR 0026), removed 2026-10-27. */
 const RETIRED_PREFIXES = ['openlive.lowestLatency.'];
 
 export function removeRetiredKeys(storage?: Storage): void {

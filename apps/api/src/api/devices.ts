@@ -26,7 +26,7 @@ import { ApiError } from '../errors';
 import { type AppEnv, authenticate, body, type Ctx } from './context';
 import { id, name } from './schemas';
 
-// Helper pairing and Settings > Devices (docs/PROTOCOL.md 11.1). The helper's two
+// Helper pairing (PLANO 6.2) and Settings > Devices (docs/PROTOCOL.md 11.1). The helper's two
 // routes take no credentials; the others are for a signed-in person, never for a device token
 // (a stolen helper token must not be able to pair more devices or revoke the real ones).
 

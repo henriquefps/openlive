@@ -4,7 +4,7 @@ import type { SpaceRole } from '../auth/can';
 import { SESSION_TTL_MS } from '../auth/session';
 import { parseJsonObject } from './util';
 
-// Platform user management: every account, the spaces it belongs to, its sessions,
+// Platform user management (PLANO 6.4.3): every account, the spaces it belongs to, its sessions,
 // devices and recent activity. The platform admin sees account metadata only: never stream
 // content, and never IP addresses (sessions keep only an HMAC of the IP, which is not returned).
 
@@ -347,7 +347,7 @@ export async function ownedSpaces(db: D1Database, userId: string): Promise<strin
 }
 
 /**
- * Every statement that deletes the account's personal data (LGPD), in order. The users
+ * Every statement that deletes the account's personal data (PLANO 14, LGPD), in order. The users
  * row stays as a tombstone with every personal field cleared, so ids elsewhere (deleted spaces,
  * usage) stay valid; nothing left points to a person. Audit rows are kept, anonymized.
  */

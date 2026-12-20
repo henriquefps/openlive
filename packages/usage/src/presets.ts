@@ -39,11 +39,11 @@ export const MIDDLE_LAYER: PresetLayer = { width: 1280, height: 720, fps: 60, kb
 export const LOW_LAYER: PresetLayer = { width: 854, height: 480, fps: 30, kbps: 1000 };
 /** Opus, as the helper sends it. */
 export const AUDIO_KBPS = 128;
-/** A voice microphone (Opus): each listener receives this much. */
+/** A voice microphone (Opus, PLANO-VOZ-TEXTO-E-CAMERA.md 6): each listener receives this much. */
 export const VOICE_KBPS = 32;
 
 /**
- * A camera in the voice channel: two simulcast layers, highest
+ * A camera in the voice channel (PLANO-VOZ-TEXTO-E-CAMERA.md 2, 6): two simulcast layers, highest
  * first. The strip pulls the low one, an enlarged camera the high one; the web publishes exactly
  * these and the meter charges each pull at its layer's rate.
  */
@@ -59,11 +59,11 @@ export function cameraLayerKbps(rid: string | null): number {
   return rid === 'l' ? CAMERA_LAYERS.l.kbps : CAMERA_LAYERS.h.kbps;
 }
 
-/** Most cameras on at once in a room, by default. */
+/** Most cameras on at once in a room, by default (PLANO-VOZ-TEXTO-E-CAMERA.md 6). */
 export const DEFAULT_MAX_CAMERAS = 6;
 
 /**
- * The presets a browser tab may stream with (protocol 1.22):
+ * The presets a browser tab may stream with (protocol 1.22, docs/adr/0055-browser-go-live-fallback.md):
  * 1080p at most, 60 fps at most. The Worker refuses the others on `browser/publish`.
  */
 export const BROWSER_PRESETS: readonly QualityPreset[] = ['text', 'game'];
@@ -90,7 +90,7 @@ export function simulcastLayers(preset: QualityPreset): SimulcastLayer[] {
   ];
 }
 
-/** Whether a preset runs faster than 60 fps (off by default). */
+/** Whether a preset runs faster than 60 fps (off by default, PLANO-120FPS.md §4). */
 export const isHighFrameRate = (preset: QualityPreset): boolean => QUALITY_PRESETS[preset].fps > 60;
 
 /** What the helper publishes for a preset: every layer, plus the audio. */
@@ -127,12 +127,12 @@ export function viewerHourGB(preset: QualityPreset, o: Overheads, capKbps = 0): 
 
 /**
  * A video codec a viewer pulls (protocol `VideoCodec`, since 1.14). Every stream has H.264; with
- * AV1 allowed it also publishes its top layer in AV1.
+ * AV1 allowed (docs/adr/0043-av1-second-track.md) it also publishes its top layer in AV1.
  */
 export type VideoCodec = 'h264' | 'av1';
 
 /**
- * How a preset's AV1 track spends its bits: `save` sends less than
+ * How a preset's AV1 track spends its bits (docs/adr/0046-av1-modes.md): `save` sends less than
  * H.264 for a similar picture, `quality` as much as H.264 for a sharper one (high motion above all).
  */
 export type Av1Mode = 'save' | 'quality';
@@ -140,7 +140,7 @@ export type Av1Mode = 'save' | 'quality';
 /**
  * An AV1 layer's bitrate as a percent of the H.264 layer it mirrors, per mode
  * (helper/internal/media/av1.go, AV1SavePercent and AV1QualityPercent). `save` is an assumption
- * until it is measured on real content (F3).
+ * until it is measured on real content (F3, ADR 0043).
  */
 export const AV1_MODE_PERCENT = { save: 65, quality: 100 } as const satisfies Record<
   Av1Mode,

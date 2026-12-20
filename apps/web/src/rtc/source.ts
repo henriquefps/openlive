@@ -8,7 +8,7 @@ import type { RtcSession } from './session.ts';
 
 // One watched stream on the room's SFU session is @openlive/client's RtcSource (rtc/source.ts
 // there: pulls, layer switches, retries, the AV1 rules); this binds it to the browser's
-// MediaStream and codec choice.
+// MediaStream and codec choice (ADR 0043).
 
 export { presetLayers, RETRY_DELAYS_MS, streamLayers } from '@openlive/client';
 

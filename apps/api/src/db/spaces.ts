@@ -2,7 +2,7 @@
 import type { Role } from '@openlive/protocol';
 import { parseJsonObject } from './util';
 
-// spaces and space_members. Every query names the space it reads or writes.
+// spaces and space_members. Every query names the space it reads or writes (PLANO 5).
 
 export interface Space {
   id: string;
@@ -13,7 +13,7 @@ export interface Space {
   /** The space's own settings_json (only the levels it overrides; see api/settings.ts). */
   settings: Record<string, unknown>;
   createdAt: number;
-  /** Set while the platform admin keeps the space suspended. */
+  /** Set while the platform admin keeps the space suspended (PLANO 6.4.3). */
   suspendedAt: number | null;
 }
 

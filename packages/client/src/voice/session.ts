@@ -96,7 +96,7 @@ export interface RoomSessionOptions<P extends RoomSessionParts> {
   /** How often the SFU stats are read for the cameras while in voice. */
   networkSampleMs?: number;
   /**
-   * When the room's SFU session opens: `preconnect` (the default) as soon as the room
+   * When the room's SFU session opens: `preconnect` (the default, ADR 0025) as soon as the room
    * has streams or voice; `voice` only while this client is in voice (the phone app, whose player
    * has its own session).
    */
@@ -161,7 +161,7 @@ export class RoomSession<P extends RoomSessionParts = RoomSessionParts, L = unkn
         if (connection.getState().status === 'reconnecting') connection.reconnect();
       };
       // The SFU session is closed with a beacon when the tab goes away, opened again when the
-      // page comes back from the back/forward cache.
+      // page comes back from the back/forward cache (ADR 0025).
       const hide = () => {
         if (this.running.rtc) this.parts.rtc.close();
       };
@@ -242,7 +242,7 @@ export class RoomSession<P extends RoomSessionParts = RoomSessionParts, L = unkn
     const known = settings !== null;
     const c = capabilitiesOf(settings);
     return {
-      // The SFU session connects before any click, once the room has streams or voice.
+      // The SFU session connects before any click (ADR 0025), once the room has streams or voice.
       rtc:
         !this.options.fake &&
         known &&

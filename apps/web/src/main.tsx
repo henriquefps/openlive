@@ -24,7 +24,7 @@ createRoot(root).render(
   </StrictMode>,
 );
 
-// The installable PWA: public/sw.js caches the app shell only. Production
+// The installable PWA (PLANO 10 "Celular"): public/sw.js caches the app shell only. Production
 // builds only, so the dev server never serves stale modules.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {

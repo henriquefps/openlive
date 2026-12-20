@@ -21,7 +21,10 @@
     "spdx:check": "node scripts/spdx-headers.mjs",
     "spdx:fix": "node scripts/spdx-headers.mjs --fix",
     "notices": "node scripts/third-party-notices.mjs",
-    "screenshots": "pnpm --filter @openlive/screenshots shoot"
+    "screenshots": "pnpm --filter @openlive/screenshots shoot",
+    "leak-check": "node scripts/leak-check/src/main.ts",
+    "test:leak-check": "node --test scripts/leak-check/test/",
+    "prepare": "git config core.hooksPath .githooks || true"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

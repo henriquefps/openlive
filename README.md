@@ -22,7 +22,7 @@ voice channel with cameras and a text chat.
   Nothing is recorded, there are no ads and nothing scans your content.
 - **Ownership and control.** Sign-up is by invite, and the group sets its own roles, room rules
   and bans. No platform decides what your group can do or whether it exists. The code is
-  AGPL-3.0 and you host it yourself.
+  [AGPL-3.0](docs/adr/0006-license-agpl-3.0.md) and you host it yourself.
 - **Quality without a subscription.** Streams up to 4K60 (1080p120 and 1440p120 if the admin
   allows), about 100 ms behind the streamer's screen, for everyone in the group. Discord's
   public Go Live tiers list HD streaming as a [Nitro](https://discord.com/nitro) perk.
@@ -39,17 +39,19 @@ voice channel with cameras and a text chat.
 | DMs, bots, push notifications | Not yet                                                            | Yes                                       |
 
 Openlive's numbers are measured on one machine (see [Numbers](#numbers)); there is no measured
-side-by-side test against Discord.
+side-by-side test against Discord ([ADR 0035](docs/adr/0035-no-discord-side-by-side-comparison.md)).
 
 **Honest limits.**
 
 - "Free" means within Cloudflare's free tier, 1,000 GB of egress a month. Above it Cloudflare
-  bills US$ 0.05 per GB, and the app warns and brakes at the monthly limit the admin picks.
+  bills US$ 0.05 per GB, and the app warns and brakes at the monthly limit the admin picks ([ADR 0037](docs/adr/0037-monthly-budget-tiers.md)).
 - It depends on Cloudflare as infrastructure. That is a much smaller dependency than a social
   network: the account, the code and the data are yours, and the code is portable.
 - Not there yet: direct messages, bots and integrations, push notifications, a native mobile app
   (the installable web app covers phones). Openlive is for private groups, not large public
   communities.
+
+Why this direction: [ADR 0041](docs/adr/0041-private-alternative-to-discord.md).
 
 ## Screenshots
 
@@ -285,12 +287,17 @@ by the real helper.
 
 ## How it works
 
-![The big picture: the helper on the streamer's PC publishes to the Realtime SFU; the Worker, with its Durable Objects, D1, R2 and Analytics Engine, runs the rooms; viewers pull one layer in the browser]
+![The big picture: the helper on the streamer's PC publishes to the Realtime SFU; the Worker, with its Durable Objects, D1, R2 and Analytics Engine, runs the rooms; viewers pull one layer in the browser](docs/architecture/slides-assets/big-picture.png)
 
 One Cloudflare Worker serves the web app, the REST API and the room WebSockets. Each room is a
 Durable Object that knows who is here, who is live and who holds a viewer slot; D1 keeps the
 accounts, spaces and usage; R2 keeps the stream thumbnails. Media never touches the Worker: the
 helper (or the streamer's browser) publishes to the Realtime SFU and viewers subscribe to it.
+
+The whole story, with every number sourced, is in
+[docs/architecture/](docs/architecture/README.md): a
+[single-page article](docs/architecture/openlive-architecture.html) and a
+[slide deck (PDF)](docs/architecture/openlive-architecture.slides.pdf).
 
 The wire protocol is in [docs/PROTOCOL.md](docs/PROTOCOL.md). Why it is all on Cloudflare, what that costs and what keeps it
 portable: [docs/why-cloudflare.md](docs/why-cloudflare.md).
@@ -303,6 +310,8 @@ portable: [docs/why-cloudflare.md](docs/why-cloudflare.md).
 | First frame            | about 0.4 s (median 363 ms, pulling on hover)                                 |
 | Quality                | 1080p60 and 1440p60; native up to 4K60; 1080p120 and 1440p120, off by default |
 | Free bandwidth         | 1,000 GB a month per instance (Cloudflare Realtime), about 19 full hours      |
+
+Sources: [docs/architecture/evidence.md](docs/architecture/evidence.md).
 
 ## Self-host
 
@@ -347,14 +356,14 @@ openlive-helper pair --instance https://live.example.com
 openlive-helper doctor   # desktop, GPU, encoders and an encode test, for bug reports
 ```
 
-| System  | Helper                                                                                  |
-| ------- | --------------------------------------------------------------------------------------- |
-| Linux   | ✅ Wayland (KDE tested; GNOME, Hyprland, Sway expected) through the portal and PipeWire |
-| macOS   | ✅ macOS 13 or later, ScreenCaptureKit and VideoToolbox; a signed, notarized disk image |
-| Windows | Last; stream from the browser meanwhile                                                 |
+| System  | Helper                                                                                             |
+| ------- | -------------------------------------------------------------------------------------------------- |
+| Linux   | ✅ Wayland (KDE tested; GNOME, Hyprland, Sway expected) through the portal and PipeWire            |
+| macOS   | ✅ macOS 13 or later, ScreenCaptureKit and VideoToolbox; a signed, notarized disk image            |
+| Windows | Last ([ADR 0032](docs/adr/0032-windows-helper-backend-last.md)); stream from the browser meanwhile |
 
 Watching works on every system with a recent browser; streaming from the browser works on every
-desktop with a Chromium-based browser.
+desktop with a Chromium-based browser ([ADR 0055](docs/adr/0055-browser-go-live-fallback.md)).
 
 ## Android app (beta)
 
@@ -379,8 +388,8 @@ packages/
   usage/        The bandwidth and cost model shared by the API and the web
 helper/         The native helper (Go): capture, encode, publish, tray
 packaging/      Helper packages (Linux tarball and Flatpak)
-scripts/        Self-host setup, README screenshots, icon tools
-docs/           Protocol, self-hosting, observability, why Cloudflare
+scripts/        Self-host setup, releases, README screenshots, icon tools, the leak check
+docs/           Protocol, self-hosting, observability, architecture, decisions (adr/), plans (planos/)
 ```
 
 ## Development
@@ -394,6 +403,7 @@ pnpm typecheck     # tsc in every package
 pnpm test          # Vitest in every package (the Worker tests run in workerd)
 pnpm format:check  # Prettier
 pnpm i18n:check    # every string in both languages
+pnpm leak-check    # no personal data, real instance ids or secrets in tracked files
 (cd helper && go test ./... && golangci-lint run)
 ```
 
@@ -406,6 +416,14 @@ All code, comments, commit messages and docs are in English. The API returns err
 parameters (`{ "code": "stream_permission_required" }`), never user-facing text; the web app
 translates them.
 
+## Plans and decisions
+
+- [docs/adr/](docs/adr/README.md): the architecture decision records, the record of every
+  significant decision.
+- [docs/planos/](docs/planos/README.md): the working plans (in Portuguese), starting with
+  [PLANO.md](docs/planos/PLANO.md), and [docs/phase0-report.md](docs/phase0-report.md) for the
+  results of the Phase 0 proofs.
+
 ## Contributing
 
 Bug reports, ideas and pull requests are welcome: [CONTRIBUTING.md](CONTRIBUTING.md) covers running
@@ -416,7 +434,7 @@ Please follow the [Code of Conduct](CODE_OF_CONDUCT.md), and report vulnerabilit
 
 ## License
 
-Openlive is licensed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). You can use, modify and self-host it freely; if you
+Openlive is licensed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only, [ADR 0006](docs/adr/0006-license-agpl-3.0.md)). You can use, modify and self-host it freely; if you
 offer a modified version to others over a network, you must make its source code available to
 them under the same license. The bundled third-party packages and their licenses are listed in
 [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES), and the helper's in the `THIRD_PARTY_NOTICES` shipped

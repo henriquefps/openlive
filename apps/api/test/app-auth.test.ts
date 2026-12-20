@@ -6,7 +6,7 @@ import { pkceChallenge } from '../src/auth/crypto';
 import { call, type Json, newUser, setAccess } from './api-helpers';
 import { Client, newRoom, SPACE_ID, seed, USERS } from './room-helpers';
 
-// The mobile app's login and credentials (docs/PROTOCOL.md 11.6): the instance
+// The mobile app's login and credentials (ADR 0049, docs/PROTOCOL.md 11.6): the instance
 // description, /app/authorize with PKCE, the app token on REST and on the sockets (tickets),
 // revocation, and that an app token is its user, with the same can() answers, minus the platform
 // admin's powers.

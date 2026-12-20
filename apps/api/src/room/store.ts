@@ -18,7 +18,7 @@ import type { RoomStream } from './types';
  */
 export const LEASE_MS = 90_000;
 /**
- * A renewed lease is written to SQLite at most this often; in between it lives in
+ * A renewed lease is written to SQLite at most this often (docs/adr/0044); in between it lives in
  * memory. After the object is evicted, a slot whose stored expiry is less than this old may have
  * been renewed meanwhile, so it gets a fresh LEASE_MS from the wake-up; an older one is not.
  */
@@ -48,7 +48,7 @@ CREATE TABLE IF NOT EXISTS queue (
   stream_id        TEXT NOT NULL,
   user_id          TEXT NOT NULL,
   connection_id    TEXT NOT NULL,
-  -- 0 = owner, admin or member; 1 = guest. Members go first.
+  -- 0 = owner, admin or member; 1 = guest. Members go first (PLANO 6.4.6).
   priority         INTEGER NOT NULL,
   offer_id         TEXT UNIQUE,
   offer_expires_at INTEGER,
@@ -78,10 +78,10 @@ CREATE TABLE IF NOT EXISTS stream_sfu (
   sfu_session_id TEXT NOT NULL,
   streamer_role  TEXT NOT NULL,
   tracks_json    TEXT NOT NULL,
-  -- Set while the helper's socket is gone (15 s grace).
+  -- Set while the helper's socket is gone (15 s grace, PLANO 7).
   grace_until    INTEGER
 );
--- One SFU session per viewer per room, with no media until a subscribe.
+-- One SFU session per viewer per room (ADR 0025), with no media until a subscribe.
 CREATE TABLE IF NOT EXISTS viewer_sessions (
   session_id TEXT PRIMARY KEY,
   user_id    TEXT NOT NULL,
@@ -145,7 +145,7 @@ CREATE TABLE IF NOT EXISTS camera_pulls (
   rid        TEXT,
   PRIMARY KEY (session_id, track_id)
 );
--- The usage meter's running totals since the last flush to D1.
+-- The usage meter's running totals since the last flush to D1 (PLANO 15, brake 1).
 CREATE TABLE IF NOT EXISTS meter (
   id            INTEGER PRIMARY KEY CHECK (id = 1),
   last_at       INTEGER NOT NULL,

@@ -30,7 +30,7 @@ import type { VoiceParticipant } from './contract.ts';
 import { outputLabel, warnBoost } from './headphones.ts';
 import { DEFAULT_PERSON_VOLUME, MAX_PERSON_VOLUME } from './prefs.ts';
 
-// Who is in voice: the "In voice" list of the presence card
+// Who is in voice (PLANO-VOZ-TEXTO-E-CAMERA.md 2, 5): the "In voice" list of the presence card
 // and the large tiles of a voice-only room, with mute, deafen and server-mute icons and a ring
 // while someone speaks. Each person has a menu with their volume (0–200 %, remembered) and, for
 // owners and admins, server mute and "remove from voice". Above 100 % without headphones, the

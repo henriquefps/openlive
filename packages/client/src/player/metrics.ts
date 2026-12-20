@@ -2,7 +2,7 @@
 import type { ViewerMetricsRequest } from '@openlive/protocol';
 import type { StatsSample } from './stats.ts';
 
-// Playback metrics: the player's once-a-second stats samples, summed over about 30 s
+// Playback metrics (PLANO 16): the player's once-a-second stats samples, summed over about 30 s
 // and posted to POST /api/metrics/viewer (docs/PROTOCOL.md 11.3), which writes them to Analytics
 // Engine for the space status page. Only ids and numbers leave the device.
 

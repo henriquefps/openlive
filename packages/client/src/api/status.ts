@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ApiClient } from './client.ts';
 
-// The space status page: the last 24 hours or 7 days of playback and helper metrics,
+// The space status page (PLANO 16): the last 24 hours or 7 days of playback and helper metrics,
 // read by the Worker from Analytics Engine (apps/api/src/metrics/status.ts). The admin's view of
 // every space stays in the web.
 

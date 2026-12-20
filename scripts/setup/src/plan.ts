@@ -56,6 +56,7 @@ export type StepId =
   | 'r2'
   | 'sfu'
   | 'turn'
+  | 'turnstile'
   | 'session-secret'
   | 'install-code'
   | 'account-id'
@@ -259,6 +260,25 @@ export function computePlan(input: PlanInput): Plan {
           'file and cannot be read again; a new one is created (delete the old one if unused)',
       );
     }
+  }
+
+  // Turnstile on the e-mail login, for a domain of the instance's own. Optional: without the
+  // permission the setup goes on and the login works without it.
+  if (has(secrets, 'TURNSTILE_SITE_KEY') && has(secrets, 'TURNSTILE_SECRET_KEY')) {
+    steps.push(
+      step('turnstile', 'skip', 'Turnstile on the e-mail login', 'keys in the secrets file'),
+    );
+  } else if (inst.route.kind === 'custom_domain') {
+    steps.push(
+      step(
+        'turnstile',
+        'ensure',
+        `Turnstile widget for ${inst.route.domain}`,
+        'cf turnstile widgets: reuses the one an earlier run made; the keys go into the secrets file',
+      ),
+    );
+  } else {
+    warnings.push('workers.dev address: the e-mail login has no Turnstile challenge');
   }
 
   for (const [id, key, what] of [

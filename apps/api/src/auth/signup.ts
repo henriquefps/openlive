@@ -8,7 +8,7 @@ import { getRoomByCode } from '../db/rooms';
 import { getSpace } from '../db/spaces';
 import { sha256Hex } from '../db/util';
 
-// Who may create an account (platform setting `signup`). In `invite_only` mode a
+// Who may create an account (platform setting `signup`, PLANO 6.1, 6.4.7). In `invite_only` mode a
 // login that would create an account must carry an invite context: the invite token or the quick
 // room code the person is about to use. It travels through the login (the signed OAuth state, the
 // e-mail token row) and is checked here when the account would be created. Checking never takes a
@@ -20,7 +20,7 @@ export interface SignupContext {
   invite?: string | undefined;
   /**
    * The SHA-256 of an invite token, as stored with a magic link: tokens live in D1 only as hashes
-   *.
+   * (PLANO 5).
    */
   inviteHash?: string | undefined;
   /** A quick room's join code (/join/:code). */
@@ -63,7 +63,7 @@ const deny = (code: ErrorCode): SignupDecision => ({ allowed: false, code });
 
 /**
  * Whether the instance can still be claimed: an install code is set and there is no platform
- * admin yet.
+ * admin yet (PLANO 15.1 step 1).
  */
 export async function instanceClaimable(env: Env): Promise<boolean> {
   if (!env.INSTALL_CODE?.trim()) return false;

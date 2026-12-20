@@ -16,7 +16,7 @@ import {
 import { setupVoice } from './voice-fakes.ts';
 import { PC } from './hub-fakes.ts';
 
-// Voice into the helper's voice sink: finding it among the outputs, routing voice and
+// Voice into the helper's voice sink (ADR 0045): finding it among the outputs, routing voice and
 // the notice sounds into it, and when the streamer is warned instead.
 
 const CHROME =

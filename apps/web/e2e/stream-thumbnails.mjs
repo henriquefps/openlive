@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Local end-to-end check of stream thumbnails on the room's cards:
+// Local end-to-end check of stream thumbnails on the room's cards (PLANO 6.4.9, 15 brake 7):
 // a helper streams in the room (`openlive-helper test-stream`, helper/README.md "Local
 // end-to-end loop"), and a viewer who never opens the player sees the card's snapshot load and
 // refresh about every 10 s, served by the Worker (private, versioned URL), with no viewer slot.

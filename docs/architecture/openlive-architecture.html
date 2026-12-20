@@ -1,0 +1,776 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Openlive Works</title>
+<meta name="description" content="The Openlive architecture for a contributor who has never seen the project: the helper, the Worker, the Durable Objects, a stream's life, access, media numbers, costs, security and limits.">
+<style>
+  /* hfps tokens (olive-neutral, Inter), light by default, dark with the system or data-theme. */
+  :root {
+    --bg: oklch(0.966 0.005 106.5);
+    --card: oklch(1 0 0);
+    --fg: oklch(0.153 0.006 107.1);
+    --text: oklch(0.42 0.02 107);
+    --muted-fg: oklch(0.5 0.02 107.3);
+    --border: oklch(0.85 0.012 106.5);
+    --line: oklch(0.42 0.02 107);
+    --accent: oklch(0.5 0.09 135);
+    --accent-soft: oklch(0.93 0.045 135);
+    --accent-soft-border: oklch(0.72 0.08 135);
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: oklch(0.19 0.006 107);
+      --card: oklch(0.235 0.008 107);
+      --fg: oklch(0.96 0.005 106.5);
+      --text: oklch(0.82 0.012 107);
+      --muted-fg: oklch(0.7 0.015 107.3);
+      --border: oklch(0.36 0.012 106.5);
+      --line: oklch(0.78 0.015 107);
+      --accent: oklch(0.78 0.12 135);
+      --accent-soft: oklch(0.31 0.05 135);
+      --accent-soft-border: oklch(0.5 0.08 135);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: oklch(0.19 0.006 107);
+    --card: oklch(0.235 0.008 107);
+    --fg: oklch(0.96 0.005 106.5);
+    --text: oklch(0.82 0.012 107);
+    --muted-fg: oklch(0.7 0.015 107.3);
+    --border: oklch(0.36 0.012 106.5);
+    --line: oklch(0.78 0.015 107);
+    --accent: oklch(0.78 0.12 135);
+    --accent-soft: oklch(0.31 0.05 135);
+    --accent-soft-border: oklch(0.5 0.08 135);
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 17px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); }
+  strong { color: var(--fg); }
+  code {
+    font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    font-size: 0.86em;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1px 6px;
+    color: var(--fg);
+  }
+
+  header.hero { padding: 64px 16px 40px; }
+  .wrap { max-width: 1040px; margin: 0 auto; }
+  .kicker, .eyebrow {
+    display: flex; align-items: center; gap: 14px; margin: 0 0 14px;
+    font-size: 12px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted-fg);
+  }
+  .eyebrow::after { content: ""; height: 1px; width: 64px; background: var(--border); }
+  .hero h1 {
+    margin: 0 0 18px; color: var(--fg); font-weight: 800; letter-spacing: -0.025em; line-height: 1.05;
+    font-size: clamp(36px, 6vw, 60px);
+  }
+  .hero .lead { margin: 0; max-width: 60ch; font-size: clamp(18px, 2.2vw, 21px); font-weight: 300; color: var(--muted-fg); }
+
+  nav.toc { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 8px; }
+  nav.toc a {
+    font-size: 14px; font-weight: 600; text-decoration: none; color: var(--fg);
+    background: var(--card); border: 1px solid var(--border); border-radius: 999px; padding: 4px 12px;
+  }
+
+  main { padding: 0 16px 64px; }
+  .sheet {
+    background: var(--card); border: 1px solid var(--border); border-radius: 20px;
+    padding: clamp(22px, 5vw, 52px); margin-bottom: 24px;
+  }
+  h2 { margin: 0 0 18px; color: var(--fg); font-size: clamp(25px, 3.4vw, 32px); line-height: 1.15; letter-spacing: -0.02em; font-weight: 800; }
+  h3 { margin: 28px 0 8px; color: var(--fg); font-size: 19px; letter-spacing: -0.01em; }
+  .prose { max-width: 70ch; }
+  .prose p { margin: 0 0 14px; }
+  ul.points { padding-left: 20px; margin: 8px 0 14px; max-width: 70ch; }
+  ul.points li { margin-bottom: 8px; }
+  ul.points li::marker { color: var(--accent); }
+
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 20px 0 6px; }
+  .tile { border: 1px solid var(--border); border-radius: 16px; padding: 18px 20px; background: var(--card); }
+  .tile h4 { margin: 0 0 6px; font-size: 16.5px; color: var(--fg); line-height: 1.3; }
+  .tile p { margin: 0; font-size: 15px; color: var(--muted-fg); line-height: 1.55; }
+  .tile.key { background: var(--accent-soft); border-color: var(--accent-soft-border); }
+  .tile.key h4 { color: var(--accent); }
+
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 20px 0 6px; }
+  .stat { border: 1px solid var(--border); border-radius: 16px; padding: 20px 22px; }
+  .stat .num { display: block; font-size: clamp(30px, 4vw, 40px); font-weight: 800; letter-spacing: -0.03em; line-height: 1; color: var(--fg); }
+  .stat .lbl { display: block; margin-top: 10px; font-size: 14.5px; color: var(--muted-fg); line-height: 1.45; }
+  .stat.key { background: var(--accent-soft); border-color: var(--accent-soft-border); }
+  .stat.key .num { color: var(--accent); }
+
+  figure { margin: 24px 0 8px; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: clamp(10px, 2.5vw, 24px); }
+  figure .scroll { overflow-x: auto; }
+  figure svg { display: block; width: 100%; min-width: 640px; height: auto; }
+  figcaption { margin-top: 12px; font-size: 14.5px; color: var(--muted-fg); line-height: 1.55; max-width: 80ch; }
+  figcaption strong { color: var(--fg); }
+
+  /* diagram classes, the same as the hfps-visuals shared.css */
+  svg text { font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .node-box rect { fill: var(--card); stroke: var(--border); stroke-width: 2; }
+  .node-box.key rect { fill: var(--accent-soft); stroke: var(--accent-soft-border); }
+  .node-title { font-size: 20px; font-weight: 700; fill: var(--fg); }
+  .node-sub { font-size: 15px; font-weight: 400; fill: var(--muted-fg); }
+  .label-bg { fill: var(--card); }
+  .branch-label { font-size: 14.5px; font-weight: 600; fill: var(--muted-fg); }
+  .edge-label { font-size: 15px; font-weight: 700; }
+  .edge-label.yes { fill: var(--accent); }
+  path.edge, line.edge { fill: none; stroke: var(--line); stroke-width: 2.5; }
+  path.edge.loop { stroke-dasharray: 7 7; }
+  .lane rect { fill: var(--bg); stroke: var(--border); stroke-width: 1.5; }
+  .lane-label { font-size: 13px; font-weight: 700; letter-spacing: 0.16em; fill: var(--muted-fg); }
+
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 16px; margin: 20px 0 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; min-width: 560px; }
+  th { text-align: left; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted-fg); background: var(--bg); padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  td { padding: 11px 16px; border-bottom: 1px solid var(--border); vertical-align: top; line-height: 1.5; }
+  tbody tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--fg); }
+  td.ok { color: var(--accent); font-weight: 700; }
+
+  .callout { border-left: 4px solid var(--accent); background: var(--accent-soft); border-radius: 0 12px 12px 0; padding: 14px 18px; margin: 20px 0; max-width: 74ch; }
+  .callout p { margin: 0; font-size: 16px; color: var(--fg); }
+
+  pre { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; overflow-x: auto; font-size: 14px; line-height: 1.5; color: var(--fg); }
+  pre code { background: none; border: none; padding: 0; }
+
+  footer { padding: 0 16px 48px; font-size: 13.5px; color: var(--muted-fg); }
+
+  @media (max-width: 820px) {
+    .tiles { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 560px) {
+    body { font-size: 16px; }
+    .tiles, .stats { grid-template-columns: 1fr; }
+  }
+  @media print {
+    .sheet { break-inside: avoid-page; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="kicker">Architecture · October 2026</p>
+    <h1>How Openlive Works</h1>
+    <p class="lead">A private alternative to Discord for a group of friends: screen streams at 60 fps about 100 ms behind the streamer's screen, voice, text and cameras, running on the group's own Cloudflare account. Written for a contributor who has never seen the project.</p>
+    <nav class="toc" aria-label="Sections">
+      <a href="#what">What it is</a>
+      <a href="#why">Why</a>
+      <a href="#room">In the room</a>
+      <a href="#picture">Big picture</a>
+      <a href="#life">A stream's life</a>
+      <a href="#access">Access</a>
+      <a href="#media">Media numbers</a>
+      <a href="#costs">Costs</a>
+      <a href="#security">Security</a>
+      <a href="#selfhost">Self-hosting</a>
+      <a href="#next">What's next</a>
+      <a href="#limits">Limits</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section class="sheet" id="what">
+  <p class="eyebrow">What it is</p>
+  <h2>A private alternative to Discord for a group of friends</h2>
+  <div class="prose">
+    <p>Rooms with screen streams, voice, text and cameras, on a server the group owns. A group of friends opens a room, sees who is streaming their screen, and watches whoever they want, at live quality, from a computer or a phone, while they talk in the same room by voice, camera and chat.</p>
+    <p>Watching happens in any browser. Streaming needs a small native program, the <strong>helper</strong>, because a browser cannot capture one app's audio, use the GPU's encoder directly, or force a keyframe the moment a viewer joins. Every group runs its own instance in its own Cloudflare account, so each group has its own free quota and nobody pays for anyone else's bandwidth.</p>
+  </div>
+  <div class="tiles">
+    <div class="tile key"><h4>Quality first</h4><p>60 fps minimum, sharp text, under 300 ms from screen to screen.</p></div>
+    <div class="tile"><h4>Watch on the web</h4><p>Any browser watches. Streaming needs the native helper.</p></div>
+    <div class="tile"><h4>Private by default</h4><p>Closed rooms, invites, nothing recorded, nothing public.</p></div>
+    <div class="tile"><h4>Self-host first</h4><p>Each group deploys to its own Cloudflare account. AGPL-3.0.</p></div>
+    <div class="tile"><h4>Cheap to run</h4><p>Fits the free tier in normal use, with brakes built into the product.</p></div>
+    <div class="tile"><h4>Ready to grow</h4><p>Multi-tenant from day one: every row belongs to a space.</p></div>
+  </div>
+</section>
+
+<section class="sheet" id="why">
+  <p class="eyebrow">Why it exists</p>
+  <h2>Privacy, ownership, and quality without a subscription</h2>
+  <div class="tiles">
+    <div class="tile key"><h4>Privacy</h4><p>Accounts, rooms, chat and usage live in the group's own Cloudflare account. Nothing is recorded, there are no ads and no content scanning.</p></div>
+    <div class="tile"><h4>Ownership and control</h4><p>Invite-only sign-up, the group's own roles, rules and bans. No platform decides what the group can do or whether it exists. The code is AGPL-3.0 and self-hosted.</p></div>
+    <div class="tile"><h4>Quality, no subscription</h4><p>1080p60 to 1440p60 (120 fps opt-in) at about 100 ms, for everyone. Discord's public Go Live tiers list HD streaming as a <a href="https://discord.com/nitro">Nitro</a> perk.</p></div>
+  </div>
+  <div class="prose" style="margin-top: 20px;">
+    <p><strong>The limits, too.</strong> "Free" means within Cloudflare's free tier, 1,000 GB of egress a month; above it Cloudflare bills US$ 0.05 per GB, and the app warns and brakes at the monthly limit the admin picks (ADR 0037). Openlive depends on Cloudflare as infrastructure, a much smaller dependency than a social network: the account, the code and the data are the group's, and the code is portable. Not there yet: direct messages, bots and integrations, push notifications, a native mobile app (the installable web app covers phones). It is made for private groups, not large public communities, and there is no measured side-by-side test against Discord (ADR 0035). The decision is ADR 0041.</p>
+  </div>
+</section>
+
+<section class="sheet" id="room">
+  <p class="eyebrow">In the room</p>
+  <h2>Each room picks streams, voice, text, or any mix</h2>
+  <div class="tiles">
+    <div class="tile key"><h4>Voice (V1)</h4><p>The microphone goes over the same SFU. Mute, deafen, push-to-talk, devices, volume per person and a speaking ring computed locally. Owners and admins can server-mute or remove from voice. 12 people by default.</p></div>
+    <div class="tile"><h4>Cameras (V2)</h4><p>Inside voice, off by default. Two simulcast layers, 360p30 at about 500 kbps and 180p30 at about 150 kbps: a strip on the low one, click to enlarge on the high one. 6 per room by default.</p></div>
+    <div class="tile"><h4>Text (T1)</h4><p>Messages in the room's Durable Object SQLite. Mentions, edit and delete, unread counts, links as plain text. History kept none, 7, 30 (default) or 90 days.</p></div>
+  </div>
+  <div class="prose" style="margin-top: 20px;">
+    <p>Voice is metered at 32 kbps per pulled microphone and is never blocked by the quota brake or economy mode. At 100&nbsp;% of the limit new cameras are blocked and voice keeps working. Next (V3): the stream ducks under voice, and join and leave sounds.</p>
+  </div>
+</section>
+
+<section class="sheet" id="picture">
+  <p class="eyebrow">The big picture</p>
+  <h2>One Worker in front of everything, and media goes around it</h2>
+  <div class="prose">
+    <p>Cloudflare's Realtime SFU forwards the video. It knows nothing about rooms or people: a session id or a track name grants nothing, so the application decides who may publish and who may pull. In Openlive that application is a single Worker, and it is the <strong>only</strong> client of the SFU's API. The SFU secret never leaves it.</p>
+  </div>
+  <figure>
+    <div class="scroll">
+<!-- diagram:big-picture -->
+<svg viewBox="0 0 1900 900" role="img" aria-label="On the streamer's PC, the Go helper captures the screen through the desktop portal and PipeWire, scales it on the GPU, encodes it with NVENC or VA-API and publishes three simulcast layers with pion to the Cloudflare Realtime SFU. In the group's own Cloudflare account, one Worker serves the web app and API, talks to the RoomDO and UserHubDO Durable Objects, D1, R2 and Analytics Engine, and is the only client of the SFU API. Viewers' browsers use the web app over HTTPS and WebSocket and pull one layer from the SFU.">
+      <defs>
+        <marker id="arrow-big-picture" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="var(--line)"></path>
+        </marker>
+      </defs>
+
+      <g class="lane">
+        <rect x="20" y="20" width="1860" height="220" rx="18"></rect>
+        <text class="lane-label" x="48" y="56">STREAMER'S PC · OPENLIVE HELPER (GO)</text>
+      </g>
+      <g class="lane">
+        <rect x="20" y="260" width="1860" height="380" rx="18"></rect>
+        <text class="lane-label" x="310" y="296">CLOUDFLARE · THE GROUP'S OWN ACCOUNT</text>
+      </g>
+      <g class="lane">
+        <rect x="20" y="660" width="1860" height="220" rx="18"></rect>
+        <text class="lane-label" x="48" y="696">VIEWERS · ANY BROWSER</text>
+      </g>
+
+      <!-- helper pipeline -->
+      <line class="edge" x1="560" y1="160" x2="620" y2="160" marker-end="url(#arrow-big-picture)"></line>
+      <line class="edge" x1="840" y1="160" x2="900" y2="160" marker-end="url(#arrow-big-picture)"></line>
+      <line class="edge" x1="1120" y1="160" x2="1180" y2="160" marker-end="url(#arrow-big-picture)"></line>
+      <line class="edge" x1="1400" y1="160" x2="1460" y2="160" marker-end="url(#arrow-big-picture)"></line>
+      <!-- control and media into Cloudflare -->
+      <line class="edge" x1="170" y1="210" x2="170" y2="320" marker-end="url(#arrow-big-picture)"></line>
+      <line class="edge" x1="1570" y1="210" x2="1570" y2="320" marker-end="url(#arrow-big-picture)"></line>
+      <!-- Worker fan-out -->
+      <line class="edge" x1="380" y1="370" x2="280" y2="370" marker-end="url(#arrow-big-picture)"></line>
+      <line class="edge" x1="420" y1="420" x2="240" y2="500" marker-end="url(#arrow-big-picture)"></line>
+      <line class="edge" x1="580" y1="420" x2="760" y2="500" marker-end="url(#arrow-big-picture)"></line>
+      <line class="edge" x1="610" y1="420" x2="1040" y2="500" marker-end="url(#arrow-big-picture)"></line>
+      <line class="edge" x1="620" y1="405" x2="1310" y2="500" marker-end="url(#arrow-big-picture)"></line>
+      <line class="edge" x1="620" y1="360" x2="1460" y2="360" marker-end="url(#arrow-big-picture)"></line>
+      <!-- viewers -->
+      <line class="edge" x1="500" y1="740" x2="500" y2="420" marker-end="url(#arrow-big-picture)"></line>
+      <line class="edge" x1="1570" y1="420" x2="1570" y2="740" marker-end="url(#arrow-big-picture)"></line>
+
+      <rect class="label-bg" x="98" y="236" width="144" height="24" rx="6"></rect>
+      <text class="branch-label" x="170" y="253" text-anchor="middle">commands, stats</text>
+      <rect class="label-bg" x="1478" y="253" width="184" height="24" rx="6"></rect>
+      <text class="branch-label" x="1570" y="270" text-anchor="middle">RTP media, 3 layers</text>
+      <rect class="label-bg" x="860" y="336" width="360" height="26" rx="6"></rect>
+      <text class="edge-label yes" x="1040" y="355" text-anchor="middle">SFU API: the Worker is the only client</text>
+      <rect class="label-bg" x="428" y="448" width="144" height="24" rx="6"></rect>
+      <text class="branch-label" x="500" y="465" text-anchor="middle">HTTPS, WebSocket</text>
+      <rect class="label-bg" x="1478" y="683" width="184" height="24" rx="6"></rect>
+      <text class="branch-label" x="1570" y="700" text-anchor="middle">WebRTC, one layer</text>
+
+      <g class="node-box">
+        <rect x="60" y="110" width="220" height="100" rx="16"></rect>
+        <text class="node-title" text-anchor="middle" x="170" y="152">Hub client</text>
+        <text class="node-sub" text-anchor="middle" x="170" y="180">outbound WebSocket</text>
+      </g>
+      <g class="node-box">
+        <rect x="340" y="110" width="220" height="100" rx="16"></rect>
+        <text class="node-title" text-anchor="middle" x="450" y="152">Portal</text>
+        <text class="node-sub" text-anchor="middle" x="450" y="180">xdg ScreenCast</text>
+      </g>
+      <g class="node-box">
+        <rect x="620" y="110" width="220" height="100" rx="16"></rect>
+        <text class="node-title" text-anchor="middle" x="730" y="152">PipeWire</text>
+        <text class="node-sub" text-anchor="middle" x="730" y="180">DMA-BUF frames</text>
+      </g>
+      <g class="node-box">
+        <rect x="900" y="110" width="220" height="100" rx="16"></rect>
+        <text class="node-title" text-anchor="middle" x="1010" y="152">GPU</text>
+        <text class="node-sub" text-anchor="middle" x="1010" y="180">scale, convert color</text>
+      </g>
+      <g class="node-box">
+        <rect x="1180" y="110" width="220" height="100" rx="16"></rect>
+        <text class="node-title" text-anchor="middle" x="1290" y="152">NVENC / VA-API</text>
+        <text class="node-sub" text-anchor="middle" x="1290" y="180">H.264, IDR on PLI</text>
+      </g>
+      <g class="node-box">
+        <rect x="1460" y="110" width="220" height="100" rx="16"></rect>
+        <text class="node-title" text-anchor="middle" x="1570" y="152">pion</text>
+        <text class="node-sub" text-anchor="middle" x="1570" y="180">simulcast f / h / q</text>
+      </g>
+
+      <g class="node-box">
+        <rect x="60" y="320" width="220" height="100" rx="16"></rect>
+        <text class="node-title" text-anchor="middle" x="170" y="362">UserHubDO</text>
+        <text class="node-sub" text-anchor="middle" x="170" y="390">one per user</text>
+      </g>
+      <g class="node-box key">
+        <rect x="380" y="320" width="240" height="100" rx="16"></rect>
+        <text class="node-title" text-anchor="middle" x="500" y="362">Worker (Hono)</text>
+        <text class="node-sub" text-anchor="middle" x="500" y="390">SPA, /api, /ws</text>
+      </g>
+      <g class="node-box">
+        <rect x="1460" y="320" width="220" height="100" rx="16"></rect>
+        <text class="node-title" text-anchor="middle" x="1570" y="362">Realtime SFU</text>
+        <text class="node-sub" text-anchor="middle" x="1570" y="390">TURN when needed</text>
+      </g>
+      <g class="node-box">
+        <rect x="60" y="500" width="220" height="100" rx="16"></rect>
+        <text class="node-title" text-anchor="middle" x="170" y="542">RoomDO</text>
+        <text class="node-sub" text-anchor="middle" x="170" y="570">presence, slots, queue</text>
+      </g>
+      <g class="node-box">
+        <rect x="700" y="500" width="220" height="100" rx="16"></rect>
+        <text class="node-title" text-anchor="middle" x="810" y="542">D1</text>
+        <text class="node-sub" text-anchor="middle" x="810" y="570">users, spaces, rooms</text>
+      </g>
+      <g class="node-box">
+        <rect x="980" y="500" width="220" height="100" rx="16"></rect>
+        <text class="node-title" text-anchor="middle" x="1090" y="542">R2</text>
+        <text class="node-sub" text-anchor="middle" x="1090" y="570">private thumbnails</text>
+      </g>
+      <g class="node-box">
+        <rect x="1240" y="500" width="220" height="100" rx="16"></rect>
+        <text class="node-title" text-anchor="middle" x="1350" y="542">Analytics Engine</text>
+        <text class="node-sub" text-anchor="middle" x="1350" y="570">metrics, no names</text>
+      </g>
+
+      <g class="node-box">
+        <rect x="380" y="740" width="240" height="100" rx="16"></rect>
+        <text class="node-title" text-anchor="middle" x="500" y="782">Web app (React)</text>
+        <text class="node-sub" text-anchor="middle" x="500" y="810">room grid, Go live</text>
+      </g>
+      <g class="node-box">
+        <rect x="1460" y="740" width="220" height="100" rx="16"></rect>
+        <text class="node-title" text-anchor="middle" x="1570" y="782">Player</text>
+        <text class="node-sub" text-anchor="middle" x="1570" y="810">pulls one layer</text>
+      </g>
+    </svg>
+<!-- /diagram:big-picture -->
+    </div>
+    <figcaption><strong>Reading the figure:</strong> media never passes through the Worker or the Durable Objects. The helper sends it to the SFU, and each viewer pulls one layer of it. The Worker only creates the sessions and decides who may publish or pull.</figcaption>
+  </figure>
+  <div class="tiles">
+    <div class="tile key"><h4>Worker (Hono)</h4><p>Serves the React SPA as static assets, the REST API under <code>/api</code> and the WebSockets under <code>/ws</code>. Checks <code>can()</code> before every SFU call.</p></div>
+    <div class="tile"><h4>RoomDO</h4><p>A Durable Object per room, with WebSocket Hibernation: presence, live streams, viewer slots and the queue.</p></div>
+    <div class="tile"><h4>UserHubDO</h4><p>One per user: connects the person's tabs and paired helpers, relays commands one way and stats the other.</p></div>
+    <div class="tile"><h4>D1, R2, Analytics Engine</h4><p>Users, spaces, rooms and invites in D1; thumbnails in a private R2 bucket; metrics without names in Analytics Engine.</p></div>
+    <div class="tile"><h4>Helper (Go + pion)</h4><p>Portal and PipeWire capture, GPU scaling, NVENC or VA-API, simulcast publish with pion. Only outbound connections.</p></div>
+    <div class="tile"><h4>One contract</h4><p><code>packages/protocol</code> is JSON Schema that generates TypeScript and Go types; <code>docs/PROTOCOL.md</code> is the contract.</p></div>
+  </div>
+  <h3>Why a native helper in Go</h3>
+  <div class="prose">
+    <p>pion is a mature WebRTC stack written in Go, with fine control over RTP and RTCP, interceptors and simulcast. libwebrtc was ruled out: it would give about the browser's own result, and the helper exists to do better, with dedicated hardware encoders and per-app audio. On Linux the capture runs in-process with GStreamer: the desktop portal hands over PipeWire DMA-BUF frames, the GPU scales them, and NVENC (then VA-API, then x264 as a last resort) encodes. Audio goes through libpipewire, because GStreamer's PipeWire audio elements stalled the whole PipeWire graph twice during Phase 0.</p>
+  </div>
+</section>
+
+<section class="sheet" id="life">
+  <p class="eyebrow">A stream's life</p>
+  <h2>Seven steps, and the slow ones happen before the click</h2>
+  <figure>
+    <div class="scroll">
+<!-- diagram:stream-lifecycle -->
+<svg viewBox="0 0 1900 740" role="img" aria-label="Seven steps across four lanes. 1: the helper is paired once with a device code. 2: Go live from the web page, relayed by the UserHubDO to the helper. 3: the helper publishes one simulcast track with layers f, h and q through the Worker to the SFU. 4: the viewer's room page opens an SFU session and connects before any click. 5: a 150 ms hover takes a viewer slot lease and pulls the q layer. 6: the click switches to the f layer; the SFU sends a PLI and the helper answers with a keyframe. 7: on leave, the page closes the connection and sends a beacon so the Worker closes the tracks.">
+      <defs>
+        <marker id="arrow-stream-lifecycle" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="var(--line)"></path>
+        </marker>
+      </defs>
+
+      <g class="lane">
+        <rect x="20" y="20" width="1860" height="160" rx="18"></rect>
+        <text class="lane-label" x="48" y="54">HELPER</text>
+      </g>
+      <g class="lane">
+        <rect x="20" y="200" width="1860" height="160" rx="18"></rect>
+        <text class="lane-label" x="48" y="234">WORKER · DOS</text>
+      </g>
+      <g class="lane">
+        <rect x="20" y="380" width="1860" height="160" rx="18"></rect>
+        <text class="lane-label" x="48" y="414">REALTIME SFU</text>
+      </g>
+      <g class="lane">
+        <rect x="20" y="560" width="1860" height="160" rx="18"></rect>
+        <text class="lane-label" x="48" y="594">VIEWER'S BROWSER</text>
+      </g>
+
+      <!-- step to step, elbows in the gaps between columns -->
+      <path class="edge" d="M280,117 L300,117 L300,297 L320,297" marker-end="url(#arrow-stream-lifecycle)"></path>
+      <path class="edge" d="M540,297 L560,297 L560,477 L580,477" marker-end="url(#arrow-stream-lifecycle)"></path>
+      <path class="edge" d="M800,477 L820,477 L820,657 L840,657" marker-end="url(#arrow-stream-lifecycle)"></path>
+      <path class="edge" d="M1060,657 L1080,657 L1080,297 L1100,297" marker-end="url(#arrow-stream-lifecycle)"></path>
+      <path class="edge" d="M1320,297 L1340,297 L1340,477 L1360,477" marker-end="url(#arrow-stream-lifecycle)"></path>
+      <path class="edge" d="M1580,477 L1600,477 L1600,657 L1620,657" marker-end="url(#arrow-stream-lifecycle)"></path>
+      <!-- the SFU asks the helper for a keyframe -->
+      <path class="edge loop" d="M1470,432 L1470,162" marker-end="url(#arrow-stream-lifecycle)"></path>
+
+      <rect class="label-bg" x="1432" y="282" width="76" height="24" rx="6"></rect>
+      <text class="edge-label yes" x="1470" y="299" text-anchor="middle">PLI</text>
+
+      <g class="node-box">
+        <rect x="60" y="72" width="220" height="90" rx="16"></rect>
+        <text class="node-title" text-anchor="middle" x="170" y="110">1 · Pair once</text>
+        <text class="node-sub" text-anchor="middle" x="170" y="137">device code, keychain</text>
+      </g>
+      <g class="node-box">
+        <rect x="320" y="252" width="220" height="90" rx="16"></rect>
+        <text class="node-title" text-anchor="middle" x="430" y="290">2 · Go live</text>
+        <text class="node-sub" text-anchor="middle" x="430" y="317">web → hub → helper</text>
+      </g>
+      <g class="node-box">
+        <rect x="580" y="432" width="220" height="90" rx="16"></rect>
+        <text class="node-title" text-anchor="middle" x="690" y="470">3 · Publish</text>
+        <text class="node-sub" text-anchor="middle" x="690" y="497">one track: f, h, q</text>
+      </g>
+      <g class="node-box">
+        <rect x="840" y="612" width="220" height="90" rx="16"></rect>
+        <text class="node-title" text-anchor="middle" x="950" y="650">4 · Pre-connect</text>
+        <text class="node-sub" text-anchor="middle" x="950" y="677">session ready, no click</text>
+      </g>
+      <g class="node-box key">
+        <rect x="1100" y="252" width="220" height="90" rx="16"></rect>
+        <text class="node-title" text-anchor="middle" x="1210" y="290">5 · Hover 150 ms</text>
+        <text class="node-sub" text-anchor="middle" x="1210" y="317">slot lease, pull q</text>
+      </g>
+      <g class="node-box">
+        <rect x="1360" y="432" width="220" height="90" rx="16"></rect>
+        <text class="node-title" text-anchor="middle" x="1470" y="470">6 · Click</text>
+        <text class="node-sub" text-anchor="middle" x="1470" y="497">switch to f, no SDP</text>
+      </g>
+      <g class="node-box">
+        <rect x="1360" y="72" width="220" height="90" rx="16"></rect>
+        <text class="node-title" text-anchor="middle" x="1470" y="110">Keyframe</text>
+        <text class="node-sub" text-anchor="middle" x="1470" y="137">IDR on every PLI</text>
+      </g>
+      <g class="node-box">
+        <rect x="1620" y="612" width="220" height="90" rx="16"></rect>
+        <text class="node-title" text-anchor="middle" x="1730" y="650">7 · Leave</text>
+        <text class="node-sub" text-anchor="middle" x="1730" y="677">close + sendBeacon</text>
+      </g>
+    </svg>
+<!-- /diagram:stream-lifecycle -->
+    </div>
+    <figcaption><strong>Reading the figure:</strong> steps 4 and 5 happen before the click, so the click itself costs one <code>tracks/update</code> and a keyframe. The slot taken on hover is a real viewer slot, released 5 s after the pointer leaves.</figcaption>
+  </figure>
+
+  <h3>1 and 2: pairing, then going live from the web</h3>
+  <div class="prose">
+    <p>The helper is paired once with a device code, the same flow as <code>gh auth login</code> (RFC 8628): it shows a code, the signed-in person confirms it in the browser, and the helper receives a device token that it keeps in the OS keychain. The server keeps only the token's SHA-256. After that, the helper holds an outbound WebSocket to the person's <code>UserHubDO</code> and the web page drives it: list sources, start, stop, change preset. There is no local port, so no website can talk to the helper, and a stream can be stopped from a phone.</p>
+  </div>
+
+  <h3>3: one track, three layers</h3>
+  <div class="prose">
+    <p>The helper publishes one simulcast track with three encodings in a single <code>tracks/new</code>: <code>f</code> at the preset (up to 1440p60), <code>h</code> at 720p60 and 3 to 5 Mbps, <code>q</code> at 480p30 and 0.8 to 1.5 Mbps. pion needs a small interceptor that writes the <code>mid</code> and <code>rtp-stream-id</code> header extensions, or the SFU never sees the track. Each viewer picks a layer: "Automatic" runs in the browser from <code>getStats()</code>, starts on the high layer and switches with <code>tracks/update</code> in a median of 311 ms, with no renegotiation. The SFU's own switching was not used because it started every viewer on the low layer for 20 to 40 s. Only the layer a viewer receives is billed.</p>
+  </div>
+
+  <h3>4 and 5: connect before the click, pull on hover</h3>
+  <div class="prose">
+    <p>In Phase 0, "click, then connect" took 2.19 s to the first frame, and the SFU's API alone cost about 1.1 s of it. So the room page opens one SFU session per viewer while it shows the grid, and when the pointer rests on a card for 150 ms it takes a viewer slot and pulls the 480p layer into a hidden, muted video. The click then shows those frames at once and switches up. Phones have no hover, and their data plans would pay for streams nobody opened, so they never pre-pull.</p>
+  </div>
+  <div class="stats">
+    <div class="stat"><span class="num">2.19 s</span><span class="lbl">click, then connect, from the edge (Phase 0, median)</span></div>
+    <div class="stat"><span class="num">0.96 s</span><span class="lbl">session already connected, pull on click (local, median of 20)</span></div>
+    <div class="stat key"><span class="num">0.36 s</span><span class="lbl">pull on hover, click to first frame (local, median of 20)</span></div>
+  </div>
+
+  <h3>Slots, the queue and leaving</h3>
+  <ul class="points">
+    <li><strong>A slot is a lease.</strong> <code>slot.request</code> gets <code>slot.granted</code>; the page renews it every 10 s on a 30 s lease, so a viewer who vanishes frees it within 30 s. The <code>slotId</code> travels with the <code>subscribe</code> call, and the RoomDO handles one event at a time, so the count has no races.</li>
+    <li><strong>A full stream has a queue</strong>, members before guests, then first come. An offered slot waits 30 s before it moves on.</li>
+    <li><strong>A hover holds a real slot</strong>, released 5 s after the pointer leaves and 20 s after the hover started at most, so the worst case stays slots × bitrate × time.</li>
+    <li><strong>Leaving is explicit.</strong> On <code>pagehide</code> the page closes the connection and sends a beacon, and the Worker closes the tracks with <code>force: true</code>. The SFU API has no "close session", and a tab that just vanishes costs 10 to 15 s more of its layer.</li>
+  </ul>
+
+  <h3>6: every PLI gets a keyframe</h3>
+  <div class="prose">
+    <p>The SFU does not ask the helper for a keyframe when someone joins: it relays the viewer's PLI, about one per second per track. The helper answers every PLI and FIR with an IDR, rate-limited and coalesced. That took the media part of the first frame from 3.4 s (waiting for the next GOP) to 0.14 s; the IDR leaves NVENC 13 ms after the request. Keyframe size is bounded by the encoder's VBV: 64 KB at 1080p60 in the helper's <code>doctor</code>, up to about 200 KB on noise with a 250 ms VBV.</p>
+  </div>
+</section>
+
+<section class="sheet" id="access">
+  <p class="eyebrow">Identity and access</p>
+  <h2>Reaching the site gives access to nothing</h2>
+  <figure>
+    <div class="scroll">
+<!-- diagram:access-layers -->
+<svg viewBox="0 0 1900 500" role="img" aria-label="Who you are: a Discord OAuth login or a 15-minute single-use e-mail magic link creates a session, stored as an HttpOnly cookie with only its SHA-256 in D1, then a platform ban check. What you may do: membership of a space, which only comes by invite; the role in the space, owner, admin, member or guest; the room rules in room_access; and finally can(), checked on every action in both the Worker and the RoomDO.">
+      <defs>
+        <marker id="arrow-access-layers" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="var(--line)"></path>
+        </marker>
+      </defs>
+
+      <g class="lane">
+        <rect x="20" y="20" width="860" height="460" rx="18"></rect>
+        <text class="lane-label" x="48" y="56">WHO YOU ARE</text>
+      </g>
+      <g class="lane">
+        <rect x="900" y="20" width="980" height="460" rx="18"></rect>
+        <text class="lane-label" x="928" y="56">WHAT YOU MAY DO</text>
+      </g>
+
+      <line class="edge" x1="280" y1="155" x2="360" y2="230" marker-end="url(#arrow-access-layers)"></line>
+      <line class="edge" x1="280" y1="375" x2="360" y2="300" marker-end="url(#arrow-access-layers)"></line>
+      <line class="edge" x1="560" y1="265" x2="640" y2="265" marker-end="url(#arrow-access-layers)"></line>
+      <line class="edge" x1="840" y1="265" x2="940" y2="265" marker-end="url(#arrow-access-layers)"></line>
+      <line class="edge" x1="1120" y1="265" x2="1176" y2="265" marker-end="url(#arrow-access-layers)"></line>
+      <line class="edge" x1="1356" y1="265" x2="1412" y2="265" marker-end="url(#arrow-access-layers)"></line>
+      <line class="edge" x1="1592" y1="265" x2="1648" y2="265" marker-end="url(#arrow-access-layers)"></line>
+
+      <g class="node-box">
+        <rect x="60" y="100" width="220" height="110" rx="16"></rect>
+        <text class="node-title" text-anchor="middle" x="170" y="142">Discord</text>
+        <text class="node-sub" text-anchor="middle" x="170" y="170">OAuth, one click</text>
+      </g>
+      <g class="node-box">
+        <rect x="60" y="320" width="220" height="110" rx="16"></rect>
+        <text class="node-title" text-anchor="middle" x="170" y="362">Magic link</text>
+        <text class="node-sub" text-anchor="middle" x="170" y="390">15 min, single use</text>
+      </g>
+      <g class="node-box">
+        <rect x="360" y="210" width="200" height="110" rx="16"></rect>
+        <text class="node-title" text-anchor="middle" x="460" y="248">Session</text>
+        <text class="node-sub" text-anchor="middle" x="460" y="274">HttpOnly cookie</text>
+        <text class="node-sub" text-anchor="middle" x="460" y="298">SHA-256 in D1</text>
+      </g>
+      <g class="node-box">
+        <rect x="640" y="210" width="200" height="110" rx="16"></rect>
+        <text class="node-title" text-anchor="middle" x="740" y="248">Not banned</text>
+        <text class="node-sub" text-anchor="middle" x="740" y="274">platform-wide</text>
+        <text class="node-sub" text-anchor="middle" x="740" y="298">hashed identities</text>
+      </g>
+      <g class="node-box">
+        <rect x="940" y="210" width="180" height="110" rx="16"></rect>
+        <text class="node-title" text-anchor="middle" x="1030" y="248">Space</text>
+        <text class="node-sub" text-anchor="middle" x="1030" y="274">member only</text>
+        <text class="node-sub" text-anchor="middle" x="1030" y="298">by invite</text>
+      </g>
+      <g class="node-box">
+        <rect x="1176" y="210" width="180" height="110" rx="16"></rect>
+        <text class="node-title" text-anchor="middle" x="1266" y="248">Role</text>
+        <text class="node-sub" text-anchor="middle" x="1266" y="274">owner, admin,</text>
+        <text class="node-sub" text-anchor="middle" x="1266" y="298">member, guest</text>
+      </g>
+      <g class="node-box">
+        <rect x="1412" y="210" width="180" height="110" rx="16"></rect>
+        <text class="node-title" text-anchor="middle" x="1502" y="248">Room rules</text>
+        <text class="node-sub" text-anchor="middle" x="1502" y="274">room_access</text>
+        <text class="node-sub" text-anchor="middle" x="1502" y="298">grants</text>
+      </g>
+      <g class="node-box key">
+        <rect x="1648" y="210" width="180" height="110" rx="16"></rect>
+        <text class="node-title" text-anchor="middle" x="1738" y="248">can()</text>
+        <text class="node-sub" text-anchor="middle" x="1738" y="274">every action,</text>
+        <text class="node-sub" text-anchor="middle" x="1738" y="298">Worker + RoomDO</text>
+      </g>
+
+      <text class="branch-label" x="340" y="440">New accounts need an invite (invite-only sign-up).</text>
+      <text class="branch-label" x="940" y="410">Guests only watch until someone grants them streaming.</text>
+      <text class="branch-label" x="940" y="440">A removal, ban or demotion closes their sockets at once (4004).</text>
+    </svg>
+<!-- /diagram:access-layers -->
+    </div>
+    <figcaption><strong>Reading the figure:</strong> a session id, a room name or an SFU track id is never a credential. Publishing and pulling on the SFU go through the same <code>can()</code> as every REST route.</figcaption>
+  </figure>
+  <div class="prose">
+    <p>Login is the app's own: Discord OAuth, or an e-mail magic link that works once and expires in 15 minutes. Cloudflare Access was evaluated and dropped, because it cannot express roles per space, invites from inside the app, or a paired helper. The session cookie is <code>HttpOnly</code>, <code>Secure</code> and <code>SameSite=Lax</code>, and D1 keeps only the SHA-256 of its token, so a session can be revoked. New instances are invite-only, and a platform ban stores only the SHA-256 of the banned Discord id or e-mail, so the same identity cannot sign up again.</p>
+    <p>Permissions live in one function, <code>can(actor, action, resource)</code>, used by the REST routes and the RoomDO and tested against the matrix below. Nobody can grant a permission they don't have, every role or permission change goes to the audit log, and a removal, ban or demotion closes the person's room sockets at once (code 4004). Above the spaces sits the platform admin, who sets the ceilings (6 viewers per stream and 13 Mbps by default), sees every space's usage and can ban across the instance.</p>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Action</th><th>Owner</th><th>Admin</th><th>Member</th><th>Guest</th></tr></thead>
+      <tbody>
+        <tr><td>Watch</td><td class="ok">Yes</td><td class="ok">Yes</td><td class="ok">Yes</td><td class="ok">Rooms granted</td></tr>
+        <tr><td>Stream</td><td class="ok">Yes</td><td class="ok">Yes</td><td class="ok">Yes</td><td>Only when granted</td></tr>
+        <tr><td>Create a quick room</td><td class="ok">Yes</td><td class="ok">Yes</td><td class="ok">Yes</td><td>No</td></tr>
+        <tr><td>Create a fixed room</td><td class="ok">Yes</td><td class="ok">Yes</td><td>No</td><td>No</td></tr>
+        <tr><td>Invite members</td><td class="ok">Yes</td><td class="ok">Yes</td><td>No</td><td>No</td></tr>
+        <tr><td>Change roles</td><td class="ok">Yes</td><td class="ok">Up to member</td><td>No</td><td>No</td></tr>
+        <tr><td>Delete the space</td><td class="ok">Yes</td><td>No</td><td>No</td><td>No</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="sheet" id="media">
+  <p class="eyebrow">Media, measured</p>
+  <h2>About 100 ms behind the streamer's screen</h2>
+  <div class="stats">
+    <div class="stat key"><span class="num">102 ms</span><span class="lbl">glass to glass, median, 1080p60 (p95 115 ms; 1440p60: 91 / 113 ms)</span></div>
+    <div class="stat"><span class="num">60.0 fps</span><span class="lbl">captured, sent and decoded at 1080p and 1440p, 0 frames dropped, 0 packets lost</span></div>
+    <div class="stat"><span class="num">96.3</span><span class="lbl">VMAF for code and text at 1080p60, 8 Mbit/s (98.3 at 1440p60, 12 Mbit/s)</span></div>
+  </div>
+  <div class="prose">
+    <p>These are Phase 0 numbers from one machine (an RTX 4080 on KDE Wayland) on a home link in Brazil against Cloudflare's São Paulo location, so read them as "this works", not as a guarantee. About 35 to 48 ms of the latency is the source rendering and KWin's screencast, 3 to 8 ms is encoding, and about 50 ms is the two internet legs, the SFU, the jitter buffer and decoding. At 1080p60 the helper used 14 % of one CPU core and 7 % of NVENC. The viewer lip-syncs audio and video by putting them in one stream, which costs about 60 ms (166 ms median with it on).</p>
+    <p>The weak spot is fast full-screen motion with fine texture: it scores 50 to 57, soft at these H.264 bitrates.</p>
+  </div>
+</section>
+
+<section class="sheet" id="costs">
+  <p class="eyebrow">Costs and brakes</p>
+  <h2>Egress is the only bill that grows, so the app brakes first</h2>
+  <div class="prose">
+    <p>Realtime bills what Cloudflare sends to viewers: 1,000 GB free each month for the SFU and TURN together, then US$ 0.05 per GB. What the helper uploads is free. Above the free tier Cloudflare bills and never blocks, so the only real stop is the one inside Openlive.</p>
+    <p>Phase 0 found that billed egress runs 1.4 to 1.6 times what Chrome counts, and that each short viewer session costs about 17.6 MB. Neither is explained yet, so the cost calculator and the usage meter both use <strong>1.5× the layer bitrate plus about 15 MB per join</strong>, and reconcile with Cloudflare's per-minute usage data, which arrives about 2 minutes late. At those rates, 6 viewers on a 12 Mbit/s stream use about 48.6 GB an hour, so roughly 20 full hours fit in the free tier.</p>
+  </div>
+  <figure>
+    <div class="scroll">
+<!-- diagram:cost-brakes -->
+<svg viewBox="0 0 1900 560" role="img" aria-label="Top: the instance's monthly limit as a bar from 0 to 100 percent, with a warning at 70 percent, a warning and economy mode (1080p, 8 Mbps) at 90 percent, and new streams blocked at 100 percent, applied at 95 percent of the estimate with a 10-minute grace for running streams. Bottom: four per-viewer brakes: viewer slots, 6 per stream by default with a queue; a hidden tab stops its media after 60 seconds; an idle viewer is asked after 2 hours; and room cards show small JPEG thumbnails instead of video.">
+      <g class="lane">
+        <rect x="20" y="20" width="1860" height="270" rx="18"></rect>
+        <text class="lane-label" x="48" y="56">THE INSTANCE'S MONTHLY LIMIT (1,000 GB FREE BY DEFAULT)</text>
+      </g>
+      <g class="lane">
+        <rect x="20" y="310" width="1860" height="230" rx="18"></rect>
+        <text class="lane-label" x="48" y="346">PER-VIEWER BRAKES</text>
+      </g>
+
+      <!-- usage bar: 0 % at x=100, 100 % at x=1800 -->
+      <rect x="100" y="150" width="1190" height="44" rx="10" fill="var(--card)" stroke="var(--border)" stroke-width="2"></rect>
+      <rect x="1290" y="150" width="340" height="44" fill="var(--bg)" stroke="var(--border)" stroke-width="2"></rect>
+      <rect x="1630" y="150" width="170" height="44" rx="10" fill="var(--border)" stroke="var(--border)" stroke-width="2"></rect>
+      <line class="edge" x1="1290" y1="140" x2="1290" y2="214"></line>
+      <line class="edge" x1="1630" y1="140" x2="1630" y2="214"></line>
+      <line class="edge" x1="1800" y1="140" x2="1800" y2="214"></line>
+
+      <text class="branch-label" x="100" y="232">0 %</text>
+      <text class="node-title" x="1278" y="104" text-anchor="end">70 % · warning</text>
+      <text class="node-title" x="1618" y="104" text-anchor="end">90 % · economy mode</text>
+      <text class="node-sub" x="1618" y="130" text-anchor="end">1080p, 8 Mbps cap</text>
+      <text class="node-title" x="1800" y="262" text-anchor="end">100 % · new streams blocked</text>
+      <text class="branch-label" x="100" y="262">Past the free 1,000 GB, a cost notice appears whatever the limit.</text>
+
+      <g class="node-box key">
+        <rect x="60" y="390" width="380" height="110" rx="16"></rect>
+        <text class="node-title" text-anchor="middle" x="250" y="432">Viewer slots</text>
+        <text class="node-sub" text-anchor="middle" x="250" y="460">6 per stream by default</text>
+        <text class="node-sub" text-anchor="middle" x="250" y="484">full stream: a queue</text>
+      </g>
+      <g class="node-box">
+        <rect x="520" y="390" width="380" height="110" rx="16"></rect>
+        <text class="node-title" text-anchor="middle" x="710" y="432">Hidden tab</text>
+        <text class="node-sub" text-anchor="middle" x="710" y="460">media stops after 60 s</text>
+        <text class="node-sub" text-anchor="middle" x="710" y="484">the slot is kept</text>
+      </g>
+      <g class="node-box">
+        <rect x="980" y="390" width="380" height="110" rx="16"></rect>
+        <text class="node-title" text-anchor="middle" x="1170" y="432">Idle viewer</text>
+        <text class="node-sub" text-anchor="middle" x="1170" y="460">"Still watching?" after 2 h</text>
+        <text class="node-sub" text-anchor="middle" x="1170" y="484">no answer: slot released</text>
+      </g>
+      <g class="node-box">
+        <rect x="1440" y="390" width="380" height="110" rx="16"></rect>
+        <text class="node-title" text-anchor="middle" x="1630" y="432">Thumbnails</text>
+        <text class="node-sub" text-anchor="middle" x="1630" y="460">320 px JPEG every 10 s</text>
+        <text class="node-sub" text-anchor="middle" x="1630" y="484">cards never pull video</text>
+      </g>
+    </svg>
+<!-- /diagram:cost-brakes -->
+    </div>
+    <figcaption><strong>Reading the figure:</strong> the block uses a safety margin (it acts at 95 % of the estimate), and running streams get a 10-minute grace before they end. The admin can switch the block to alerts only.</figcaption>
+  </figure>
+  <div class="prose">
+    <p>The admin picks the monthly limit: the free 1,000 GB (the default), 1,500, 2,000 or 5,000 GB, a custom number, or unlimited. Whatever the limit, a separate notice with the cost so far appears the moment usage passes the free tier.</p>
+  </div>
+</section>
+
+<section class="sheet" id="security">
+  <p class="eyebrow">Security and privacy</p>
+  <h2>Secrets stay in the Worker, and nothing is recorded</h2>
+  <div class="tiles">
+    <div class="tile key"><h4>Secrets in one place</h4><p>The SFU and TURN secrets exist only in the Worker. TURN credentials are short-lived, per session.</p></div>
+    <div class="tile"><h4>Hashes, not tokens</h4><p>Sessions, device tokens, device codes, invites and banned identities are stored as SHA-256.</p></div>
+    <div class="tile"><h4>Private thumbnails</h4><p>A private R2 bucket, served only after <code>can()</code> on every request, deleted on pause and at the end of the stream.</p></div>
+    <div class="tile"><h4>Dev login stays local</h4><p><code>DEV_AUTH</code> is honoured only when it is exactly <code>"1"</code> and the request is local; the setup refuses to deploy it.</p></div>
+    <div class="tile"><h4>CSRF and audit</h4><p>Every state-changing <code>/api</code> request must come from the app's own origin. Role and permission changes are audited.</p></div>
+    <div class="tile"><h4>LGPD deletion</h4><p>Deleting an account removes the personal rows, leaves a tombstone user row and anonymizes the audit rows.</p></div>
+  </div>
+  <div class="prose">
+    <p>Video is never stored. The source picker's thumbnails (every screen and window of the person) reach only that person's own tabs and are never saved. Metrics carry space, room and stream ids only, never names, e-mail addresses, IPs or user ids. End-to-end encryption is planned as a later, optional phase.</p>
+  </div>
+</section>
+
+<section class="sheet" id="selfhost">
+  <p class="eyebrow">Self-hosting</p>
+  <h2>One command builds an instance in your own account</h2>
+  <div class="prose">
+    <p>You need a Cloudflare account (R2 asks for a payment method even within its free tier), and Discord or Resend for logins. Then:</p>
+  </div>
+<pre><code>pnpm install
+pnpm run setup -- --domain live.example.com --check     # or: --workers-dev openlive
+pnpm run setup -- --domain live.example.com --dry-run
+pnpm run setup -- --domain live.example.com</code></pre>
+  <div class="prose">
+    <p>The setup creates D1, R2, the Realtime app, the TURN key and the secrets, applies the migrations and deploys. It is safe to run again, and everything that makes the instance yours lives in git-ignored files. The first login plus the install code printed by the setup makes you the platform admin; the onboarding wizard then checks the secrets, lets you choose quality, slots and the monthly limit with a live cost calculator, and creates the first space and invites. The full checklist is <a href="../self-host.md"><code>docs/self-host.md</code></a>.</p>
+  </div>
+</section>
+
+<section class="sheet" id="next">
+  <p class="eyebrow">What's next</p>
+  <h2>Planned next</h2>
+  <div class="tiles">
+    <div class="tile key"><h4>macOS, then Windows</h4><p>ScreenCaptureKit through a Swift sidecar; Windows last, as one more backend behind the same interface.</p></div>
+    <div class="tile"><h4>Open source</h4><p>AGPL-3.0, a public repository and signed helper releases. The contribution policy is still open.</p></div>
+    <div class="tile"><h4>Voice polish (V3)</h4><p>Voice, text and cameras are in. Next: ducking the stream under voice, and join and leave sounds.</p></div>
+    <div class="tile"><h4>Measure 120 fps</h4><p>Game 120 (1080p120, 14 Mbit/s) and Max 120 (1440p120, 20 Mbit/s) are in, off by default. Measuring and tuning them on real streams is next.</p></div>
+    <div class="tile"><h4>Remote control</h4><p>Mouse and optionally keyboard through the RemoteDesktop portal, with consent per person and a panic shortcut.</p></div>
+    <div class="tile"><h4>A mobile app, maybe</h4><p>If one is built, React Native with <code>react-native-webrtc</code>, reusing the protocol package.</p></div>
+  </div>
+</section>
+
+<section class="sheet" id="limits">
+  <p class="eyebrow">Honest limits</p>
+  <h2>What is not proven yet</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Limit</th><th>Where it stands</th></tr></thead>
+      <tbody>
+        <tr><td>macOS and Windows</td><td>No capture code yet. Windows is deliberately last.</td></tr>
+        <tr><td>AMD and Intel GPUs</td><td>The VA-API encoder is written but untested on that hardware.</td></tr>
+        <tr><td>iPhone</td><td>WebKit's autoplay policy needed a muted "Tap to unmute" fallback, an intermittent keyframe loop was seen on one device, and Safari may cap WebRTC at 60 fps.</td></tr>
+        <tr><td>SFU API latency</td><td>About 1.1 s per click-then-connect, measured from one region (GRU) only. Pre-connect and hover hide it.</td></tr>
+        <tr><td>Congestion control</td><td>pion's bandwidth estimate stopped updating under a 200 ms queue with NACK. It needs a real-link test and a bitrate watchdog.</td></tr>
+        <tr><td>Billing overheads</td><td>1.4 to 1.6× and about 17.6 MB per join are measured, not explained.</td></tr>
+        <tr><td>Not a full Discord</td><td>No direct messages, bots, push notifications or native mobile app yet, and no side-by-side test against Discord.</td></tr>
+        <tr><td>Window capture on KDE</td><td>A minimized window keeps sending live frames; the helper has to ask the compositor whether it is hidden.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout"><p>Which part would you take on first: macOS capture, AMD testing, or the egress overheads?</p></div>
+</section>
+
+</main>
+
+<footer class="wrap">
+  Every number on this page has its source in <a href="evidence.md"><code>docs/architecture/evidence.md</code></a>. The slide version is <a href="openlive-architecture.slides.html"><code>openlive-architecture.slides.html</code></a>.
+</footer>
+
+</body>
+</html>

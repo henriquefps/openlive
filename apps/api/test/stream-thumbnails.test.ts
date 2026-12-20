@@ -7,7 +7,7 @@ import { Client, newRoom, seed, USERS } from './room-helpers';
 import { DEV_DEVICE_HEADER, DEV_USER_HEADER } from '../src/room/identity';
 import { THUMBNAIL_MAX_BYTES, thumbnailKey } from '../src/room/thumbnails';
 
-// Stream thumbnails (docs/PROTOCOL.md 11.3): the helper's upload, the
+// Stream thumbnails (PLANO 6.4.9, brake 7; docs/PROTOCOL.md 11.3): the helper's upload, the
 // private serving with a room access check on every request, and the deletes on pause and end.
 
 beforeAll(seed);

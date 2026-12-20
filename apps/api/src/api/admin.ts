@@ -37,7 +37,7 @@ import { id } from './schemas';
 import { capabilitiesSchema } from '../room/capabilities';
 import { closeRooms, syncRoomSettings } from './sync';
 
-// The platform admin: the install-code claim, the month's usage across spaces, the
+// The platform admin (PLANO 6.4.3): the install-code claim, the month's usage across spaces, the
 // platform ceilings and quota choices, and space suspension (accounts: admin-users.ts). The platform admin sees usage
 // numbers and space names, never stream content (nothing is recorded).
 
@@ -60,7 +60,7 @@ const CLAIM_LIMIT = { max: 5, windowMs: 15 * 60 * 1000 };
 const claim = z.strictObject({ code: z.string().min(1).max(256) });
 
 /**
- * POST /api/admin/claim { code }: the platform admin bootstrap. A signed-in
+ * POST /api/admin/claim { code }: the platform admin bootstrap (PLANO 15.1 step 1). A signed-in
  * user who presents the install code becomes the platform admin, once: only while the instance
  * has none. Without INSTALL_CODE set, nobody can claim.
  */
@@ -132,7 +132,7 @@ admin.get('/admin/overview', async (c) => {
         members: number;
       }>(),
     monthTotalsBySpace(db, quota.cycle),
-    // Only counted while the cap is set: the rows are refreshed only then.
+    // Only counted while the cap is set: the rows are refreshed only then (docs/adr/0056).
     liveLimit === null ? Promise.resolve(null) : countLiveStreams(db, Date.now()),
   ]);
   const bySpace = new Map(totals.map((t) => [t.spaceId, t]));
@@ -161,7 +161,7 @@ admin.get('/admin/overview', async (c) => {
       },
     },
     /**
-     * Streams live across the instance against the cap. Both null while the cap
+     * Streams live across the instance against the cap (docs/adr/0056). Both null while the cap
      * is off: the count is kept only while a cap is set, so the default writes nothing for it.
      */
     liveStreams: { count: live, limit: liveLimit },
@@ -188,7 +188,7 @@ admin.get('/admin/overview', async (c) => {
   });
 });
 
-/** Bounds of the platform ceilings (the highest preset, native, sends about 29.6 Mbps in full). */
+/** Bounds of the platform ceilings (PLANO 8.2: the highest preset, native, sends about 29.6 Mbps in full). */
 export const SETTINGS_BOUNDS = {
   maxBitrateKbps: { min: 1_000, max: MAX_PRESET_SEND_KBPS },
   maxViewersPerStream: { min: 1, max: 50 },
@@ -231,9 +231,9 @@ const settingsInput = z.strictObject({
   spaceCreation: z.enum(SPACE_CREATION_POLICIES),
   // Optional so that a client from before capabilities keeps the current ones.
   capabilities: capabilitiesSchema.optional(),
-  // Optional so that a client from before AV1 keeps the current choice.
+  // Optional so that a client from before AV1 keeps the current choice (docs/adr/0043).
   allowAv1: z.boolean().optional(),
-  // `auto`, from a client before AV1 modes, is `av1Save`.
+  // `auto`, from a client before AV1 modes (docs/adr/0046), is `av1Save`.
   presetCodecs: z
     .partialRecord(
       z.enum(Preset),
@@ -261,7 +261,7 @@ admin.get('/admin/settings', async (c) => {
 
 /**
  * PUT /api/admin/settings { ...PlatformSettings }: replaces them (audited). Lower ceilings apply
- * at once to every space and room, which only ever reduce them.
+ * at once to every space and room, which only ever reduce them (PLANO 6.4.6).
  */
 admin.put('/admin/settings', async (c) => {
   const user = await platformAdmin(c, 'platform.settings.update', {});

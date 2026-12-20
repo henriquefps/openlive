@@ -13,7 +13,7 @@ import { camera, setupCamera } from './camera-fakes.ts';
 import { FakeMediaStream } from './rtc-fakes.ts';
 import { participant, setupVoice } from './voice-fakes.ts';
 
-// The camera in the voice bar and the camera strip: the toggle
+// The camera in the voice bar and the camera strip (PLANO-VOZ-TEXTO-E-CAMERA.md 2, 5): the toggle
 // only in a room with cameras, "you're on camera", the room's reasons, the strip on the low layer
 // and enlarging on click.
 

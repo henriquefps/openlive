@@ -10,11 +10,11 @@ import {
 } from '../room/capabilities';
 import { effectiveSettings } from '../room/settings';
 
-// Space and room settings_json: each level only lowers the one above. A PATCH
+// Space and room settings_json (PLANO 6.4.6, 7): each level only lowers the one above. A PATCH
 // sets the given keys and removes the ones sent as null; the result is checked against the level
 // above and refused (setting_above_ceiling) rather than silently clamped.
 
-/** Quick rooms close this long after creation unless the space sets less. */
+/** Quick rooms close this long after creation unless the space sets less (PLANO 7). */
 export const QUICK_ROOM_DEFAULT_HOURS = 12;
 /** Upper bound for the space setting, so a "quick" room cannot outlive a day. */
 export const QUICK_ROOM_MAX_HOURS = 24;
@@ -26,12 +26,12 @@ const limits = {
   maxViewersPerStream: count.nullable().optional(),
   maxBitrateKbps: count.nullable().optional(),
   maxVoiceParticipants: count.nullable().optional(),
-  // Cameras on at once in the voice channel.
+  // Cameras on at once in the voice channel (PLANO-VOZ-TEXTO-E-CAMERA.md 6).
   maxCameras: count.nullable().optional(),
   allowedPresets: z.array(z.enum(Preset)).max(8).nullable().optional(),
-  // A room's capabilities; for a space, the ones its rooms may have.
+  // A room's capabilities; for a space, the ones its rooms may have (PLANO-VOZ-TEXTO-E-CAMERA 0).
   capabilities: capabilitiesSchema.nullable().optional(),
-  // A room's chat retention; for a space, the longest its rooms may keep.
+  // A room's chat retention; for a space, the longest its rooms may keep (PLANO-VOZ-TEXTO 11).
   chatRetentionDays: z
     .union([z.literal(0), z.literal(7), z.literal(30), z.literal(90)])
     .nullable()
@@ -40,11 +40,11 @@ const limits = {
 
 export const roomSettingsPatch = z.strictObject({
   ...limits,
-  // Guests may always listen; this says whether they speak.
+  // Guests may always listen; this says whether they speak (PLANO-VOZ-TEXTO-E-CAMERA.md 3).
   guestsCanSpeak: z.boolean().nullable().optional(),
   // Whether guests may turn a camera on (off by default).
   guestsCanUseCamera: z.boolean().nullable().optional(),
-  // Guests may always read the chat; this says whether they write.
+  // Guests may always read the chat; this says whether they write (PLANO-VOZ-TEXTO-E-CAMERA.md 11).
   guestsCanWrite: z.boolean().nullable().optional(),
 });
 

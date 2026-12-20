@@ -2,7 +2,7 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
-/* Inter, bundled with the app rather than from Google Fonts (L1). */
+/* Inter, bundled with the app rather than from Google Fonts, so no page calls a third party. */
 @import '@fontsource-variable/inter';
 
 @custom-variant dark {
@@ -106,7 +106,7 @@
   --sidebar-accent-foreground: oklch(0.228 0.013 107.4);
   --sidebar-border: oklch(0.9 0.008 106.5);
   --sidebar-ring: oklch(0.737 0.021 106.9);
-  /* Openlive: the video area is always black, in both themes (player exception). */
+  /* Openlive: the video area is always black, in both themes (PLANO 10, player exception). */
   --player: oklch(0 0 0);
   --player-foreground: oklch(0.988 0.003 106.5);
   --header-height: --spacing(14);

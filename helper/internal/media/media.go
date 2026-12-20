@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Package media holds the MediaBackend and Stream interfaces and the
+// Package media holds the MediaBackend and Stream interfaces (PLANO.md §9.3) and the
 // backends behind them. The only backend so far is the synthetic test source
-// ("helper de teste"): a GStreamer test pattern with a frame counter and a
+// ("helper de teste", PLANO.md §20): a GStreamer test pattern with a frame counter and a
 // wall clock, encoded as three simulcast layers, plus an Opus test tone.
 package media
 
@@ -21,7 +21,7 @@ type Profile struct {
 	Encoder Encoder
 	Audio   bool
 	// GOP is the fallback keyframe interval. Keyframes normally come on demand (PLI/FIR),
-	// so it is long.
+	// so it is long (ADR 0030).
 	GOP time.Duration
 }
 
@@ -37,7 +37,7 @@ type EncodedFrame struct {
 	Duration time.Duration
 }
 
-// MediaBackend lists and starts sources.
+// MediaBackend lists and starts sources (PLANO.md §9.3).
 type MediaBackend interface {
 	ListSources(ctx context.Context) ([]Source, error)
 	Start(ctx context.Context, src Source, p Profile) (Stream, error)

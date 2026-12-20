@@ -79,6 +79,11 @@ Thumbs.db
 !.vscode/settings.json
 *.swp
 
+# Local agent notes and state (CLAUDE.local.md: instance- and machine-specific notes)
+CLAUDE.local.md
+.claude/*.local.json
+.claude/settings.local.json
+.orca/
 tmp/
 scratch/
 

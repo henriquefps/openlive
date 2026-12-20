@@ -4,7 +4,7 @@ import { errorResponse } from '../errors';
 import { APP_TOKEN_PREFIX } from './app-tokens';
 import { hasSessionCookie } from './cookies';
 
-// Which origins the app answers for. Redirect URIs, magic links and cookies are
+// Which origins the app answers for (PLANO 6.1, 14). Redirect URIs, magic links and cookies are
 // built from the request's own origin, but only when that origin is on the allow-list: the
 // APP_ORIGIN var, plus loopback origins for a request that really comes from this machine. The
 // Host header alone is never trusted.
@@ -69,7 +69,7 @@ const hasAppBearer = (request: Request): boolean =>
   request.headers.get('Authorization')?.startsWith(`Bearer ${APP_TOKEN_PREFIX}`) ?? false;
 
 /**
- * CSRF check for every state-changing /api request: the browser's Origin must be the
+ * CSRF check for every state-changing /api request (PLANO 6.1): the browser's Origin must be the
  * app. A request without Origin is refused when it carries the session cookie (only a browser
  * sends that cookie, and browsers send Origin on these methods); without the cookie there is no
  * ambient credential to abuse, so non-browser clients (the helper, tests) still work.
@@ -77,7 +77,7 @@ const hasAppBearer = (request: Request): boolean =>
 export const sameOrigin: MiddlewareHandler<{ Bindings: Env }> = async (c, next) => {
   if (SAFE_METHODS.has(c.req.method)) return next();
   const request = c.req.raw;
-  // The mobile app sends its app token and no browser Origin. A request with a bearer
+  // The mobile app (ADR 0049) sends its app token and no browser Origin. A request with a bearer
   // is authenticated by the bearer alone, never by its cookie (room/identity.ts), and no other
   // site can make a browser add an Authorization header (that needs a CORS preflight this app
   // never answers), so there is no ambient credential to forge. A request that also carries the

@@ -22,7 +22,7 @@ import { rtc } from './rtc';
 import { spaces } from './spaces';
 import { thumbnails } from './thumbnails';
 
-/** The REST API, mounted under /api. Each route authenticates itself. */
+/** The REST API (PLANO 11), mounted under /api. Each route authenticates itself. */
 export const api = new Hono<AppEnv>()
   .route('/', auth)
   .route('/', admin)

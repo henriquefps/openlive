@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// "Abaixar a transmissão": while someone speaks in voice, the
+// "Abaixar a transmissão" (PLANO-VOZ-TEXTO-E-CAMERA.md 2): while someone speaks in voice, the
 // stream you watch gets quieter by a few dB, and comes back when they stop. Who speaks comes from
 // the voice's own level meter (levels.ts), which already holds through the gaps between words; the
 // envelope here ramps in dB, quickly down (attack) and slowly back (release), so it does not pump.
@@ -106,7 +106,7 @@ export function saveDucking(prefs: DuckingPrefs, store: DuckingStorage | null = 
 
 const TICK_MS = 25;
 
-/** The tab's ducking: one stream plays with sound at a time, so one value. */
+/** The tab's ducking: one stream plays with sound at a time (PLANO 10), so one value. */
 export class StreamDucking {
   private readonly envelope = new DuckEnvelope();
   private readonly listeners = new Set<() => void>();

@@ -58,7 +58,7 @@ import {
 } from '@openlive/client';
 import { mentionQuery, segments } from './text.ts';
 
-// The room's text chat: a panel beside the streams or voice, or
+// The room's text chat (PLANO-VOZ-TEXTO-E-CAMERA.md 11): a panel beside the streams or voice, or
 // the whole page of a text channel. Messages are plain text: links and mentions become elements
 // built here, never HTML from the message (chat/text.ts).
 

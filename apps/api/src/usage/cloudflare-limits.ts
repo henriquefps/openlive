@@ -19,7 +19,7 @@ import {
 } from './free-tier';
 import { GRAPHQL_ENDPOINT } from './realtime-usage';
 
-// The admin's "Cloudflare limits" panel: the use of each Workers Free daily limit
+// The admin's "Cloudflare limits" panel (docs/adr/0044): the use of each Workers Free daily limit
 // today (UTC) and over the last 24 hours, and, on Workers Paid, the month's use against the
 // included amounts with the overage at list prices. Figures come from Cloudflare's GraphQL Analytics
 // API with the instance's CLOUDFLARE_API_TOKEN (Account Analytics: Read, the usage cron's token);
@@ -32,7 +32,7 @@ import { GRAPHQL_ENDPOINT } from './realtime-usage';
 // (developers.cloudflare.com/durable-objects/platform/pricing/), but on 2026-10-29 production
 // was still refused rows written well after 00:00 UTC, as others report on the Cloudflare
 // Community. So the panel shows both windows and the copy says the limit frees up within 24 hours
-// rather than promising midnight.
+// rather than promising midnight (docs/adr/0044, "When the limit is reached").
 
 export const ANALYTICS_PERMISSION = 'Account Analytics: Read';
 export const BILLING_PERMISSION = 'Billing Read';
@@ -135,7 +135,7 @@ export interface PlanInfo {
 }
 
 /**
- * Workers Logs events. The GraphQL API documents no dataset for them, so they are
+ * Workers Logs events (docs/adr/0047). The GraphQL API documents no dataset for them, so they are
  * estimated: the Worker's and the Durable Objects' invocations (requests, cron runs, WebSocket
  * messages and alarms) times the head sampling rate. Console lines add to it; the app keeps those
  * to warnings and errors, so they are left out. Past the free limit Cloudflare keeps 1 % of the

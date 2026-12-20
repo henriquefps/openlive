@@ -45,7 +45,7 @@ async function spaceJson(c: Ctx, space: Space, role: string | null) {
     ...space,
     role,
     effectiveSettings: spaceLimits(space.settings, platform),
-    // What the space settings may allow.
+    // What the space settings may allow (PLANO-VOZ-TEXTO-E-CAMERA.md 0).
     platformCapabilities: platform.capabilities,
   };
 }
@@ -110,7 +110,7 @@ const updateSpace = z.strictObject({
   settings: spaceSettingsPatch.optional(),
 });
 
-/** PATCH /api/spaces/:id: name and settings, within the platform ceilings. */
+/** PATCH /api/spaces/:id: name and settings, within the platform ceilings (PLANO 6.4.6). */
 spaces.patch('/spaces/:spaceId', async (c) => {
   const user = await requireUser(c);
   const { space, actor, member } = await loadSpace(c, user, c.req.param('spaceId'));

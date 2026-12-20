@@ -17,12 +17,9 @@ export default tseslint.config(
       '**/dist/',
       '**/.wrangler/',
       '**/worker-configuration.d.ts',
-      'experiments/',
       // Flatpak builds of the helper (packaging/linux/README.md) copy the repository there.
       'build/',
       '.flatpak-builder/',
-      // Vendored agent skills (copied as is, like .prettierignore).
-      '.claude/skills/',
       // Native projects that `expo prebuild` generates in the mobile app.
       'apps/mobile/android/',
       'apps/mobile/ios/',
@@ -45,7 +42,7 @@ export default tseslint.config(
     rules: reactHooks.configs.recommended.rules,
   },
   {
-    // User-visible text comes from packages/client/locales, never from literals in JSX.
+    // User-visible text comes from packages/client/locales, never from literals in JSX (PLANO 19.1).
     files: ['apps/web/src/**/*.tsx'],
     plugins: { i18next },
     rules: {
@@ -161,7 +158,7 @@ export default tseslint.config(
     rules: { 'i18next/no-literal-string': 'off' },
   },
   {
-    // @openlive/client runs in the browser, React Native and Node tests:
+    // @openlive/client runs in the browser, React Native and Node tests (PLANO-APP-MOBILE.md §5):
     // no DOM, no Node modules, no React. The platform's fetch, WebSocket and timers are fine.
     files: ['packages/client/src/**/*.ts'],
     rules: {

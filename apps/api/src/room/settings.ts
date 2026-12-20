@@ -4,15 +4,15 @@ import { DEFAULT_MAX_CAMERAS } from '@openlive/usage';
 import { ALL_CAPABILITIES, intersect, parseCapabilities, STREAM_ONLY } from './capabilities';
 import { DEFAULT_CHAT_RETENTION_DAYS, isRetention, MAX_CHAT_RETENTION_DAYS } from './chat';
 
-// Effective room limits: each level only lowers the one above.
+// Effective room limits: each level only lowers the one above (PLANO 6.4.6, 7).
 
 /**
  * People in a voice channel at once. Each listener pulls N-1 microphones; above ~12 the room would
- * have to pick who is heard.
+ * have to pick who is heard (PLANO-VOZ-TEXTO-E-CAMERA.md 7).
  */
 export const DEFAULT_MAX_VOICE_PARTICIPANTS = 12;
 
-/** Platform defaults until platform_settings has an admin panel. */
+/** Platform defaults until platform_settings has an admin panel (PLANO 6.4.6, 7, 8.2). */
 export const PLATFORM_DEFAULTS: RoomSettings = {
   maxStreams: 5,
   maxViewersPerStream: 6,
@@ -82,11 +82,11 @@ export function effectiveSettings(
       maxCameras: lower(result.maxCameras ?? DEFAULT_MAX_CAMERAS, level.maxCameras),
     };
   }
-  // A room's own choice: guests speak unless the room says no.
+  // A room's own choice (PLANO-VOZ-TEXTO-E-CAMERA.md 3): guests speak unless the room says no.
   const guestsCanSpeak = roomJson === null || parse(roomJson).guestsCanSpeak !== false;
-  // Cameras cost egress: guests turn one on only where the room says so.
+  // Cameras cost egress: guests turn one on only where the room says so (PLANO-VOZ 3).
   const guestsCanUseCamera = roomJson !== null && parse(roomJson).guestsCanUseCamera === true;
-  // The text chat: the same for writing, and a retention the
+  // The text chat (PLANO-VOZ-TEXTO-E-CAMERA.md 11): the same for writing, and a retention the
   // room picks under the space's ceiling (without a room: the ceiling itself).
   const guestsCanWrite = roomJson === null || parse(roomJson).guestsCanWrite !== false;
   const spaceRetention = parse(spaceJson).chatRetentionDays;
@@ -103,8 +103,8 @@ export function effectiveSettings(
         ? roomRetention
         : DEFAULT_CHAT_RETENTION_DAYS,
   ) as RoomSettings['chatRetentionDays'];
-  // AV1 is the platform admin's choice, for the presets this room still allows,
-  // and so is its mode.
+  // AV1 is the platform admin's choice (docs/adr/0043), for the presets this room still allows,
+  // and so is its mode (docs/adr/0046).
   const av1Presets = (platform.av1Presets ?? []).filter((p) => result.allowedPresets.includes(p));
   const av1QualityPresets = (platform.av1QualityPresets ?? []).filter((p) =>
     av1Presets.includes(p),

@@ -8,7 +8,7 @@ const QUIET_ZONE = 4;
 
 /**
  * Settings > Use the mobile app: this instance's address and its QR code, which the app scans on
- * its first screen. Drawn here, from the address alone.
+ * its first screen (PLANO-APP-MOBILE.md 2.1). Drawn here, from the address alone.
  */
 export function MobileAppSettings() {
   const { t } = useTranslation();

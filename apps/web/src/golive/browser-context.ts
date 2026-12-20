@@ -3,7 +3,7 @@ import type { AppRoomSession, AppVoiceSessions } from '../voice/use-voice-sessio
 import type { BrowserContext } from './GoLive.tsx';
 
 /**
- * What a browser stream needs of the room's session: its room socket, which the tab
+ * What a browser stream needs of the room's session (ADR 0055): its room socket, which the tab
  * announces on, and a hold that keeps the session open while live, as a page showing the room
  * does, so the stream survives leaving the room page within the app.
  */

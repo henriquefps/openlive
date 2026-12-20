@@ -9,7 +9,7 @@ import { DEV_USER_HEADER } from '../src/room/identity';
 import { auditRows, call, fixedRoom, migrate, newUser, setAccess, world } from './api-helpers';
 import { Client, upgrade } from './room-helpers';
 
-// The platform admin API: overview, settings, suspension, and what
+// The platform admin API (PLANO 6.4.3, 15, 15.1): overview, settings, suspension, and what
 // /api/me tells every user about the quota. Usage and settings are instance-wide, so each test
 // starts from empty usage tables and default settings.
 
@@ -238,7 +238,7 @@ describe('GET /api/admin/overview', () => {
   });
 });
 
-describe('monthly limit', () => {
+describe('monthly limit (ADR 0037)', () => {
   it.each([
     // budget, mode, GB used → level, free tier exceeded, economy, block
     [{ kind: 'free' }, 'block', 960, 'warn_90', false, true, true],
@@ -413,7 +413,7 @@ describe('platform settings', () => {
     }
   });
 
-  it('allows AV1 for the presets on Automatic; rooms get them as av1Presets', async () => {
+  it('allows AV1 for the presets on Automatic; rooms get them as av1Presets (docs/adr/0043)', async () => {
     const admin = await newUser('admin', { platformAdmin: true });
     const w = await world();
     const space = async () =>
@@ -442,7 +442,7 @@ describe('platform settings', () => {
     expect((await space()).av1Presets).toBeUndefined();
   });
 
-  it('sets each preset to AV1 save data, AV1 quality or H.264 only; rooms get the quality ones', async () => {
+  it('sets each preset to AV1 save data, AV1 quality or H.264 only; rooms get the quality ones (docs/adr/0046)', async () => {
     const admin = await newUser('admin', { platformAdmin: true });
     const w = await world();
     const space = async () =>
@@ -544,7 +544,7 @@ describe('platform settings', () => {
     expect((await call('PUT', '/admin/settings', admin, missing)).body.path).toBe('/maxFps');
   });
 
-  it('saves the cap on live streams, keeps it when a client omits it, clears it with null', async () => {
+  it('saves the cap on live streams (ADR 0056), keeps it when a client omits it, clears it with null', async () => {
     const admin = await newUser('admin', { platformAdmin: true });
     const capped = { ...DEFAULTS, maxLiveStreams: 3 };
     expect(await call('PUT', '/admin/settings', admin, capped)).toEqual({

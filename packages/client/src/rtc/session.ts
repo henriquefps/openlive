@@ -5,7 +5,7 @@ import type { StatsReportLike } from '../player/source.ts';
 import type { RtcApi } from './api.ts';
 import { joinMsidStreams, type MsidPair } from './lip-sync.ts';
 
-// The viewer's one SFU session per room: opened when the room page opens, with an offer
+// The viewer's one SFU session per room (ADR 0025): opened when the room page opens, with an offer
 // that carries only a data channel, so DTLS is connected before any click. A click then pulls the
 // stream onto the connected session (POST .../subscribe), and the SFU's offer is answered through
 // PUT .../renegotiate. Every pull and close goes through one queue, so two pulls never interleave
@@ -18,7 +18,7 @@ import { joinMsidStreams, type MsidPair } from './lip-sync.ts';
 // microphone as a sendonly m-section offered by the browser (`publish`), and pulls the others'
 // microphones a few tracks at a time (`pullTracks`), through the same queue. Cameras (since 1.12)
 // publish one simulcast video the same way, and their pulls name the owner's microphone
-// (`setMsidLinks`) so both play in one msid stream, in sync.
+// (`setMsidLinks`) so both play in one msid stream, in sync (ADR 0026).
 
 /** An SDP in the shape RTCSessionDescriptionInit has. */
 export interface SdpInit {
@@ -132,7 +132,7 @@ export class SessionClosed extends Error {
 export interface PullRequest {
   streamId: string;
   slotId: string;
-  /** Start on this simulcast layer; the stream's highest when absent. */
+  /** Start on this simulcast layer; the stream's highest when absent (ADR 0028). */
   rid?: string;
   /** The video codec to ask for (since 1.14); the Worker may answer with H.264 anyway. */
   codec?: VideoCodec;
@@ -253,7 +253,7 @@ export class RtcSession<T extends object = object> {
     return () => this.resetListeners.delete(listener);
   }
 
-  /** Pre-connect: open the session now, before anyone clicks a stream. */
+  /** Pre-connect (ADR 0025): open the session now, before anyone clicks a stream. */
   start(): void {
     this.starts += 1;
     const reopened = this.status === 'closed';
@@ -478,7 +478,7 @@ export class RtcSession<T extends object = object> {
   }
 
   /**
-   * Which pulled tracks play together, by pull key (a camera and its owner's microphone).
+   * Which pulled tracks play together, by pull key (a camera and its owner's microphone, ADR 0026).
    * Applied to every later offer of the SFU; a link whose keys are not both pulled waits.
    */
   setMsidLinks(links: readonly MsidLink[]): void {
@@ -618,7 +618,7 @@ export class RtcSession<T extends object = object> {
       const { iceServers } = await this.api.ice();
       if (generation !== this.generation) throw new SessionClosed();
       pc = this.createPeer({ iceServers, bundlePolicy: 'max-bundle' });
-      // Only a data channel: enough for DTLS to connect with no media.
+      // Only a data channel: enough for DTLS to connect with no media (ADR 0025).
       pc.createDataChannel('openlive');
       await pc.setLocalDescription(await pc.createOffer());
       const res = await this.api.session(description(pc));

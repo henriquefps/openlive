@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Local end-to-end run of the text chat through the real Room
+// Local end-to-end run of the text chat (PLANO-VOZ-TEXTO-E-CAMERA.md 11) through the real Room
 // page: two browser contexts, two users, the real room socket and RoomDO.
 //
 //   1. A sends a message with a mention, a link and markup; B receives it: the mention is

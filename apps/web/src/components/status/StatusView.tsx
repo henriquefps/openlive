@@ -12,7 +12,7 @@ import {
 } from '../../api/status.ts';
 import { formatBitrate } from '../../i18n/format.ts';
 
-// The status numbers as the space status tab and the admin overview show them: what
+// The status numbers (PLANO 16) as the space status tab and the admin overview show them: what
 // the viewers got (first frame, freezes, drops), what the helpers sent, and the most frequent
 // errors. The targets come from the plan: first frame under 1 s.
 

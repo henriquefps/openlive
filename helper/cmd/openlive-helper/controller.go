@@ -16,9 +16,9 @@ import (
 	protocol "github.com/henriquefps/openlive/packages/protocol/go"
 )
 
-// The web controls the helper through the user hub (PROTOCOL.md §8): the
+// The web controls the helper through the user hub (PLANO.md §9.4, PROTOCOL.md §8): the
 // controller executes the commands one hub socket delivers and reports the helper's state
-// to the user's web tabs. A helper streams one source at a time.
+// to the user's web tabs. A helper streams one source at a time (PLANO.md §9.5).
 
 // hubSender is the part of api.HubConn the controller uses.
 type hubSender interface {
@@ -41,7 +41,7 @@ type session interface {
 	Stop(ctx context.Context) error
 }
 
-// audioReporter is a session that knows whose audio it captures (helper.status).
+// audioReporter is a session that knows whose audio it captures (helper.status, ADR 0045).
 type audioReporter interface {
 	AudioApp() *protocol.HelperAudioApp
 }
@@ -76,7 +76,7 @@ type controller struct {
 	cancelStart context.CancelFunc
 	// stopping: the stream is being stopped on purpose, so its end is not an error.
 	stopping bool
-	// voiceSink is the voice sink while it exists; voiceOutput points it at
+	// voiceSink is the voice sink while it exists (ADR 0045); voiceOutput points it at
 	// the speakers the web names (nil: no voice sink on this system).
 	voiceSink   *protocol.VoiceSink
 	voiceOutput func(label string)

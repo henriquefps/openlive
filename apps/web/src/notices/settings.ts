@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Settings → Notifications: the model is in
+// Settings → Notifications (PLANO 10 "Avisos sonoros", ADR 0022): the model is in
 // @openlive/client (notices/settings.ts), shared with the mobile app; here it is kept in this
 // browser's localStorage, which can be missing or full (reads fall back, writes are dropped).
 import {

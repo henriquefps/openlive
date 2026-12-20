@@ -129,7 +129,7 @@ export function usePlatformState(): PlatformState {
   const viewerCeiling: RowState = settings
     ? { value: t('admin.platform.value.viewers', { count: settings.maxViewersPerStream }) }
     : {};
-  // The instance-wide cap: "N of M live" from the overview while it is set (the
+  // The instance-wide cap (docs/adr/0056): "N of M live" from the overview while it is set (the
   // count is kept only then), "No limit" while it is off, the default.
   const live = overview?.liveStreams;
   const cap = live ? live.limit : settings ? (settings.maxLiveStreams ?? null) : undefined;
@@ -213,7 +213,7 @@ export function usePlatformState(): PlatformState {
       delete limitsBrake.value;
     } else if (state.releasedUntil !== null) {
       limitsBrake.badge = badge('warning', t('admin.limits.brake.state.released'));
-      // Only the trigger that engaged it is held back; say which.
+      // Only the trigger that engaged it is held back (docs/adr/0054); say which.
       const held = [...new Set((state.released ?? []).map((r) => r.metric))];
       if (held.length > 0) {
         limitsBrake.hint = t('admin.platform.value.brakeReleased', {

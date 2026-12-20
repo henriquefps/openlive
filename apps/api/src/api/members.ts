@@ -126,7 +126,7 @@ members.delete('/spaces/:spaceId/members/:userId/ban', (c) => setBan(c, false));
 
 /**
  * DELETE /api/spaces/:id/members/:userId: leave (yourself) or remove someone (same rule as a ban).
- * Room grants in the space go too. Grants the person gave others stay.
+ * Room grants in the space go too. Grants the person gave others stay (PLANO 6.4.5).
  */
 members.delete('/spaces/:spaceId/members/:userId', async (c) => {
   const user = await requireUser(c);

@@ -18,7 +18,7 @@ import (
 	"time"
 )
 
-// TestVoiceSink runs the voice sink on the real graph: it appears with its
+// TestVoiceSink runs the voice sink on the real graph (ADR 0045): it appears with its
 // label, plays on real speakers and follows the chosen ones; a process that plays one
 // tone into the voice sink and another to the speakers is captured without the voice
 // (by links and by the PCM read); and the sink is gone after Close.

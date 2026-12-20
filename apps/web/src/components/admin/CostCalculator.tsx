@@ -21,7 +21,7 @@ import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { formatGigabytes, formatHours, formatMbps, formatUsd } from './format.ts';
 
-// The live cost calculator. It calls the same @openlive/usage functions as the
+// The live cost calculator (PLANO 15.1 step 4). It calls the same @openlive/usage functions as the
 // API's usage meter, so the onboarding estimate and the month's meter never disagree.
 
 export interface CalculatorCeiling {
@@ -32,13 +32,13 @@ export interface CalculatorCeiling {
 
 type ScenarioField = 'streamsPerDay' | 'hoursPerStream' | 'viewersPerStream' | 'days' | 'cameras';
 
-/** "2 streams a night, 2 h each, 4 viewers, 20 nights". */
+/** "2 streams a night, 2 h each, 4 viewers, 20 nights" (PLANO 15.1). */
 const TYPICAL: Record<ScenarioField, string> = {
   streamsPerDay: '2',
   hoursPerStream: '2',
   viewersPerStream: '4',
   days: '20',
-  // Cameras are off by default.
+  // Cameras are off by default (PLANO-VOZ-TEXTO-E-CAMERA.md 6).
   cameras: '0',
 };
 
@@ -63,9 +63,9 @@ export function CostCalculator({
 }: {
   ceiling: CalculatorCeiling;
   overheads: boolean;
-  /** The admin's monthly limit; null when unlimited. Defaults to the free tier. */
+  /** The admin's monthly limit (ADR 0037); null when unlimited. Defaults to the free tier. */
   limitGB?: number | null;
-  /** The 120 fps presets are on: add the 1440p120 reference profile. */
+  /** The 120 fps presets are on: add the 1440p120 reference profile (PLANO-120FPS.md §5). */
   highFrameRate?: boolean;
 }) {
   const { t, i18n } = useTranslation();
@@ -85,7 +85,7 @@ export function CostCalculator({
     bitrateMbps: ceiling.bitrateMbps,
     cameras: nonNegative(scenario.cameras),
   };
-  // One hour of the default camera limit among as many people.
+  // One hour of the default camera limit among as many people (PLANO-VOZ 6).
   const cameraHour = (kbps: number) =>
     cameraHourGB(
       { cameras: DEFAULT_MAX_CAMERAS, people: DEFAULT_MAX_CAMERAS, cameraKbps: kbps },

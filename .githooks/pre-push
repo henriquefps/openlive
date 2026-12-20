@@ -1,0 +1,14 @@
+#!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-only
+# Runs the leak check on every commit this push sends that no remote has yet, so a leak never
+# leaves the machine. Enabled by `pnpm install` (core.hooksPath); skip once with --no-verify.
+commits=""
+while read -r _ local_sha _ _; do
+  # A deleted ref sends nothing.
+  case "$local_sha" in *[!0]*) ;; *) continue ;; esac
+  commits="$commits $(git rev-list "$local_sha" --not --remotes)"
+done
+# shellcheck disable=SC2086
+set -- $commits
+[ $# -eq 0 ] && exit 0
+exec node "$(git rev-parse --show-toplevel)/scripts/leak-check/src/main.ts" "$@"

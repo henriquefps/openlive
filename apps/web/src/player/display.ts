@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { type RefObject, useEffect, useState } from 'react';
 
-// The viewer's screen, for stats for nerds: how often it refreshes and how
+// The viewer's screen, for stats for nerds (PLANO-120FPS.md §4): how often it refreshes and how
 // many video frames it presents. A 60 Hz screen shows at most 60 of a 120 fps layer's frames, so
 // the overlay says so. Measured only while the overlay is open.
 

@@ -4,7 +4,7 @@ import type { VoiceApi } from './api.ts';
 import type { MediaTrackLike, VoiceMedia } from './client.ts';
 import { MAX_TRACKS_PER_PULL, type VoiceTrack } from './contract.ts';
 
-// Voice on the room's SFU session: the microphone is published as one sendonly audio
+// Voice on the room's SFU session (ADR 0025): the microphone is published as one sendonly audio
 // m-section, the others' microphones are pulled at most four per request (the SFU's limit), all
 // through the session's queue, so voice and stream pulls never interleave their SDP.
 

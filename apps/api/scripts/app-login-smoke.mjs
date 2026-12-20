@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The mobile app's login against a local Worker (docs/PROTOCOL.md 11.6), as the
+// The mobile app's login against a local Worker (docs/adr/0049, docs/PROTOCOL.md 11.6), as the
 // app will do it: instance description, PKCE authorization, token, a hub socket opened with a
 // ticket, then sign-out, which closes the socket. For `wrangler dev` with DEV_AUTH=1 only: the
 // consent step stands in for the signed-in browser with the development identity header.

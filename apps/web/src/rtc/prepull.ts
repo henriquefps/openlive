@@ -8,11 +8,11 @@ import { RtcSource } from './source.ts';
 // card, the viewer takes a slot and pulls the stream's `q` layer (480p30) on the room's already
 // connected SFU session, playing it in a hidden muted <video> so frames are decoded. A click then
 // hands that source to the watch view, which shows the frames it already has and switches up with
-// tracks/update (the SFU asks the helper for a keyframe on the new layer). Without a
+// tracks/update (the SFU asks the helper for a keyframe on the new layer, PLANO 8.4). Without a
 // click the pull and the slot are released `holdMs` after the pointer leaves, and after `maxMs`
 // in any case.
 //
-// Cost: a pre-pull holds a real viewer slot, so it counts against the viewer
+// Cost (PLANO 6.4.6, 15): a pre-pull holds a real viewer slot, so it counts against the viewer
 // limit; the room's meter charges the slot at the `q` layer's bitrate plus one join at the top
 // layer's (the SFU starts every pull there); a full stream is never pre-pulled (no queue). One
 // pre-pull at a time per room view; desktop pointers only (no hover on phones, and their data

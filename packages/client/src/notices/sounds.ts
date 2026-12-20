@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The notice sounds: a few sine notes with a soft attack
+// The notice sounds (PLANO 10 "Avisos sonoros", ADR 0022): a few sine notes with a soft attack
 // and decay, made here with WebAudio, so there are no files to ship and they sound the same
 // everywhere. start, stop, alert and viewer are the helper's set note for note
 // (helper/internal/notify/sound.go, checked by test/notice-sounds.test.ts); the web adds voice

@@ -347,7 +347,7 @@ export function StreamView({ instance, roomId, streamId, onClose }: StreamViewPr
   );
 }
 
-/** Brake 6: "Still watching?", with the seconds left before watching stops. */
+/** Brake 6 (PLANO 15): "Still watching?", with the seconds left before watching stops. */
 function StillWatching({
   idle,
   onContinue,

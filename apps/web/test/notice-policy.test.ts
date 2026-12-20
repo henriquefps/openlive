@@ -13,7 +13,7 @@ import {
 } from '../src/notices/settings.ts';
 import { NOTES, type Sound, WebAudioSounds } from '../src/notices/sounds.ts';
 
-// The sound notices' policy: the defaults, each toggle and
+// The sound notices' policy (PLANO 10 "Avisos sonoros", ADR 0022): the defaults, each toggle and
 // "mute all", the autoplay gate, the toast that always comes, and the repeat gaps.
 
 function memory(initial: Record<string, string> = {}) {

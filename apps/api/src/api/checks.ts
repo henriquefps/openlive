@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The onboarding wizard's checks: is each secret configured, and do the
+// The onboarding wizard's checks (PLANO 15.1 step 2): is each secret configured, and do the
 // services behind them answer. Every check is read-only: nothing is created, sent or stored.
 // Results are codes plus the names of missing secrets, never a secret value or a response body.
 

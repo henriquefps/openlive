@@ -6,7 +6,7 @@ import { appOrigin, configuredOrigins } from './auth/origin';
 import { platformCapabilities } from './db/platform';
 import { CAPABILITIES } from './room/capabilities';
 
-// GET /.well-known/openlive.json (docs/PROTOCOL.md 11.6): what the
+// GET /.well-known/openlive.json (PLANO-APP-MOBILE.md 2.1, docs/PROTOCOL.md 11.6): what the
 // mobile app checks before it connects to an instance, by URL or QR code. Public and the same for
 // everyone: no cookie is read and nothing about any person is in it.
 

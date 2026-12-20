@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { MediaTrackLike, SpeakingMonitor } from './client.ts';
 
-// Who is speaking, measured here from each voice's audio: a level
+// Who is speaking, measured here from each voice's audio (PLANO-VOZ-TEXTO-E-CAMERA.md 2): a level
 // read from each track ten times a second. Speaking starts above a level and ends after a short
 // hold below it, so the ring does not flicker between words. Nothing is sent anywhere. Where the
 // level comes from (an AnalyserNode in a browser, the stats of react-native-webrtc in the app) and

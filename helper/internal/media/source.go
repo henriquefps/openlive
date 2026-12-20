@@ -4,7 +4,7 @@ package media
 
 import "context"
 
-// The source types are shared by the capture backends and the hub
+// The source types are shared by the capture backends (PLANO.md §9.3) and the hub
 // client that lists them to the web (helper.listSources, PROTOCOL.md §8.2). Keep this
 // file small: it is the contract between the two.
 
@@ -19,7 +19,7 @@ const (
 
 // On Wayland the xdg-desktop-portal shows its own picker, so a backend cannot list the
 // screens and windows. It lists one pseudo-source per kind instead; starting one always
-// opens the system dialog. The portal can restore an earlier choice without
+// opens the system dialog (PLANO.md §9.5). The portal can restore an earlier choice without
 // the dialog: those are listed apart ("Last: <label>"), so the choice stays explicit.
 const (
 	PortalScreenID = "portal:screen"
@@ -40,7 +40,7 @@ type Source struct {
 	// Width and Height are the source's size in pixels, 0 when unknown.
 	Width  int
 	Height int
-	// HasAudio: the application's own audio can be captured with this source.
+	// HasAudio: the application's own audio can be captured with this source (PLANO.md §8.3).
 	HasAudio bool
 	// Restored: a source the portal granted before, restorable without the dialog.
 	Restored bool
@@ -66,7 +66,7 @@ func (s Source) IsPortalLast() bool {
 }
 
 // Thumbnail is a still of a source for the web's source picker. It is sent to the
-// user's own web session only and never stored.
+// user's own web session only and never stored (PLANO.md §6.4.9).
 type Thumbnail struct {
 	// MimeType is image/jpeg or image/webp.
 	MimeType string

@@ -1,22 +1,28 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { MiddlewareHandler } from 'hono';
 
-// Security headers. One Worker serves everything,
+// Security headers. One Worker serves everything (PLANO 11),
 // but in two ways: the web app's files come from Workers Static Assets without running the
 // Worker, and get their headers from apps/web/public/_headers; the API, the sockets' refusals and
 // the auth redirects come from the Worker, and get theirs from the middleware below. The _headers
 // file is rendered from this module (headersFile) and a test checks the two never drift apart.
+
+const TURNSTILE_ORIGIN = 'https://challenges.cloudflare.com';
 
 /**
  * The web app's policy. Scripts only from this origin (the Vite build has no inline script).
  * Styles also inline: Radix (react-style-singleton) and sonner insert <style> elements at run
  * time, and there is no per-response nonce for static files. 'self' in connect-src also covers
  * ws: and wss: to this origin (CSP 3). WebRTC media and TURN are not fetches, so connect-src
- * does not apply to them; every Realtime API call is the Worker's.
+ * does not apply to them; every Realtime API call is the Worker's (PLANO 6.3).
+ * challenges.cloudflare.com is Cloudflare Turnstile, which an instance may turn on for the e-mail
+ * login (auth/turnstile.ts): its script, loaded on demand by the login form, renders the
+ * challenge in an iframe of that origin. The static file cannot know whether Turnstile is on, so
+ * it is allowed on every instance; nothing loads from there while it is off.
  */
 export const APP_CSP = [
   "default-src 'self'",
-  "script-src 'self'",
+  `script-src 'self' ${TURNSTILE_ORIGIN}`,
   "style-src 'self' 'unsafe-inline'",
   // Inter is bundled with the app (@fontsource-variable/inter), not loaded from Google Fonts.
   "font-src 'self'",
@@ -26,7 +32,7 @@ export const APP_CSP = [
   "connect-src 'self'",
   "worker-src 'self'",
   "manifest-src 'self'",
-  "frame-src 'none'",
+  `frame-src ${TURNSTILE_ORIGIN}`,
   "object-src 'none'",
   "base-uri 'none'",
   // The magic link's confirmation page posts a top-level form to /api/auth/email/verify.

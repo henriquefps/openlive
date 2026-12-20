@@ -2,3 +2,10 @@ pnpm-lock.yaml
 worker-configuration.d.ts
 .wrangler/
 packages/protocol/src/generated/
+# The plans and the Phase 0 report keep their own Markdown layout.
+docs/planos/
+docs/phase0-report.md
+docs/architecture/*.html
+docs/architecture/*.slides.md
+docs/architecture/shared.css
+docs/architecture/slides-assets/

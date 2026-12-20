@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { type SignupContext, signupPolicyQuery, startEmailLogin } from '../api/auth.ts';
 import { errorBodyOf } from '../api/client.ts';
 import { translateError } from '../i18n/errors.ts';
+import { Turnstile } from './Turnstile.tsx';
 
 /**
  * "Check your inbox": shown once the API accepted the request (same for every address). On an
@@ -43,7 +44,7 @@ function CheckInbox({
 }
 
 /**
- * The magic-link form: an address in, "check your inbox" out. `context` is the invite
+ * The magic-link form (PLANO 6.1): an address in, "check your inbox" out. `context` is the invite
  * or room code the login started from, which an invite-only instance needs for a new account.
  */
 export function EmailSignIn({
@@ -57,18 +58,26 @@ export function EmailSignIn({
   const inputId = useId();
   const errorId = useId();
   const [email, setEmail] = useState('');
+  const policy = useQuery(signupPolicyQuery);
+  const inviteOnly = policy.data?.signup === 'invite_only' && !context.invite && !context.code;
+  // Turnstile, when the instance has it on: a token per request, a fresh challenge after each.
+  const siteKey = policy.data?.turnstileSiteKey;
+  const [token, setToken] = useState<string | null>(null);
+  const [challenge, setChallenge] = useState(0);
   const send = useMutation({
     mutationFn: (address: string) =>
       startEmailLogin({
         email: address,
         locale: i18n.resolvedLanguage ?? i18n.language,
         ...(returnTo ? { returnTo } : {}),
+        ...(siteKey && token ? { turnstileToken: token } : {}),
         ...context,
       }),
+    onSettled: () => {
+      setToken(null);
+      setChallenge((n) => n + 1);
+    },
   });
-
-  const policy = useQuery(signupPolicyQuery);
-  const inviteOnly = policy.data?.signup === 'invite_only' && !context.invite && !context.code;
 
   if (send.isSuccess) {
     return (
@@ -97,10 +106,15 @@ export function EmailSignIn({
             aria-describedby={send.isError ? errorId : undefined}
             className="sm:max-w-80"
           />
-          <Button type="submit" variant="outline" disabled={send.isPending}>
+          <Button
+            type="submit"
+            variant="outline"
+            disabled={send.isPending || (siteKey !== undefined && !token)}
+          >
             {send.isPending ? t('auth.email.sending') : t('auth.email.submit')}
           </Button>
         </div>
+        {siteKey && <Turnstile siteKey={siteKey} resetKey={challenge} onToken={setToken} />}
         {send.isError && (
           <FieldError id={errorId}>{translateError(errorBodyOf(send.error), t)}</FieldError>
         )}
@@ -111,7 +125,7 @@ export function EmailSignIn({
 
 /**
  * The Discord account's verified e-mail already has an account: accounts are never joined
- * silently, so the person confirms with a magic link to that address.
+ * silently, so the person confirms with a magic link to that address (PLANO 6.1).
  */
 export function LinkOffer() {
   const { t, i18n } = useTranslation();

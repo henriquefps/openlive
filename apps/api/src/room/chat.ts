@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ChatRetentionDays } from '@openlive/protocol';
 
-// Text chat rules that need no state (docs/PROTOCOL.md 7.6).
+// Text chat rules that need no state (PLANO-VOZ-TEXTO-E-CAMERA.md 11, docs/PROTOCOL.md 7.6).
 
 /** Longest message, in code points after trimming. */
 export const CHAT_MAX_CHARS = 2_000;
@@ -11,7 +11,7 @@ export const CHAT_RATE_WINDOW_MS = 60_000;
 export const CHAT_PAGE_DEFAULT = 50;
 /** welcome.chat and the room list count unread messages up to this. */
 export const CHAT_UNREAD_CAP = 100;
-/** Default retention, and the platform's ceiling (question 6). */
+/** Default retention, and the platform's ceiling (PLANO-VOZ-TEXTO-E-CAMERA.md 9, question 6). */
 export const DEFAULT_CHAT_RETENTION_DAYS: ChatRetentionDays = 30;
 export const MAX_CHAT_RETENTION_DAYS: ChatRetentionDays = 90;
 export const CHAT_RETENTION_OPTIONS: readonly ChatRetentionDays[] = [0, 7, 30, 90];

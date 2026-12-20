@@ -15,7 +15,7 @@ import { HubContext } from '../src/hub/use-hub.ts';
 import type { FakeSocket } from './fake-socket.ts';
 import { connectedHub, PC } from './hub-fakes.ts';
 
-// The room's Go live panel and live controls, against a hub connection on
+// The room's Go live panel and live controls (PLANO 10 "Transmitir"), against a hub connection on
 // a fake socket: what the tab sends, and what it shows for the helper's replies and status.
 
 const SETTINGS: RoomSettings = {
@@ -207,7 +207,7 @@ describe('Go live', () => {
     expect(screen.queryByRole('button', { name: 'Stream from the browser' })).toBeNull();
   });
 
-  describe('from the browser', () => {
+  describe('from the browser (ADR 0055)', () => {
     const context: BrowserContext = {
       socket: { listen: () => () => {}, sendRequest: () => null, onEnded: () => () => {} },
       hold: () => () => {},

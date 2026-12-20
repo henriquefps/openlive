@@ -15,14 +15,14 @@ import {
 } from './client.ts';
 import type { CameraStopReason, CameraTrack } from './contract.ts';
 
-// The camera in the voice channel (PROTOCOL 7.7): one per
+// The camera in the voice channel (PLANO-VOZ-TEXTO-E-CAMERA.md 2, 4, 7; PROTOCOL 7.7): one per
 // room page, beside the voice client. Turning it on asks for the camera, then publishes one
 // simulcast video (360p at ~500 kbps and 180p at ~150 kbps) on the room's SFU session. Everyone
 // else's camera is pulled on the low layer for small tiles; the enlarged one and the ones the stage
 // shows large (setHighLayers) are switched to the high layer (tracks/update, no renegotiation). Each camera plays in one msid stream with its owner's
-// microphone, so the two stay in sync.
+// microphone, so the two stay in sync (ADR 0026).
 //
-// Voice comes first on a bad network: `setNetwork('poor')` sends and receives the
+// Voice comes first on a bad network (PLANO-VOZ 7): `setNetwork('poor')` sends and receives the
 // low layer only, `'bad'` pauses this camera and stops pulling the others', and the voice is left
 // alone. Every dependency is an interface, so the state machine runs against fakes in tests.
 
@@ -92,7 +92,7 @@ export interface CameraClientOptions<T extends MediaTrackLike = MediaTrackLike> 
 export const LAYER_LOW = 'l';
 export const LAYER_HIGH = 'h';
 
-/** 640×360 at 30 fps; a phone starts on its front camera. */
+/** 640×360 at 30 fps; a phone starts on its front camera (PLANO-VOZ 2). */
 export function cameraConstraints(inputId: string, facing: Facing): UserMediaConstraints {
   return {
     audio: false,

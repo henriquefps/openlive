@@ -66,7 +66,7 @@ type Decision struct {
 }
 
 // RateController maps the GCC estimate and receiver-reported loss to the total encoder
-// bitrate. It is a pure state machine: the caller passes the time, so
+// bitrate (PLANO.md §8.4). It is a pure state machine: the caller passes the time, so
 // tests drive it without sleeping.
 type RateController struct {
 	cfg    RateConfig

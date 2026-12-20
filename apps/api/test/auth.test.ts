@@ -21,7 +21,7 @@ import {
   verify,
 } from './auth-helpers';
 
-// Login, sessions and the security checks around them. Sign-up is open here
+// Login, sessions and the security checks around them (PLANO 6.1, 14). Sign-up is open here
 // (api-helpers' migrate); test/signup-policy.test.ts covers the invite-only mode.
 
 beforeAll(migrate);

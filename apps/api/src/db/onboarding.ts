@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The admin onboarding wizard's progress and each user's tutorial progress.
+// The admin onboarding wizard's progress (PLANO 15.1) and each user's tutorial progress.
 // The wizard is instance-wide, so it lives in platform_settings (key `onboarding`); the tutorial
 // is per user (user_tutorial, migration 0006).
 
@@ -7,7 +7,7 @@
 export const ONBOARDING_KEY = 'onboarding';
 
 /**
- * The wizard's steps: account, checks, quality, calculator, quota, access (who may
+ * The wizard's steps (PLANO 15.1): account, checks, quality, calculator, quota, access (who may
  * sign up and create spaces), first space.
  */
 export const ONBOARDING_STEPS = 7;

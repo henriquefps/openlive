@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Local end-to-end run of cameras in the voice channel through the
+// Local end-to-end run of cameras in the voice channel (PLANO-VOZ-TEXTO-E-CAMERA.md V2) through the
 // real Room page: two browser contexts with Chrome's fake microphone and camera, in a room with the
 // camera capability, against the real SFU proxy routes and the dev Realtime app.
 //

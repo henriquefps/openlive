@@ -31,7 +31,7 @@ describe('creating invites (matrix: who invites whom)', () => {
     expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(inv).toMatchObject({ role: 'member', maxUses: 1, uses: 0, requiresApproval: false });
     expect(inv).not.toHaveProperty('token');
-    // Default validity: 7 days.
+    // Default validity: 7 days (PLANO 6.4.7).
     expect(inv.expiresAt - before).toBeGreaterThanOrEqual(7 * 24 * 3_600_000 - 1000);
     const row = await env.DB.prepare('SELECT token_hash FROM invites WHERE id = ?')
       .bind(inv.id)

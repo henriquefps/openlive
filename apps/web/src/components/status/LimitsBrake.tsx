@@ -47,7 +47,7 @@ import { useCycleLine } from './cycle.ts';
 import { StatusBadge } from '../StatusBadge.tsx';
 
 /**
- * /admin/limits-brake: the limits brake. The monitor's last snapshot (stored every
+ * /admin/limits-brake: the limits brake (docs/adr/0054). The monitor's last snapshot (stored every
  * 5 minutes, so opening the screen asks Cloudflare nothing), the brake's state with release /
  * engage, and its setting: the share it engages at, the Workers Paid budget (USD per day and per
  * billing cycle), and the off switch, saved on request from the screen's footer. Parts are
@@ -97,7 +97,7 @@ const USD_PER_CYCLE_MAX = 100_000;
 /** The anchor of the "no figures" explanation: the platform rows' No data badge opens it. */
 export const BRAKE_NO_DATA_HASH = 'no-data';
 
-/** The next 00:00 UTC after `now`: until when a release by hand holds. */
+/** The next 00:00 UTC after `now`: until when a release by hand holds (docs/adr/0054). */
 const nextUtcMidnight = (now: number) => {
   const d = new Date(now);
   return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1);
@@ -155,7 +155,7 @@ function State({ view }: { view: BrakeView }) {
             })
     : null;
   // A release holds back only the trigger that engaged it (none when engaged by hand); a state
-  // stored before the list existed holds nothing back.
+  // stored before the list existed holds nothing back (docs/adr/0054).
   const released = view.state.released ?? [];
   const releaseUntil = dateTime.format(nextUtcMidnight(view.now));
   return (

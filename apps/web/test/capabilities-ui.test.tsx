@@ -15,7 +15,7 @@ import { message as chatMessage } from './chat-fakes.ts';
 // runner.
 vi.setConfig({ testTimeout: 20_000 });
 
-// Room capabilities in the web app: the "Create room" templates,
+// Room capabilities in the web app (PLANO-VOZ-TEXTO-E-CAMERA.md 0): the "Create room" templates,
 // the room page by capability, and the helpers behind them.
 
 afterEach(async () => {

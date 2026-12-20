@@ -57,10 +57,10 @@ import { useCycleLine } from '../status/cycle.ts';
 import { formatGigabytes, formatHours, formatMbps, formatUsd } from './format.ts';
 import type { CalculatorCeiling } from './CostCalculator.tsx';
 
-// The platform settings form pieces, shared by /admin/settings and
+// The platform settings form pieces (PLANO 15.1 steps 3 and 5), shared by /admin/settings and
 // the onboarding wizard (/admin/setup): the draft, the quality, monthly limit and access cards.
 
-/** The monthly limit radio cards: the free tier, the presets, custom, unlimited. */
+/** The monthly limit radio cards (ADR 0037): the free tier, the presets, custom, unlimited. */
 export const BUDGET_CHOICES = ['free', '1500', '2000', '5000', 'custom', 'unlimited'] as const;
 export type BudgetChoice = (typeof BUDGET_CHOICES)[number];
 
@@ -392,9 +392,9 @@ export function CameraLimitField({ draft, set, invalid }: FieldsProps) {
 }
 
 /**
- * AV1: off by default until measured on real content. When allowed, streams of the
+ * AV1 (docs/adr/0043): off by default until measured on real content. When allowed, streams of the
  * presets on an AV1 mode also send their top layer in AV1, which viewers whose browser decodes it
- * pull instead of H.264: saving data or for quality. Each preset shows what an
+ * pull instead of H.264: saving data or for quality (docs/adr/0046). Each preset shows what an
  * hour of one top-layer viewer costs on H.264 and in each AV1 mode.
  */
 export function Av1Fields({ draft, set }: { draft: Draft; set: SetDraft }) {
@@ -460,7 +460,7 @@ export function Av1Fields({ draft, set }: { draft: Draft; set: SetDraft }) {
 }
 
 /**
- * What cameras cost: 6 cameras among 6 people, on the strip's low
+ * What cameras cost (PLANO-VOZ-TEXTO-E-CAMERA.md 6): 6 cameras among 6 people, on the strip's low
  * layer and with everyone enlarging, with the calculator's formula.
  */
 function CameraCostNote({ overheads }: { overheads: boolean }) {
@@ -537,7 +537,7 @@ export function BitrateCapNote({ draft, set, invalid }: FieldsProps) {
 }
 
 /**
- * The 120 fps presets: off until the admin picks 120 fps; then each one
+ * The 120 fps presets (PLANO-120FPS.md §3, §5): off until the admin picks 120 fps; then each one
  * the resolution allows, with what it sends, what a viewer costs an hour, and whether the maximum
  * bitrate (which covers every layer and the sound) cuts its top layer, as the 13 Mbps default does.
  */
@@ -647,7 +647,7 @@ function BudgetOption({
 }
 
 /**
- * Step 5: the monthly limit, what happens when it is reached, economy mode, the cycle
+ * Step 5: the monthly limit (ADR 0037), what happens when it is reached, economy mode, the cycle
  * day and the overheads. Each limit shows its maximum cost and how many full-stream hours fit at
  * the platform ceilings, with the calculator's formula.
  */
@@ -682,7 +682,7 @@ export function BudgetFields(props: FieldsProps & { ceiling: CalculatorCeiling }
 }
 
 /**
- * The monthly limit, and what happens near and at it. `intro: false`
+ * The monthly limit (ADR 0037), and what happens near and at it (ADR 0005, brake 3). `intro: false`
  * leaves out the opening line where the screen's own description already says it.
  */
 export function BudgetLimitFields({
@@ -823,7 +823,7 @@ export function BudgetLimitFields({
 }
 
 /**
- * The billing cycle and the meter. On Workers Paid the cycle is read
+ * The billing cycle and the meter (ADR 0027, docs/adr/0054). On Workers Paid the cycle is read
  * from the account's subscription; `cycle` is the one in use now (from the overview), shown above
  * the reset day, which is only the fallback: the field says whether it is in use now.
  */
@@ -883,7 +883,7 @@ export function CycleFields({
   );
 }
 
-/** Brakes 5 and 6: pause hidden tabs, ask "Still watching?". */
+/** Brakes 5 and 6: pause hidden tabs, ask "Still watching?" (PLANO 15). */
 export function ViewerBrakeFields({ draft, set }: Omit<FieldsProps, 'invalid'>) {
   const { t } = useTranslation();
   const id = useId();
@@ -918,7 +918,7 @@ export function ViewerBrakeFields({ draft, set }: Omit<FieldsProps, 'invalid'>) 
 }
 
 /**
- * The instance-wide cap on live streams: off ("No limit") or a number from 1 to
+ * The instance-wide cap on live streams (docs/adr/0056): off ("No limit") or a number from 1 to
  * 10,000. At the cap, go-live is refused until a stream ends; streams already live never end
  * because of it. `live` is the overview's count against the saved cap, shown while one is set.
  */
@@ -987,7 +987,7 @@ export function LiveStreamCapField({
   );
 }
 
-/** The room capabilities spaces and rooms on the instance may have. */
+/** The room capabilities spaces and rooms on the instance may have (PLANO-VOZ-TEXTO-E-CAMERA 0). */
 export function CapabilitiesCard({ draft, set }: Omit<FieldsProps, 'invalid'>) {
   const { t } = useTranslation();
   const change = (next: RoomCapabilities) => set('capabilities', next);

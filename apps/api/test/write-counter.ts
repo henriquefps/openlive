@@ -4,7 +4,7 @@ import { env, exports } from 'cloudflare:workers';
 import { vi } from 'vitest';
 
 // Counts what a scenario costs against the Workers Free daily limits (src/usage/free-tier.ts),
-// the way Cloudflare counts them:
+// the way Cloudflare counts them (docs/adr/0044):
 // - Durable Object rows written and read: every statement's cursor.rowsWritten / rowsRead (index
 //   rows included), plus one row written per setAlarm or deleteAlarm.
 // - Durable Object requests: fetch (WebSocket upgrades), RPC calls, alarms, and incoming WebSocket
@@ -12,7 +12,7 @@ import { vi } from 'vitest';
 // - D1 rows read and written: the meta of every D1 result.
 // - Worker requests: every request the test sends to the Worker.
 // - Console lines: every console call while counting; with the invocations above, the Workers
-//   Logs events.
+//   Logs events (docs/adr/0047).
 // Test-only: it patches the objects' storage and entry points in place (runInDurableObject), the
 // D1 statement prototype, and the Worker's fetch.
 

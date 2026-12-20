@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// CI check: every locale has exactly the keys of `en`, and every protocol error code
+// CI check (PLANO 19.1): every locale has exactly the keys of `en`, and every protocol error code
 // has a translation. Exits non-zero with the list of problems.
 import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';

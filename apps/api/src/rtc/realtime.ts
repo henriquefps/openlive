@@ -2,7 +2,7 @@
 import type { IceServer, SessionDescription } from '@openlive/protocol';
 import { REALTIME_API } from '../api/checks';
 
-// The Cloudflare Realtime SFU and TURN HTTPS APIs. The Worker is
+// The Cloudflare Realtime SFU and TURN HTTPS APIs (PLANO 6.3, 11 "Proxy do SFU"). The Worker is
 // their only client: the app token and the TURN key token stay here. Shapes and behaviour come
 // from the first proxy experiments:
 //
@@ -140,7 +140,7 @@ export class Realtime {
     return this.call('PUT', `/sessions/${sessionId}/renegotiate`, { sessionDescription });
   }
 
-  /** Changes existing subscriptions in place (simulcast layer), no renegotiation. */
+  /** Changes existing subscriptions in place (simulcast layer), no renegotiation (ADR 0028). */
   updateTracks(sessionId: string, tracks: SfuTrack[]): Promise<SfuResponse> {
     return this.call('PUT', `/sessions/${sessionId}/tracks/update`, { tracks });
   }

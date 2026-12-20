@@ -158,7 +158,7 @@ func (s *slowStopStream) Stop() error {
 // TestGatedStreamSwapWaitsForTheOldCapture: Swap returns only once the old capture is down
 // (its encoders drained), and then forwards the new one's frames. switchTo holds
 // s.switching around Swap, so the next preset change can never tear down or build a
-// pipeline while the previous teardown runs.
+// pipeline while the previous teardown runs (ADR 0050).
 func TestGatedStreamSwapWaitsForTheOldCapture(t *testing.T) {
 	layers := []media.Layer{{RID: "f"}}
 	first := &slowStopStream{chanStream: newChanStream(), release: make(chan struct{})}

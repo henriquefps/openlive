@@ -7,7 +7,7 @@ import VideoToolbox
 
 /// One simulcast layer's H.264 encoder (VideoToolbox, hardware only).
 ///
-/// The encoder rules, as VideoToolbox spells them: low-latency rate
+/// The encoder rules (ADR 0030, PLANO.md §8.4), as VideoToolbox spells them: low-latency rate
 /// control (the encoder specification), real time, no frame reordering (no B-frames), no frame
 /// delay, constrained baseline, an average bitrate with a data-rate limit over the VBV window
 /// (no window ever carries more than the bitrate allows, which bounds an IDR the way the VBV

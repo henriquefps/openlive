@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The limits monitor and brake. A cron reads today's
+// The limits monitor and brake (docs/adr/0054; PLANO 15 "Freios de custo"). A cron reads today's
 // (UTC) Cloudflare figures for every limit in LIMIT_METRICS, and on Workers Paid the month's,
 // stores the snapshot in platform_settings, e-mails the platform admins once per level per day,
 // and engages the brake when a figure reaches the admin's share. While the brake is engaged the

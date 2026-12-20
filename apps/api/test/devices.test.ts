@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { call, type Json, migrate, newUser } from './api-helpers';
 import { Client, newRoom, seed, USERS } from './room-helpers';
 
-// Helper pairing (docs/PROTOCOL.md 11.1): device code, polling, approval on /link,
+// Helper pairing (PLANO 6.2, docs/PROTOCOL.md 11.1): device code, polling, approval on /link,
 // the device token on REST and on the room socket, and revocation.
 
 beforeAll(async () => {

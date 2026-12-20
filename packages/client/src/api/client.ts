@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ErrorPayload } from '@openlive/protocol';
 
-// The REST API client shared by the web and the mobile app. It knows
+// The REST API client shared by the web and the mobile app (PLANO-APP-MOBILE.md §5). It knows
 // two ways to be signed in: the browser's session cookie (the web, same origin) and an app token
 // sent as a bearer (the mobile app, docs/PROTOCOL.md 11.6). Nothing here touches the DOM: fetch
 // is the platform's (browser, React Native, Node) or one passed in.

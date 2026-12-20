@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Openlive service worker: caches the app shell only, so the installed app opens fast and shows
-// its own offline state. Never the API, the sockets or media: those always go
+// its own offline state. Never the API, the sockets or media (PLANO 10 "Celular"): those always go
 // to the network. Plain JS served as is from public/.
 const CACHE = 'openlive-shell-v1';
 const SHELL = [

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Durable Objects under the limits brake. Alarms run without the Worker, and a
+// Durable Objects under the limits brake (docs/adr/0054). Alarms run without the Worker, and a
 // socket that is already open sends its messages straight to its object, so refusing new
 // requests in the Worker is not enough: an object the brake reaches closes its sockets with 1013
-// (the close the Worker uses when Cloudflare refuses, with reason `limits_brake`),
+// (the close the Worker uses when Cloudflare refuses, ADR 0044, with reason `limits_brake`),
 // deletes its alarm and stays dormant until the brake's release time. The cron tells the objects
 // that may be awake (usage/limits-monitor.ts); a room also checks the brake on its own alarm and
 // messages (the isolate's cached copy, a D1 read at most once a minute), so one the cron missed

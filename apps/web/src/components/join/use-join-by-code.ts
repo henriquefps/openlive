@@ -6,7 +6,7 @@ import { joinRoomByCode } from '../../api/spaces.ts';
 
 /**
  * Joins a quick room by code and opens it: members at the room's space URL, guests of that room
- * only at /rooms/:id, since they cannot see the space.
+ * only at /rooms/:id, since they cannot see the space (PLANO 6.4.7).
  */
 export function useJoinByCode() {
   const navigate = useNavigate();

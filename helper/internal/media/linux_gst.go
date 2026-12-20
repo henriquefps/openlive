@@ -173,7 +173,7 @@ func (b *LinuxBackend) startPortal(ctx context.Context, kind portal.Kind, p Prof
 			sess.Close()
 		}
 	}()
-	// The token rotates on every Start: save the new one at once.
+	// The token rotates on every Start: save the new one at once (PLANO.md §8.5).
 	if err := b.opts.Store.SaveToken(kind, sess.RestoreToken, time.Now()); err != nil {
 		log.Warn("save restore token", "err", err)
 	}
@@ -234,7 +234,7 @@ func (b *LinuxBackend) startPortal(ctx context.Context, kind portal.Kind, p Prof
 			}
 		}
 	}
-	// A preset faster than the monitor captures at the monitor's rate.
+	// A preset faster than the monitor captures at the monitor's rate (PLANO-120FPS.md §4).
 	output := choice.Output
 	if kind == portal.KindWindow {
 		output = window.Output
@@ -866,7 +866,7 @@ func (s *LinuxStream) setPause(change func(*pauseState)) {
 }
 
 // applyAlpha hides the source behind the mixer's black background while paused: the
-// helper-side black frame of the privacy curtain. The track keeps
+// helper-side black frame of the privacy curtain (PLANO.md §8.5). The track keeps
 // sending, so viewers stay connected.
 func (s *LinuxStream) applyAlpha(pad gst.Pad) {
 	alpha := 1.0
@@ -895,7 +895,7 @@ func (s *LinuxStream) emit(e SourceEvent) {
 }
 
 // startAudio captures one app's audio into a second pipeline, so an audio failure never
-// stops the video.
+// stops the video (ADR 0029).
 func (s *LinuxStream) startAudio(ctx context.Context, window compositor.Window) {
 	sel := audio.Selector{Name: s.opts.AudioApp}
 	if s.opts.AudioApp == "window" {

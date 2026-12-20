@@ -9,7 +9,7 @@ import { meQuery } from '../../api/auth.ts';
 import { formatGigabytes, formatUsd } from './format.ts';
 
 /**
- * The mandatory in-app quota warning: shown to every
+ * The mandatory in-app quota warning (PLANO 15 brakes 2–4, ADR 0024, ADR 0037): shown to every
  * signed-in user above 70 % of the admin's monthly limit, and once usage passes the free tier,
  * whatever the limit (unlimited included). /api/me carries the codes and the limit; only the
  * platform admin gets the cost so far.

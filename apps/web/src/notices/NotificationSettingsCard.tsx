@@ -17,7 +17,7 @@ import { EVENT_RULES } from './policy.ts';
 import { NOTICE_KINDS, type NoticeKind, noticeSettings } from './settings.ts';
 import { type Sound, WebAudioSounds } from './sounds.ts';
 
-// Settings → Notifications: each notice on or off, "mute
+// Settings → Notifications (PLANO 10 "Avisos sonoros", ADR 0022): each notice on or off, "mute
 // all" (the toasts stay) and the volume, with a button to hear each sound. For this browser.
 
 /** The sound a kind plays first (voice: the join), for its "play" button. */

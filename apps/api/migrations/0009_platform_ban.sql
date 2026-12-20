@@ -1,4 +1,4 @@
--- Platform user management: a platform-wide ban, and the identities it covers.
+-- Platform user management (PLANO 6.4.3, 14): a platform-wide ban, and the identities it covers.
 
 -- Set while the platform admin keeps the account banned: it cannot sign in, its sessions and
 -- helpers stop working, and it is kept out of every room. banned_reason is the admin's own note.

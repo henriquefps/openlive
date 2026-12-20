@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Number formats for the admin screens (Intl, decimal units as Cloudflare bills).
+// Number formats for the admin screens (PLANO 19.1: Intl, decimal units as Cloudflare bills).
 
 export const formatGigabytes = (gb: number, locale: string, digits = 1): string =>
   new Intl.NumberFormat(locale, {

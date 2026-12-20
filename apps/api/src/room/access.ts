@@ -74,7 +74,7 @@ export async function roomAccess(
       ? { spaceId: row.space_id, role: row.role, bannedAt: row.banned_at }
       : null,
   };
-  // The admin's platform ceilings, lowered by the space and the room: the 120 fps
+  // The admin's platform ceilings (PLANO 6.4.6), lowered by the space and the room: the 120 fps
   // presets and a higher bitrate reach the room once the admin allows them. The same holds for the
   // capabilities.
   const settings = settingsOf(row);

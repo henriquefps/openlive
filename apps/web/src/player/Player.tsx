@@ -103,7 +103,7 @@ interface PingMark {
 }
 
 /**
- * The watch view's video: always black, controls in a dark overlay, a screen
+ * The watch view's video (PLANO 10 "Assistir"): always black, controls in a dark overlay, a screen
  * of its own for every state. Transport-agnostic: it plays `stream` and talks to `source`.
  */
 export default function Player(props: PlayerProps) {
@@ -522,7 +522,7 @@ export default function Player(props: PlayerProps) {
       onPointerDown={reveal}
       onFocus={reveal}
       className={cn(
-        // `dark` scopes the dark tokens: the video area is black in both themes.
+        // `dark` scopes the dark tokens: the video area is black in both themes (PLANO 10).
         'dark group/player relative isolate w-full overflow-hidden bg-player text-player-foreground outline-none select-none',
         'focus-visible:ring-3 focus-visible:ring-ring/50',
         fullscreen ? 'h-full' : 'aspect-video rounded-xl',

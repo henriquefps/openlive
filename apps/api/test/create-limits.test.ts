@@ -4,9 +4,9 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { CREATE_PER_HOUR, type CreateKind, createLimit } from '../src/auth/rate-limit';
 import { call, migrate, newUser, type World, world } from './api-helpers';
 
-// Per-user hourly limits on creating spaces, rooms and invites, and on accepting invites
-// (L4). Each test fills the bucket to one below the limit
-// directly in D1, so it does not have to create dozens of things through the API.
+// Per-user hourly limits on creating spaces, rooms and invites, and on accepting invites.
+// Each test fills the bucket to one below the limit directly in D1, so it does not have to create
+// dozens of things through the API.
 
 beforeAll(migrate);
 

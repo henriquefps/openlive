@@ -2,9 +2,9 @@
 
 // Package rtc publishes a media.Stream to the SFU with pion: one simulcast video track
 // (one transceiver, one encoding per layer), a second one in AV1 when the stream has AV1
-// layers, plus one Opus track, NACK, RTCP reports,
+// layers (docs/adr/0043), plus one Opus track, NACK, RTCP reports,
 // TWCC feedback, a GCC bandwidth estimate that drives the encoders, and a watchdog for
-// when GCC stops moving.
+// when GCC stops moving (PLANO.md §8.4, §9.2).
 package rtc
 
 import (
@@ -54,7 +54,7 @@ type Config struct {
 	SettingEngine *webrtc.SettingEngine
 }
 
-// msid stream id shared by the audio and video tracks, so the viewer keeps them
+// msid stream id shared by the audio and video tracks (ADR 0026), so the viewer keeps them
 // in sync.
 const streamID = "openlive"
 
@@ -402,8 +402,8 @@ func videoCapability(c media.Codec) webrtc.RTPCodecCapability {
 }
 
 // addVideo adds one sendonly transceiver per codec, H.264 first: one encoding per layer
-// (simulcast) or a plain track for a single layer. The AV1 track,
-// <prefix>-video-av1, is the top layer alone: the SFU does not negotiate
+// (simulcast, ADR 0028) or a plain track for a single layer. The AV1 track,
+// <prefix>-video-av1, is the top layer alone (docs/adr/0043): the SFU does not negotiate
 // the AV1 Dependency Descriptor, and without it it never switched layers inside an AV1
 // simulcast track. A simulcast AV1 track would use the wire RIDs f, h and q
 // (Layer.WireRID) like the H.264 one.
@@ -425,7 +425,7 @@ func (p *Publisher) addVideo(pc *webrtc.PeerConnection, stamper *ridStamper) ([]
 			if simulcast {
 				opts = append(opts, webrtc.WithRTPStreamID(l.WireRID()))
 			}
-			// Every video track shares the msid stream with the audio: a viewer
+			// Every video track shares the msid stream with the audio (ADR 0026): a viewer
 			// pulls one of them.
 			id := "video"
 			if c != media.CodecH264 {

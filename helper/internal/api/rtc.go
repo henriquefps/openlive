@@ -14,7 +14,7 @@ import (
 )
 
 // Signaler implements rtc.Signaler through the Worker: the SFU's API secret never
-// leaves it, so every SFU call goes through /api/rtc/rooms/:roomId/*
+// leaves it (PLANO.md §6.3), so every SFU call goes through /api/rtc/rooms/:roomId/*
 // (PROTOCOL.md §11.2), where the room's RoomDO serializes the calls on the session.
 type Signaler struct {
 	Client *Client
@@ -26,7 +26,7 @@ type Signaler struct {
 
 	// AnnounceWithin is set by Publish: stream.announce must follow within it.
 	AnnounceWithin time.Duration
-	// QualityCap is set by Publish while economy mode is on: fit
+	// QualityCap is set by Publish while economy mode is on (PLANO.md §15 brake 3): fit
 	// the stream under it before announcing.
 	QualityCap *protocol.QualityCap
 }

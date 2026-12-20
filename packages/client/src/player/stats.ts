@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { StatsReportLike } from './source.ts';
 
-// getStats() → one sample per second: what "stats for nerds" shows, and what the
+// getStats() → one sample per second (PLANO 16): what "stats for nerds" shows, and what the
 // Automatic policy and the watchdog decide on. Rates come from the difference to the previous
 // sample, so the first sample has no fps, bitrate or loss yet.
 

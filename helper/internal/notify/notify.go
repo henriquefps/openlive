@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // Package notify tells the streamer what the helper is doing through desktop notifications
-// (org.freedesktop.Notifications) and short sounds:
+// (org.freedesktop.Notifications) and short sounds (PLANO.md §9.5, §10 "Avisos sonoros"):
 // the stream started or stopped, the network is unstable, someone started watching.
 package notify
 
@@ -49,7 +49,7 @@ type Policy struct {
 	Events  map[Event]bool
 }
 
-// NewPolicy resolves s with the web's defaults: someone watching is off.
+// NewPolicy resolves s with the web's defaults (ADR 0022): someone watching is off.
 func NewPolicy(s Settings) Policy {
 	on := func(b *bool, def bool) bool {
 		if b == nil {

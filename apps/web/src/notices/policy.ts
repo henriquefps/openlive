@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// What each notice does lives in @openlive/client
+// What each notice does (PLANO 10 "Avisos sonoros", ADR 0022) lives in @openlive/client
 // (notices/policy.ts), shared with the mobile app.
 export {
   type Decision,

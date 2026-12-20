@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://openlive.invalid/protocol/v1/messages/notice.json",
   "title": "NoticeMessage",
-  "description": "A user notice; the web plays a sound and shows a toast.",
+  "description": "A user notice; the web plays a sound and shows a toast (PLANO.md 10, 'Avisos sonoros').",
   "x-openlive": { "phase": 5, "channels": ["hub"], "from": ["server"], "to": ["web"] },
   "type": "object",
   "properties": {

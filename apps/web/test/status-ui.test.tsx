@@ -5,7 +5,7 @@ import type { StatusSummary } from '../src/api/status.ts';
 import { StatusSummaryView, StatusUnavailableAlert } from '../src/components/status/StatusView.tsx';
 import '../src/i18n/index.ts';
 
-// The status numbers as the space status tab and /admin show them.
+// The status numbers (PLANO 16) as the space status tab and /admin show them.
 
 const ttff = (medianMs: number | null, count: number) => ({ count, medianMs, p90Ms: medianMs });
 

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The egress cost formula. The onboarding calculator and the
+// The egress cost formula (PLANO 15 and 15.1). The onboarding calculator and the
 // usage meter share it, so the onboarding estimate and the month's meter never
 // disagree: egress = viewers × bitrate × time × overhead + joins × join overhead.
 // Units are decimal: 1 GB = 10^9 bytes, 1 Mbps = 10^6 bits per second.
 
-/** Realtime egress price above the free tier, in USD per GB. */
+/** Realtime egress price above the free tier, in USD per GB (PLANO 15). */
 export const PRICE_USD_PER_GB = 0.05;
-/** Free Realtime egress per month, shared by SFU and TURN. */
+/** Free Realtime egress per month, shared by SFU and TURN (PLANO 15). */
 export const FREE_TIER_GB = 1000;
 
 /** The camera strip's low layer (presets.ts CAMERA_LAYERS.l); kept here to avoid an import cycle. */
@@ -21,9 +21,9 @@ const SECONDS_PER_HOUR = 3600;
  * placeholders until a dedicated test explains them).
  */
 export interface Overheads {
-  /** Billed bytes per byte of the received layer (~1.5). */
+  /** Billed bytes per byte of the received layer (ADR 0027: ~1.5). */
   bitrateMultiplier: number;
-  /** Extra billed MB each time a viewer joins, at the reference bitrate (~15 MB). */
+  /** Extra billed MB each time a viewer joins, at the reference bitrate (ADR 0027: ~15 MB). */
   joinMB: number;
   /** The bitrate at which joinMB was measured; the join cost scales linearly with bitrate. */
   joinReferenceMbps: number;
@@ -70,7 +70,7 @@ export function egressGB(
 
 export interface Ceiling {
   bitrateMbps: number;
-  /** Viewers per stream. */
+  /** Viewers per stream (PLANO 6.4.6). */
   slots: number;
 }
 
@@ -97,7 +97,7 @@ export function costAboveFreeTier(
 }
 
 /**
- * Billed GB of one hour of cameras in a voice channel: every camera
+ * Billed GB of one hour of cameras in a voice channel (PLANO-VOZ-TEXTO-E-CAMERA.md 6): every camera
  * is pulled by everyone else in voice, at `cameraKbps` (the strip's low layer, or the high one when
  * everyone enlarges), each pull joining once. 6 cameras among 6 people on the low layer: 30 pulls at
  * 150 kbps, ~2 GB an hour without overheads.
@@ -113,7 +113,7 @@ export function cameraHourGB(
   );
 }
 
-/** An editable monthly scenario, e.g. "2 streams a night, 2 h each, 4 viewers, 20 nights". */
+/** An editable monthly scenario (PLANO 15.1 step 4), e.g. "2 streams a night, 2 h each, 4 viewers, 20 nights". */
 export interface Scenario {
   streamsPerDay: number;
   hoursPerStream: number;
@@ -124,7 +124,7 @@ export interface Scenario {
   joinsPerViewer?: number;
   /**
    * Cameras on during each stream (default 0), each pulled on the strip's low layer by the viewers
-   *.
+   * (PLANO-VOZ-TEXTO-E-CAMERA.md 6).
    */
   cameras?: number;
   /** The rate a camera is pulled at; the low layer by default. */
@@ -169,7 +169,7 @@ export interface ReferenceProfile extends Ceiling {
   fps: 60 | 120;
 }
 
-/** The two side-by-side reference profiles of the onboarding calculator. */
+/** The two side-by-side reference profiles of the onboarding calculator (PLANO 15.1). */
 export const REFERENCE_PROFILES: readonly ReferenceProfile[] = [
   { id: 'economy', resolution: '1080p', fps: 60, bitrateMbps: 8, slots: 4 },
   { id: 'max', resolution: '1440p', fps: 60, bitrateMbps: 12, slots: 6 },
@@ -177,7 +177,7 @@ export const REFERENCE_PROFILES: readonly ReferenceProfile[] = [
 
 /**
  * The third profile, shown once the admin allows 120 fps: 1440p120 at ~20 Mbps for 6 slots, ~54 GB
- * an hour without overheads.
+ * an hour without overheads (PLANO-120FPS.md §5).
  */
 export const REFERENCE_PROFILE_120: ReferenceProfile = {
   id: 'max120',

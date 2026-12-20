@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Volume and mute, remembered per streamer: every game and
+// Volume and mute, remembered per streamer (PLANO 10 "Áudio no player", ADR 0023): every game and
 // microphone sounds different. localStorage for now; the profile keeps it once signed-in sync
 // exists. Storage can be missing or full (private windows): reads fall back to the default and
 // writes are dropped.

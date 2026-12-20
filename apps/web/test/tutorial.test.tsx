@@ -12,7 +12,7 @@ import { registerTutorialSteps, stepsFor } from '../src/tutorial/steps.ts';
 import { TutorialProvider } from '../src/tutorial/TutorialProvider.tsx';
 import { fakeApi, renderApp, USER } from './app-helpers.tsx';
 
-// The tutorial engine: first visit only, missing anchors skipped, skip and "don't show
+// The tutorial engine (PLANO 10): first visit only, missing anchors skipped, skip and "don't show
 // again" saved, Settings → Replay.
 
 afterEach(async () => {

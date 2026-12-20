@@ -1,4 +1,4 @@
-# Flatpak of the helper. Build from the
+# Flatpak of the helper (PLANO.md §17.2, PLANO-OPEN-SOURCE.md §2.3). Build from the
 # repository root (packaging/linux/README.md):
 #
 #   flatpak run org.flatpak.Builder --user --force-clean --repo=dist/flatpak-repo \
@@ -25,7 +25,7 @@ finish-args:
   - --device=dri
   # The instance (HTTPS, WebSocket) and WebRTC.
   - --share=network
-  # PipeWire: the ScreenCast portal's stream and the app-audio tools.
+  # PipeWire: the ScreenCast portal's stream and the app-audio tools (ADR 0029).
   - --filesystem=xdg-run/pipewire-0
   # Device tokens in the Secret Service keyring.
   - --talk-name=org.freedesktop.secrets

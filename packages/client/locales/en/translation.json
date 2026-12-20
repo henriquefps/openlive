@@ -101,7 +101,8 @@
       "sentTo": "We sent a sign-in link to {{email}}. It works once and expires in 15 minutes.",
       "sent": "We sent a sign-in link to your e-mail. It works once and expires in 15 minutes.",
       "another": "Use another e-mail",
-      "inviteOnly": "This server is invite-only: new addresses get a link only when they come from an invite."
+      "inviteOnly": "This server is invite-only: new addresses get a link only when they come from an invite.",
+      "challengeUnavailable": "The anti-bot check did not load. Reload the page, or turn off an extension that blocks it."
     },
     "link": {
       "title": "You already have an account",
@@ -1662,6 +1663,8 @@
     "chat_write_not_allowed": "Guests cannot write in this chat.",
     "chat_message_not_found": "That message no longer exists.",
     "do_quota_exceeded": "This server hit a Cloudflare daily free limit. Cloudflare documents a reset at 00:00 UTC, but it can take up to 24 hours to clear.",
+    "captcha_failed": "The anti-bot check failed. Solve it again and resend.",
+    "captcha_unavailable": "The anti-bot check is unavailable right now. Try again in a few minutes.",
     "do_quota_exceeded_brake": "Paused by this instance's limits brake: a Cloudflare limit is close to running out. It releases at 00:00 UTC, or sooner if the admin releases it."
   },
   "roles": {

@@ -4,7 +4,7 @@ import type { HubState } from '../hub/connection.ts';
 import type { RoomState } from '../room/connection.ts';
 import type { NoticeEvent } from './policy.ts';
 
-// Where the notices come from. The room socket already says
+// Where the notices come from (PLANO 10 "Avisos sonoros"). The room socket already says
 // everything about the rooms this tab has open (the page shown, the voice): a stream started, a
 // slot opened in the queue, someone started watching your stream, and who joins or leaves the voice
 // you are in. The hub says what your helpers do: a stream that dropped, a network that is

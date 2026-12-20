@@ -8,7 +8,7 @@ import {
   type VoiceOutput as CoreVoiceOutput,
 } from '@openlive/client';
 
-// The voice client is @openlive/client's VoiceClient (voice/
+// The voice client (PLANO-VOZ-TEXTO-E-CAMERA.md 2, 4) is @openlive/client's VoiceClient (voice/
 // client.ts there has the story: join, mute, deafen, push-to-talk, the publication and the pulls);
 // this binds it to the browser's MediaStreamTrack and keyboard.
 

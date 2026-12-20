@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Stream thumbnails: one private R2 object per live stream, written by
+// Stream thumbnails (PLANO 6.4.9, 15 brake 7): one private R2 object per live stream, written by
 // the RoomDO when the helper uploads (PUT /api/rtc/rooms/:roomId/streams/:streamId/thumbnail) and
 // served only by the Worker after a room access check (GET /api/streams/:streamId/thumbnail).
 

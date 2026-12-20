@@ -13,7 +13,7 @@ import {
 import { useNow } from '../hooks/use-now.ts';
 import type { IdleState } from './brakes.ts';
 
-/** Brake 6: "Still watching?", with the seconds left before watching stops. */
+/** Brake 6 (PLANO 15): "Still watching?", with the seconds left before watching stops. */
 export function StillWatchingDialog({
   idle,
   onContinue,

@@ -1,5 +1,5 @@
 -- Real Realtime egress per UTC day, as reported by Cloudflare's GraphQL
--- Analytics. The datasets keep only 32 days, so
+-- Analytics (PLANO 15, brake 4; ADR 0027). The datasets keep only 32 days, so
 -- the Worker copies them here. Each row holds the day's total so far and is
 -- replaced on every fetch. resource_id is the SFU appId or the TURN keyId.
 

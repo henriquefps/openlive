@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 
-// A room's chat settings: how long messages stay, within what
+// A room's chat settings (PLANO-VOZ-TEXTO-E-CAMERA.md 11): how long messages stay, within what
 // the space allows, and whether guests write.
 
 export const RETENTION_OPTIONS: readonly ChatRetentionDays[] = [0, 7, 30, 90];

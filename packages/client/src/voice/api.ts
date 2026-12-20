@@ -7,7 +7,7 @@ import type {
   VoiceSubscribeResponse,
 } from './contract.ts';
 
-// The voice routes of the SFU proxy: a client publishes and closes
+// The voice routes of the SFU proxy (PLANO-VOZ-TEXTO-E-CAMERA.md 4): a client publishes and closes
 // its own microphone and pulls the others' on the room's one session. The SDP answer to a pull's
 // offer goes through the existing PUT .../renegotiate.
 

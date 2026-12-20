@@ -54,7 +54,7 @@ export class FakeSource implements PlayerSource {
     this.resize('f');
     const video = this.canvas.captureStream(60).getVideoTracks()[0];
     if (video) {
-      // Same hint the helper uses for screen content.
+      // Same hint the helper uses for screen content (PLANO 8.2).
       video.contentHint = 'motion';
       this.stream.addTrack(video);
     }

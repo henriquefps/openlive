@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Per-SFU-session serialization: calls that change one SFU session run
+// Per-SFU-session serialization (PLANO 11 "Proxy do SFU"): calls that change one SFU session run
 // one at a time, in order, and start at least MIN_GAP_MS apart, which keeps a session under the
 // SFU's 50 requests per second. The RoomDO owns its room's sessions and is a single instance, so
 // an in-memory chain is authoritative; a hibernated DO has nothing in flight to lose.

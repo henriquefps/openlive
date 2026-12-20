@@ -6,7 +6,7 @@ import { isDoQuotaError, secondsToUtcMidnight } from '../src/errors';
 import { DEV_USER_HEADER } from '../src/room/identity';
 import { newRoom, seed, upgrade, USERS } from './room-helpers';
 
-// The Durable Objects free-tier limit: requests that hit it end with 503
+// The Durable Objects free-tier limit (docs/adr/0044): requests that hit it end with 503
 // do_quota_exceeded (a socket: error frame, then close 1013).
 
 beforeAll(seed);

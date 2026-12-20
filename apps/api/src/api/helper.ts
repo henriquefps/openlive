@@ -17,7 +17,7 @@ import {
 import type { User } from '../db/users';
 import { type AppEnv, authenticate, type Ctx } from './context';
 
-// Downloading the helper from the instance (src/helper/release.ts). The manifest is
+// Downloading the helper from the instance (PLANO 17.2; src/helper/release.ts). The manifest is
 // read only by signed-in people with a reason to download: members of any space and the platform
 // admin (can(helper.download)). Its files are either public GitHub release assets (the default:
 // the browser downloads them from GitHub) or, for a fork that uploads its own builds, objects in the

@@ -23,7 +23,7 @@ type PairingPrompt struct {
 	ExpiresAt time.Time
 }
 
-// Pairer runs the device pairing flow:
+// Pairer runs the device pairing flow (PLANO.md §6.2):
 //
 //	request a code → show it and open the browser → poll until confirmed, refused or expired.
 type Pairer struct {

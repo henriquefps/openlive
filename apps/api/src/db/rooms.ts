@@ -5,7 +5,7 @@ import { parseCapabilities, STREAM_ONLY } from '../room/capabilities';
 import { parseJsonObject } from './util';
 
 // rooms and room_access. room_access has no space_id column, so its queries join rooms and filter
-// on rooms.space_id.
+// on rooms.space_id (PLANO 5).
 
 export interface Room {
   id: string;

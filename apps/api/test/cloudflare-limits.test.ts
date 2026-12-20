@@ -25,7 +25,7 @@ import {
 } from '../src/usage/free-tier';
 import { GRAPHQL_ENDPOINT } from '../src/usage/realtime-usage';
 
-// The admin's Cloudflare limits panel against mocked Cloudflare APIs: never a real
+// The admin's Cloudflare limits panel (docs/adr/0044) against mocked Cloudflare APIs: never a real
 // account. Figures degrade one by one, the plan comes from the subscriptions or the admin.
 
 beforeAll(migrate);

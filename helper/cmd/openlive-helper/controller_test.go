@@ -220,7 +220,7 @@ func TestControllerStreamLifecycle(t *testing.T) {
 		t.Fatalf("stats = %+v", stats)
 	}
 
-	// A second start while live: busy.
+	// A second start while live: busy (PLANO.md §9.5).
 	c.handle(ctx, hub, cmd("h_2", start))
 	if e := hub.reply(t, "h_2").(protocol.ErrorPayload); e.Code != protocol.ErrorCodeHelperBusy || *e.DeviceID != "d_pc" {
 		t.Fatalf("second start = %+v", e)
@@ -262,7 +262,7 @@ func TestControllerStreamLifecycle(t *testing.T) {
 
 func TestControllerReportsStartErrorsWithTheirCode(t *testing.T) {
 	c, hub := newTestController(func(context.Context, protocol.HelperStartStreamPayload, media.Source) (session, error) {
-		// What publish answers a guest without the stream permission.
+		// What publish answers a guest without the stream permission (PLANO.md §6.4.5).
 		return nil, explain(&api.Error{Status: 403, Payload: protocol.ErrorPayload{Code: protocol.ErrorCodeStreamPermissionRequired, RoomID: ptr("r_1")}})
 	})
 	ctx := context.Background()

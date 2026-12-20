@@ -3,7 +3,7 @@ import { screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { anonymous, fakeApi, renderApp, signedIn } from './app-helpers.tsx';
 
-// The Download page: the Linux and macOS release this instance serves, and the
+// The Download page (PLANO 10, 17.2): the Linux and macOS release this instance serves, and the
 // states before it is published or when the caller may not download.
 
 const LINUX = 'Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0';

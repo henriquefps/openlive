@@ -6,7 +6,7 @@ import { ME_KEY } from './auth.ts';
 import { webApi } from './client.ts';
 
 // Spaces, members, rooms, room access, invites and join requests as React Query queries and
-// mutations over the shared REST calls in @openlive/client (api/spaces.ts).
+// mutations over the shared REST calls in @openlive/client (api/spaces.ts, PLANO 5, 6.4, 7).
 // Errors are ApiError with the code the API returned, for translateError.
 
 export type {
@@ -112,7 +112,7 @@ export const setBanned = onWeb(client.setBanned);
 export const removeMember = onWeb(client.removeMember);
 export const createFixedRoom = onWeb(client.createFixedRoom);
 export const createQuickRoom = onWeb(client.createQuickRoom);
-/** Enter a quick room by its code, in any form people type it. */
+/** Enter a quick room by its code, in any form people type it (PLANO 6.4.7). */
 export const joinRoomByCode = onWeb(client.joinRoomByCode);
 export const updateRoom = onWeb(client.updateRoom);
 /** Archive a fixed room or end a quick room early. */

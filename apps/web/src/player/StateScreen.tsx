@@ -114,7 +114,7 @@ export function StateScreen(props: StateScreenProps) {
   );
 }
 
-/** The slot queue (PROTOCOL 7.3): join, wait in line, take the offered slot. */
+/** The slot queue (PLANO 6.4.6, PROTOCOL 7.3): join, wait in line, take the offered slot. */
 function FullActions({ access, viewers, onJoinQueue, onLeaveQueue, onAccept }: StateScreenProps) {
   const { t } = useTranslation();
   const now = useNow(250);

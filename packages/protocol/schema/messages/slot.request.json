@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://openlive.invalid/protocol/v1/messages/slot.request.json",
   "title": "SlotRequestMessage",
-  "description": "Ask for a viewer slot on a stream. Required before subscribing at the SFU.",
+  "description": "Ask for a viewer slot on a stream (PLANO.md 6.4.6). Required before subscribing at the SFU.",
   "x-openlive": {
     "phase": 1,
     "channels": ["room"],

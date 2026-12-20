@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The notice sounds: the notes are in @openlive/client
+// The notice sounds (PLANO 10 "Avisos sonoros", ADR 0022): the notes are in @openlive/client
 // (notices/sounds.ts), shared with the mobile app; this is the browser's WebAudio player.
 import { ATTACK_S, NOTES, PEAK, RELEASE_S, type Sound, type SoundOutput } from '@openlive/client';
 
@@ -25,7 +25,7 @@ export class WebAudioSounds implements SoundOutput {
 
   /**
    * The output the sounds play on: the voice sink while voice plays into it, so a shared browser
-   * window's audio does not carry them to the stream; '' is the default. Where
+   * window's audio does not carry them to the stream (ADR 0045); '' is the default. Where
    * AudioContext has no setSinkId (Firefox, Safari) they stay on the default.
    */
   setSink(deviceId: string): void {

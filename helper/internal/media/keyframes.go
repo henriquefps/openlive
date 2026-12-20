@@ -8,7 +8,7 @@ import (
 )
 
 // Keyframes turns keyframe requests (RTCP PLI/FIR for one layer) into forced IDRs,
-// rate-limited and coalesced:
+// rate-limited and coalesced (ADR 0030):
 //   - outside the window, a request forces an IDR at once;
 //   - inside it, the request is not dropped: it schedules one IDR at the end of the
 //     window, and every further request until then joins that one.

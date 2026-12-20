@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openInApp } from '../src/api/app.ts';
 import { anonymous, fakeApi, health, renderApp, signedIn, USER } from './app-helpers.tsx';
 
-// The mobile app on the web: the consent page of its login, "Open in app" on an
+// The mobile app on the web (ADR 0049): the consent page of its login, "Open in app" on an
 // invite opened on a phone, the app in Settings > Sessions and the instance's QR code.
 
 vi.mock('../src/api/app.ts', async (importOriginal) => ({

@@ -16,7 +16,7 @@ export interface SpaceAbilities {
   /** List invites (managers see all of them, members their own). */
   viewInvites: boolean;
   decideJoinRequests: boolean;
-  /** The space status page. */
+  /** The space status page (PLANO 16). */
   viewStatus: boolean;
   updateSettings: boolean;
   deleteSpace: boolean;

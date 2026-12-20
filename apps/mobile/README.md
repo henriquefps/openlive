@@ -348,7 +348,7 @@ never Expo Go):
   stable one) or a fixed layer, from the layers the helper reports (`StreamInfo.layers`, 1.19).
 - **AV1**: asked for only when the device lists an AV1 decoder (`RTCRtpReceiver.getCapabilities`)
   and the stream has an AV1 top layer; leaving the top layer or a stalled AV1 pull falls back to
-  H.264. react-native-webrtc decodes AV1 **in software** on Android (MediaCodec
+  H.264 (docs/adr/0043). react-native-webrtc decodes AV1 **in software** on Android (MediaCodec
   hardware decoding is used for H.264 only), so Automatic stepping down is what protects a phone
   that cannot keep up.
 - **Rotation**: the app is portrait everywhere except in the player, which follows the phone:
@@ -586,14 +586,13 @@ c50fefe1f7c2db45ce34ad06c96dbc8729a6de801a5276ff53d30e035eda9c16 (apksigner)
 
 ### Publish a release (GitHub)
 
-The APK is distributed as a beta **pre-release** `android-v<version>` on the public repository
+The APK is distributed as a beta **pre-release** `android-v<version>` on this repository
 (github.com/henriquefps/openlive), next to the helper's `helper-v` releases. After building (above)
-and exporting the matching commit to the public repository (`pnpm export:public`, see the root
-CLAUDE.md), from Linux:
+from a commit on `main`, from Linux:
 
 ```sh
 scripts/release/android-release.sh <version> --mac <ssh host of the Mac> --dry-run
-scripts/release/android-release.sh <version> --mac <ssh host of the Mac> [--target <public commit sha>]
+scripts/release/android-release.sh <version> --mac <ssh host of the Mac> [--target <commit sha>]
 ```
 
 It copies the APK and its `.sha256` from the Mac into `dist/`, checks the checksum and that the

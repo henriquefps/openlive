@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Package portal opens xdg-desktop-portal ScreenCast sessions and
+// Package portal opens xdg-desktop-portal ScreenCast sessions (PLANO.md §8.5, §9.3) and
 // keeps the portal's restore token, which rotates on every Start, together with what the
 // person chose, so a restored session can be checked against that choice.
 //
@@ -68,7 +68,7 @@ func ParseKind(s string) (Kind, error) {
 	return 0, fmt.Errorf("unknown source %q (want monitor or window)", s)
 }
 
-// Source is what is being shared, for the UI: "always show what is being
+// Source is what is being shared, for the UI (PLANO.md §8.5): "always show what is being
 // shared".
 type Source struct {
 	Kind  Kind

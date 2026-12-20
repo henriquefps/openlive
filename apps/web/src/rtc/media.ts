@@ -42,7 +42,7 @@ export function rtcMediaFactory(session: RtcSession, prepuller?: PrePuller | nul
 }
 
 /**
- * The room's SFU session while the room view is mounted: opened at once, closed with a
+ * The room's SFU session while the room view is mounted (ADR 0025): opened at once, closed with a
  * beacon on unmount and on `pagehide`, opened again when the page comes back from the
  * back/forward cache. With `enabled` false (fake media) nothing is opened.
  */

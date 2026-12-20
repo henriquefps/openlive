@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { decodesAv1, noteAv1Failure, preferredCodec, resetAv1Fallback } from '../src/rtc/codec.ts';
 import { setup, sfuOffer } from './rtc-fakes.ts';
 
-// AV1 on the viewer: the browser's decoder list decides what to ask for, the
+// AV1 on the viewer (docs/adr/0043): the browser's decoder list decides what to ask for, the
 // Worker answers with the AV1 track for a top-layer pull, leaving the top layer pulls H.264, and
 // a stalled AV1 pull falls back to H.264.
 

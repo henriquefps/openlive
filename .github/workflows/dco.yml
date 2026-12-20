@@ -1,6 +1,6 @@
 name: DCO
 
-# Every commit in a pull request carries a Signed-off-by line (CONTRIBUTING.md).
+# Every commit in a pull request carries a Signed-off-by line (CONTRIBUTING.md, ADR 0042).
 # Commits merged before the DCO was adopted are not signed off; only pull requests are checked.
 on:
   pull_request:

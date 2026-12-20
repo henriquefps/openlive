@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The helper's release files in the instance's private R2 bucket, written by
+// The helper's release files in the instance's private R2 bucket (PLANO 4, 17.2), written by
 // `pnpm run helper:publish` (scripts/setup/src/helper-publish.ts) and served only by the Worker to
 // signed-in people (GET /api/helper/latest, GET /api/helper/download/:version/:file).
 //
@@ -9,7 +9,7 @@
 //
 //   helper/<version>/openlive-helper-<version>-linux-amd64.tar.gz
 //   helper/<version>/openlive-helper-<version>.flatpak
-//   helper/<version>/openlive-helper-<version>-macos.dmg   (universal, notarized)
+//   helper/<version>/openlive-helper-<version>-macos.dmg   (universal, notarized; ADR 0048)
 //   helper/<version>/SHA256SUMS
 //   helper/latest.json   (written last, so it never names a file that is not there yet)
 //   helper/android.json  (the Android app's APK; optional, published on its own)
@@ -134,7 +134,7 @@ export const helperManifest = z
     schema: z.literal(MANIFEST_SCHEMA),
     version: z.string().regex(HELPER_VERSION).max(64),
     publishedAt: z.iso.datetime(),
-    /** The protocol version this build speaks (docs/PROTOCOL.md 1). */
+    /** The protocol version this build speaks (docs/PROTOCOL.md 1; PLANO 9.6). */
     protocol: protocolVersion,
     releaseNotesUrl: z.url().nullable(),
     files: z.array(manifestFile).min(1).max(8),

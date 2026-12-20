@@ -12,7 +12,7 @@ export function isUniqueViolation(err: unknown): boolean {
 const hex = (bytes: ArrayBuffer): string =>
   [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, '0')).join('');
 
-/** Tokens are stored only as their SHA-256. */
+/** Tokens are stored only as their SHA-256 (PLANO 5). */
 export async function sha256Hex(text: string): Promise<string> {
   return hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
 }

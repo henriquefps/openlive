@@ -27,7 +27,7 @@ import {
 /** The space page's status tab, where a row's name links to. */
 const STATUS_TAB = { tab: 'status' } as const;
 
-/** /admin/status: the status numbers of the whole instance and of each space. */
+/** /admin/status: the status numbers of the whole instance and of each space (PLANO 16). */
 export function AdminStatus() {
   const { t, number, percent, ms } = useStatusFormat();
   const [range, setRange] = useState<StatusRange>('24h');

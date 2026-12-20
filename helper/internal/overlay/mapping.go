@@ -6,7 +6,7 @@
 // takes no input, so clicks go to what is under it.
 //
 // On Linux it is a Wayland client of its own (wlr layer shell, overlay layer) drawing in
-// shared memory, without Qt or GTK. Elsewhere Probe says no and the helper
+// shared memory, without Qt or GTK (docs/adr/0052). Elsewhere Probe says no and the helper
 // announces pingOverlay=false.
 package overlay
 

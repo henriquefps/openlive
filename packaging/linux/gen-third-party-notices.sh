@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
-# Writes THIRD_PARTY_NOTICES for a built openlive-helper binary:
+# Writes THIRD_PARTY_NOTICES for a built openlive-helper binary (PLANO-OPEN-SOURCE.md §3.3):
 # every Go module linked into it, with its license text from the module cache, then the
 # system libraries it loads at run time, which the tarball does not ship.
 #
@@ -26,7 +26,7 @@ cat <<EOF
 Third-party notices for openlive-helper
 =======================================
 
-openlive-helper is licensed under the AGPL-3.0. It contains the Go
+openlive-helper is licensed under the AGPL-3.0 (PLANO.md §17.3). It contains the Go
 modules listed in part 1, each under its own license, reproduced below.
 
 It also loads the system libraries of part 2 at run time. They are not part of this

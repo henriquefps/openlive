@@ -6,7 +6,7 @@
 // which the Vite proxy turns into X-Openlive-Dev-User):
 //
 //   1. TTFF with pre-connect, RUNS times: load the room, wait until the SFU session is connected
-//      (`data-rtc="connected"`), click the stream card, read the player's
+//      (`data-rtc="connected"`, ADR 0025), click the stream card, read the player's
 //      `data-ttff-ms` (click → first requestVideoFrameCallback), check that frames keep coming,
 //      close the watch view and check POST .../unsubscribe and slot.release went out.
 //   2. Quality f → q → f through the player's menu: PUT .../layer time and the time until a frame

@@ -6,7 +6,7 @@ import Carbon.HIToolbox
 import Foundation
 import UserNotifications
 
-// agent: the helper's presence on the macOS desktop while "run" is up, the
+// agent: the helper's presence on the macOS desktop while "run" is up (PLANO.md §9.5), the
 // counterpart of the Linux tray, notifications and portal shortcuts. The helper starts it
 // once (helper/internal/macagent) and drives it over the same socket protocol as a capture:
 // it sends the menu (computed by the Linux tray code), notifications and shortcuts; the agent

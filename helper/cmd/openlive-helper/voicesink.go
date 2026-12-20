@@ -12,7 +12,7 @@ import (
 	protocol "github.com/henriquefps/openlive/packages/protocol/go"
 )
 
-// startVoiceSink keeps the voice sink while the helper runs and reports it in
+// startVoiceSink keeps the voice sink while the helper runs (ADR 0045) and reports it in
 // helper.status, so the web plays voice where app-audio capture never looks. Without
 // PipeWire's tools the helper runs as before, and the web warns instead. The returned
 // function removes the sink.

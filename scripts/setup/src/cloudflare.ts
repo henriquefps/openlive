@@ -247,3 +247,41 @@ export function deploy(
     { noStdin: true },
   );
 }
+
+export interface TurnstileWidget {
+  siteKey: string;
+  secret: string;
+}
+
+/**
+ * The Turnstile widget of the e-mail login for `domain` (managed mode): the one an earlier run
+ * created, found by name and domain, or a new one. Returns null when cf cannot (not logged in, or
+ * its login lacks the Turnstile scope): the caller goes on without Turnstile. The secret is in
+ * the captured output only, never shown.
+ */
+export function turnstileWidget(tools: Tools, domain: string): TurnstileWidget | null {
+  const name = `Openlive ${domain}`;
+  type Widget = { sitekey?: string; secret?: string; name?: string; domains?: string[] };
+  const run = (args: string[]) => {
+    const r = cf(tools, ['turnstile', 'widgets', ...args], { capture: true, noStdin: true });
+    if (r.status !== 0) return null;
+    try {
+      return JSON.parse(r.stdout) as unknown;
+    } catch {
+      return null;
+    }
+  };
+  const list = run(['list', '--filter', `name:${domain}`, '--per-page', '100']);
+  if (!Array.isArray(list)) return null;
+  const existing = (list as Widget[]).find(
+    (w) => w.name === name && w.domains?.includes(domain) && w.sitekey,
+  );
+  const widget = (
+    existing?.sitekey
+      ? run(['get', existing.sitekey])
+      : run(['create', '--body', JSON.stringify({ name, domains: [domain], mode: 'managed' })])
+  ) as Widget | null;
+  return widget?.sitekey && widget.secret
+    ? { siteKey: widget.sitekey, secret: widget.secret }
+    : null;
+}

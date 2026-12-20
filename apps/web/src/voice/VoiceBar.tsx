@@ -40,7 +40,7 @@ import type { VoiceClient, VoiceClientState } from './client.ts';
 import { voiceShortcutHelpers } from './global-shortcuts.ts';
 import { keyLabel } from './prefs.ts';
 
-// The voice bar: join or leave, mute, deafen, push-to-talk and
+// The voice bar (PLANO-VOZ-TEXTO-E-CAMERA.md 2, 5): join or leave, mute, deafen, push-to-talk and
 // the audio devices, with what is going on said in words: muted, deafened, push-to-talk, why there
 // is no microphone, and the "use headphones" hint when joining. "Your microphone is on" and the
 // iPhone note are one-time tips (lib/tips.ts): the speaking ring is the everyday signal. In a room with cameras (PROTOCOL 7.7)
@@ -250,7 +250,7 @@ function PushToTalkButton({ client, state }: { client: VoiceClient; state: Voice
   );
 }
 
-/** Camera on or off (off by default, a click turns it on). */
+/** Camera on or off (PLANO-VOZ 2: off by default, a click turns it on). */
 function CameraToggle({ camera, compact }: { camera: CameraBarProps; compact: boolean }) {
   const { t } = useTranslation();
   const label = compact ? 'sr-only' : 'max-sm:sr-only';
@@ -279,7 +279,7 @@ function CameraToggle({ camera, compact }: { camera: CameraBarProps; compact: bo
   );
 }
 
-/** "You're on camera" (privacy), and the cameras giving way to the voice. */
+/** "You're on camera" (privacy, PLANO-VOZ 7), and the cameras giving way to the voice. */
 function CameraStatus({ camera }: { camera: CameraBarProps }) {
   const { t } = useTranslation();
   const { phase, network } = camera.state;
@@ -461,7 +461,7 @@ function DevicesMenu({
 }
 
 /**
- * Whether the microphone is sending now, in words (privacy). "Sending" is a
+ * Whether the microphone is sending now, in words (privacy, PLANO-VOZ 7). "Sending" is a
  * one-time tip: after it, the speaking ring says it.
  */
 function TransmitStatus({ state }: { state: VoiceClientState }) {

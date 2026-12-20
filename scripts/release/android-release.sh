@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
-# Drafts the GitHub pre-release of the Android app (beta) on the PUBLIC repository.
+# Drafts the GitHub pre-release of the Android app (beta) on GitHub.
 #
 #   scripts/release/android-release.sh 0.1.4 --mac user@host --dry-run
-#   scripts/release/android-release.sh 0.1.4 --mac user@host [--target <public commit sha>]
+#   scripts/release/android-release.sh 0.1.4 --mac user@host [--target <commit sha>]
 #
 # It copies openlive-<version>-android.apk and its .sha256 from the Mac that built them
 # (scripts/mobile/build-android-release.sh, apps/mobile/README.md "Release APK from main") into
@@ -17,7 +17,7 @@
 # Options and environment:
 #   --mac <ssh host>     the Mac that built the APK (or OPENLIVE_MAC); not needed when the files
 #                        are already in dist/
-#   --target <sha>       the PUBLIC repository's commit the tag points at, the one the build
+#   --target <sha>       the commit the tag points at, the one the build
 #                        matches (default: the head of its main branch)
 #   --dry-run            copy and check, print the plan and the notes, create nothing
 #   MAC_DIST_DIR         where the Mac keeps the APK (default ~/openlive-mobile-build/dist)

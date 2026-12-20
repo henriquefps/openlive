@@ -5,7 +5,7 @@ import type { AvatarState, Me, User } from '@openlive/client';
 import { apiSend, webApi } from './client.ts';
 import { queryClient } from './query-client.ts';
 
-// The signed-in user and their sessions, as React Query queries over the shared calls
+// The signed-in user and their sessions (PLANO 6.1), as React Query queries over the shared calls
 // (@openlive/client, api/auth.ts). The session lives in an HttpOnly cookie the page cannot read;
 // GET /api/me is how the web learns who is signed in.
 
@@ -72,18 +72,26 @@ export function discordStartUrl(returnTo?: string, context: SignupContext = {}):
 }
 
 export function startEmailLogin(
-  input: { email?: string; link?: true; locale: string; returnTo?: string } & SignupContext,
+  input: {
+    email?: string;
+    link?: true;
+    locale: string;
+    returnTo?: string;
+    turnstileToken?: string;
+  } & SignupContext,
 ): Promise<{ sent: true }> {
   return apiSend('POST', '/api/auth/email/start', input);
 }
 
 /**
  * GET /api/auth/policy: the sign-up policy in effect. `invite_only` means a new account needs an
- * invite link or a room code; existing accounts always sign in.
+ * invite link or a room code; existing accounts always sign in. `turnstileSiteKey` when the
+ * instance has Turnstile on: the e-mail form then needs its challenge.
  */
 export const signupPolicyQuery = queryOptions({
   queryKey: ['auth', 'policy'],
-  queryFn: () => webApi.get<{ signup: 'invite_only' | 'open' }>('/api/auth/policy'),
+  queryFn: () =>
+    webApi.get<{ signup: 'invite_only' | 'open'; turnstileSiteKey?: string }>('/api/auth/policy'),
   staleTime: 5 * 60_000,
 });
 

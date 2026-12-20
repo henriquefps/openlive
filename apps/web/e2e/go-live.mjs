@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Local end-to-end run of "Go live" from the web through the user hub
+// Local end-to-end run of "Go live" from the web (PLANO 9.4, 10 "Transmitir") through the user hub
 // (helper/README.md "Local end-to-end loop" sets up the API and the dev users; the helper runs
 // `openlive-helper run` instead of `test-stream`).
 //

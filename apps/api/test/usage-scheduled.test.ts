@@ -47,7 +47,7 @@ describe('scheduled handler', () => {
     const unconfigured = { ...env, REALTIME_APP_ID: undefined };
     await runScheduled(unconfigured, Date.parse('2026-10-27T15:00:00Z'));
     expect(fetchSpy).not.toHaveBeenCalled();
-    // Each line is a Workers Logs event: only the day's first run says it.
+    // Each line is a Workers Logs event: only the day's first run says it (docs/adr/0047).
     expect(usageLines()).toEqual([]);
     await runScheduled(unconfigured, Date.parse('2026-10-28T00:00:00Z'));
     expect(usageLines()).toEqual([
@@ -61,7 +61,7 @@ describe('scheduled handler', () => {
       .mockImplementation(async () => Response.json(twoDays));
     await runScheduled(configured, Date.parse('2026-10-27T15:00:00Z'));
 
-    // The limits monitor's queries run first; one call is the usage copy's.
+    // The limits monitor's queries (docs/adr/0054) run first; one call is the usage copy's.
     const usageCalls = fetchSpy.mock.calls.filter(([, init]) =>
       String(init?.body ?? '').includes('appIds'),
     );

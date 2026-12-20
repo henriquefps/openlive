@@ -25,7 +25,7 @@ import {
 } from '../../lib/capabilities.ts';
 
 /**
- * One switch per capability. Camera sits under voice and follows
+ * One switch per capability (PLANO-VOZ-TEXTO-E-CAMERA.md 0). Camera sits under voice and follows
  * it. For a room, `ceiling` is what its space allows; for a space or the platform (`allowList`),
  * the switches say what the level below may have.
  */
@@ -79,7 +79,7 @@ export function CapabilityFields({
 }
 
 /**
- * The "Create room" templates: a template the space does not
+ * The "Create room" templates (PLANO-VOZ-TEXTO-E-CAMERA.md 0): a template the space does not
  * allow is disabled; Custom opens the switches.
  */
 export function TemplatePicker({

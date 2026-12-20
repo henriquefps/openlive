@@ -91,7 +91,7 @@ describe('reference profiles', () => {
     expect(max?.fullStreamHoursInFreeTier).toBeCloseTo(30.864, 3);
   });
 
-  it('overheads on: Economy 21.66 GB/h (≈ 46 h), Max 48.735 GB/h (≈ 20.5 h)', () => {
+  it('overheads on (ADR 0027): Economy 21.66 GB/h (≈ 46 h), Max 48.735 GB/h (≈ 20.5 h)', () => {
     const [economy, max] = compareProfiles(DEFAULT_OVERHEADS);
     // 4 × 3.6 GB × 1.5 + 4 joins × 15 MB
     expect(economy?.fullStreamHourGB).toBeCloseTo(21.66, 9);
@@ -102,7 +102,7 @@ describe('reference profiles', () => {
   });
 });
 
-describe('overheads on (Proposed)', () => {
+describe('overheads on (ADR 0027, Proposed)', () => {
   it('billed egress is 1.5× the layer bitrate', () => {
     expect(viewerStreamGB(8, HOUR, DEFAULT_OVERHEADS)).toBeCloseTo(5.4, 9);
   });

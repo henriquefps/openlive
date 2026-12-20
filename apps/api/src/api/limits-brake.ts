@@ -24,7 +24,7 @@ import { sleepLiveObjects } from '../usage/limits-monitor';
 import { platformAdmin } from './admin';
 import { type AppEnv, body, type Ctx } from './context';
 
-// The limits brake in the admin panel: the monitor's last snapshot, the setting,
+// The limits brake in the admin panel (docs/adr/0054): the monitor's last snapshot, the setting,
 // the state, and the release / engage buttons. None of these routes touches a Durable Object
 // (D1 only), so they work while the brake holds; engaging by hand puts the live objects to sleep
 // with the runtime's bindings, after the answer.

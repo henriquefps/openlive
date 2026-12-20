@@ -5,7 +5,7 @@
 # on a Mac, after the release-helper workflow drafted the release with the Linux files.
 #
 #   scripts/release/add-asset.sh helper-v0.2.0 dist/openlive-helper-0.2.0-macos.dmg
-#   REPO=owner/name scripts/release/add-asset.sh ...   # default: the public repository
+#   REPO=owner/name scripts/release/add-asset.sh ...   # default: henriquefps/openlive
 #
 # Needs gh, logged in with write access to the repository, and sha256sum or shasum. Refuses a
 # published release: its files and checksums must not change after people downloaded them.

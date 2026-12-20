@@ -79,7 +79,7 @@ export function storeOf(instance: unknown): RoomStore {
 
 /**
  * Moves the meter's last accrual `ms` into the past, as if that much time went by. The running
- * totals live in memory between writes, so the stored row alone is not enough.
+ * totals live in memory between writes (docs/adr/0044), so the stored row alone is not enough.
  */
 export function elapseMeter(roomId: string, ms: number): Promise<void> {
   return runInDurableObject(roomStub(roomId), (instance) => {

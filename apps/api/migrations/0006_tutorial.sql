@@ -1,4 +1,4 @@
--- Interactive tutorial progress per user. The admin onboarding wizard keeps its
+-- Interactive tutorial progress per user (PLANO 10, 15.1). The admin onboarding wizard keeps its
 -- state in platform_settings (key `onboarding`), so it needs no table.
 
 -- One row per user who has seen or skipped a screen's tutorial. seen_json is a JSON array of

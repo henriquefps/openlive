@@ -19,7 +19,7 @@ import { useHub } from '../hub/use-hub.ts';
 import { type ActiveVoice, useActiveVoice, useVoiceSessions } from './use-voice-session.ts';
 import { capturedApps, VoiceEchoWarning } from './VoiceEchoWarning.tsx';
 
-// "Voice connected · <room>": the room this tab is in voice in,
+// "Voice connected · <room>" (PLANO-VOZ-TEXTO-E-CAMERA.md 2): the room this tab is in voice in,
 // wherever the user is in the app, with mute, deafen, the camera and disconnect, and the room's
 // name as the way back. At the bottom of the sidebar on wider screens; a compact bar at the
 // bottom of the screen on phones. It is the only place with voice controls, on the room's own

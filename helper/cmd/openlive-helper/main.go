@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Command openlive-helper is the Openlive streaming helper.
+// Command openlive-helper is the Openlive streaming helper (PLANO.md §9).
 //
 // This first version has the synthetic test source only ("helper de teste", §20):
 //

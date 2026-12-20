@@ -2,7 +2,7 @@
 import type { Device, DeviceArch, DeviceOs } from '@openlive/protocol';
 import { newId, randomToken, sha256Hex } from '../db/util';
 
-// Helper pairing (docs/PROTOCOL.md 11.1), in the style of the OAuth device flow
+// Helper pairing (PLANO 6.2, docs/PROTOCOL.md 11.1), in the style of the OAuth device flow
 // (RFC 8628): the helper holds a secret device code and polls; the signed-in person types the short
 // user code on /link and approves; the next poll creates the device and returns its token once.
 // Device codes and device tokens are stored only as SHA-256 hashes. Tokens never reach a log.

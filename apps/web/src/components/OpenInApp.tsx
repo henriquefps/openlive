@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { APP_STORE_LINKS, appJoinLink, isPhone } from '../api/app.ts';
 
 /**
- * "Open in app" for an invite, on phones only: openlive://join hands the
+ * "Open in app" for an invite, on phones only (PLANO-APP-MOBILE.md 2.2): openlive://join hands the
  * app this instance and the invite together. The web flow stays next to it, for anyone without
  * the app. The store links show once the app is published.
  */

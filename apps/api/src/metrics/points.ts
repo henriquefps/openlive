@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Metrics as Workers Analytics Engine data points (docs/observability.md). One dataset,
+// Metrics as Workers Analytics Engine data points (PLANO 16, docs/observability.md). One dataset,
 // `openlive_metrics`; every point has the same shape so one SQL query can read them all:
 //
 //   index1  the space id ('instance' when there is none), the sampling key
@@ -269,7 +269,7 @@ export function writeHelper(
   );
 }
 
-/** A Durable Object circuit breaker trip, from do/breaker.ts. */
+/** A Durable Object circuit breaker trip, from do/breaker.ts (ADR 0053). */
 export interface BreakerTrip {
   object: string;
   objectId: string;

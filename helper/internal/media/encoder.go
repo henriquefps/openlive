@@ -126,7 +126,7 @@ type encoderSettings struct {
 	// fps, so a 120 fps layer has twice the frames of a 60 fps one for the same seconds.
 	gopFrames int
 	// vbvMillis is the VBV as time, and vbvKbit the same buffer as data at the start
-	// bitrate. It is fixed for the stream and kept as time, not frames: at 120
+	// bitrate. It is fixed for the stream (ADR 0030) and kept as time, not frames: at 120
 	// fps it holds twice the frames, and an IDR (bounded by it) stays the same share of a
 	// second.
 	vbvMillis, vbvKbit int
@@ -144,7 +144,7 @@ func settingsFor(e Encoder, l Layer, gop time.Duration) encoderSettings {
 // encoderElement is the gst-launch description of one layer's encoder plus the caps
 // after it. The element is named enc_<rid> so the bitrate can be changed live.
 //
-// Every encoder: CBR, no B-frames, low-latency tuning, constrained
+// Every encoder: CBR, no B-frames, low-latency tuning (PLANO.md §8.4), constrained
 // baseline (what pion's default H.264 fmtp announces), keyframe every gop as a fallback.
 // The level is left to the encoder, which derives it from the size, fps and bitrate (the
 // SDP announces the highest one, media.SDPLevel).

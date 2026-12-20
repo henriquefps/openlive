@@ -34,11 +34,11 @@ const app = new Hono<{ Bindings: Env }>();
 // CSP, framing, HSTS and the rest on every Worker response (security/headers.ts); first, so it
 // also covers error answers.
 app.use('*', securityHeaders);
-// Error counts per code into Analytics Engine; registered first, so it sees them all.
+// Error counts per code into Analytics Engine (PLANO 16); registered first, so it sees them all.
 app.use('/api/*', errorMetrics(metricsDataset));
-// CSRF: every state-changing /api request must come from the app's own origin.
+// CSRF: every state-changing /api request must come from the app's own origin (PLANO 6.1).
 app.use('/api/*', sameOrigin);
-// The limits brake: sockets are refused, and API routes that reach a Durable
+// The limits brake (docs/adr/0054): sockets are refused, and API routes that reach a Durable
 // Object answer 503, while it holds. The check is the isolate's cached copy, not a D1 read.
 app.use('/ws/*', refuseSocketsWhileBraked);
 app.use('/api/*', guardObjectsWhileBraked);
@@ -66,7 +66,7 @@ app.onError((err, c) => {
     return doQuotaResponse(c);
   }
   // An object's circuit breaker refused the call: the same answer as the quota, for the
-  // cool-down. The trip itself was logged once by the object.
+  // cool-down (ADR 0053). The trip itself was logged once by the object.
   if (isBreakerOpenError(err)) return doQuotaResponse(c, undefined, BREAKER_COOLDOWN_MS / 1000);
   console.error(err);
   return errorResponse(c, 500, 'internal_error');

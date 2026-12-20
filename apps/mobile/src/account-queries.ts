@@ -29,7 +29,7 @@ export function useCreateSpace(origin: string) {
   });
 }
 
-/** Joins a quick room by its code; a member's spaces may change, so they are read again. */
+/** Joins a quick room by its code (PLANO 6.4.7); a member's spaces may change, so they are read again. */
 export function useJoinByCode(origin: string) {
   const scope = useScope(origin);
   const call = useCall(origin);

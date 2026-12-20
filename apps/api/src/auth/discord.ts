@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { z } from 'zod';
 
-// Discord OAuth 2.0: authorization code with PKCE. Scopes `identify` and `email`;
+// Discord OAuth 2.0: authorization code with PKCE (PLANO 6.1). Scopes `identify` and `email`;
 // the e-mail is only used when Discord says it is verified.
 
 export const DISCORD_AUTHORIZE_URL = 'https://discord.com/oauth2/authorize';

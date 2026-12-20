@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The interactive tutorial's steps. Each step points at an element by its
+// The interactive tutorial's steps (PLANO 10). Each step points at an element by its
 // `data-tour` attribute; a screen's steps run, in order, the first time the user opens it.
 //
 // Extension points: a later version adds a `player` screen (volume and mute, theatre mode, quality,
@@ -44,7 +44,7 @@ const STEPS: TutorialStep[] = [
   step('spaces', 'what', 'spaces-list', 'bottom'),
   step('spaces', 'create', 'spaces-create', 'bottom'),
   step('space', 'rooms', 'space-tab-rooms', 'bottom'),
-  // Managers only: a new room starts from a template.
+  // Managers only: a new room starts from a template (PLANO-VOZ-TEXTO-E-CAMERA.md 0).
   step('space', 'create', 'space-create-room', 'bottom'),
   step('space', 'quick', 'space-quick-room', 'bottom'),
   step('space', 'invites', 'space-tab-invites', 'bottom'),
@@ -57,11 +57,11 @@ const STEPS: TutorialStep[] = [
   step('room', 'golive', 'room-go-live', 'bottom'),
   // Owners and admins: what the room has (stream, voice, text).
   step('room', 'features', 'room-features', 'bottom'),
-  // Rooms with voice: Join voice, then, once in, mute and deafen
+  // Rooms with voice: Join voice (PLANO-VOZ-TEXTO-E-CAMERA.md 5), then, once in, mute and deafen
   // in the "Voice connected" panel (the sidebar's footer, the bottom bar on phones) and the
   // devices on the room's voice status line.
   step('room', 'voice', 'room-voice-bar', 'top'),
-  // Rooms with text: the chat beside the stage, or, when it is
+  // Rooms with text: the chat (PLANO-VOZ-TEXTO-E-CAMERA.md 11) beside the stage, or, when it is
   // not on screen (phones, a closed panel), the button that opens it.
   step('room', 'chat', 'room-chat', 'left'),
   step('room', 'chatButton', 'room-chat-toggle', 'bottom'),
@@ -83,7 +83,7 @@ const STEPS: TutorialStep[] = [
   step('admin-users', 'search', 'admin-users-search', 'bottom'),
   step('admin-users', 'filter', 'admin-users-filter', 'bottom'),
   step('admin-users', 'list', 'admin-users-list', 'top'),
-  // /admin/settings: the monthly limit cards.
+  // /admin/settings: the monthly limit cards (ADR 0037).
   step('admin-settings', 'budget', 'admin-settings-budget', 'bottom'),
   step('topbar', 'preferences', 'topbar-preferences', 'bottom'),
   step('topbar', 'user', 'topbar-user', 'bottom'),

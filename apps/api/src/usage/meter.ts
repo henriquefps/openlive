@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// D1 accounting for the usage meter: the estimate written
+// D1 accounting for the usage meter (PLANO 15, brake 1): the estimate written
 // by the RoomDO into usage_daily, and the real usage the cron copies into
 // usage_real_daily.
 

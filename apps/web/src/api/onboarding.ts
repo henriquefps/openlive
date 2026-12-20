@@ -3,7 +3,7 @@ import { queryOptions } from '@tanstack/react-query';
 import { apiGet, apiSend } from './client.ts';
 import { queryClient } from './query-client.ts';
 
-// The admin onboarding wizard (apps/api/src/api/onboarding.ts): its checks and its
+// The admin onboarding wizard (PLANO 15.1, apps/api/src/api/onboarding.ts): its checks and its
 // progress. The tutorial's state lives in tutorial/state.ts.
 
 export type CheckId = 'discord' | 'email' | 'sfu' | 'turn' | 'd1' | 'r2';

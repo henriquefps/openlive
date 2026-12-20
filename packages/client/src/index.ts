@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// @openlive/client: what the web and the mobile app share. TypeScript
+// @openlive/client: what the web and the mobile app share (PLANO-APP-MOBILE.md §5). TypeScript
 // with no DOM, React or Node APIs: the REST API client and its routes, the room, hub and space
 // sockets, the chat, the stream player and the voice and camera clients. The interface text is at
 // '@openlive/client/i18n'.

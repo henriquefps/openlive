@@ -4,7 +4,7 @@ import { openRoomIds } from '../db/rooms';
 import { roomAccess, roomSettings } from '../room/access';
 
 // After D1 changes someone's role or room access, their open sockets follow at once
-//: each affected RoomDO re-reads the person's access through the same
+// (PLANO 6.4.8, 6.4.10): each affected RoomDO re-reads the person's access through the same
 // roomAccess()/can() path the socket upgrade uses.
 
 /** What happens to sockets of someone who can no longer see a room. */

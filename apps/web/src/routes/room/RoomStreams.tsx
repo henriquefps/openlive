@@ -22,7 +22,7 @@ import type { WatchActions } from '../../room/socket-api.ts';
 const Player = lazy(() => import('../../player/Player.tsx'));
 
 /**
- * Nominal top layer per preset, for the card's meta line when the helper does not
+ * Nominal top layer per preset (PLANO 8.2), for the card's meta line when the helper does not
  * report its layers (before protocol 1.19).
  */
 export const PRESET_NOMINAL: Record<Preset, { height: number; fps: number; bitrateBps: number }> = {
@@ -30,6 +30,7 @@ export const PRESET_NOMINAL: Record<Preset, { height: number; fps: number; bitra
   game: { height: 1080, fps: 60, bitrateBps: 12_000_000 },
   max: { height: 1440, fps: 60, bitrateBps: 18_000_000 },
   native: { height: 2160, fps: 60, bitrateBps: 25_000_000 },
+  // PLANO-120FPS.md §3.
   game120: { height: 1080, fps: 120, bitrateBps: 14_000_000 },
   max120: { height: 1440, fps: 120, bitrateBps: 20_000_000 },
 };
@@ -71,8 +72,8 @@ export function streamCards(
         bitrateBps: nominal.bitrateBps,
         viewers: { used: viewers.used, limit: viewers.limit },
         status: stream.paused ? 'paused' : 'live',
-        // The snapshot every 10 s: no video, no slot. The version busts the
-        // browser's private cache; the URL itself grants nothing.
+        // The snapshot every 10 s (PLANO 15 brake 7): no video, no slot. The version busts the
+        // browser's private cache; the URL itself grants nothing (PLANO 6.4.9).
         ...(stream.thumbnailAt !== undefined
           ? { thumbnailUrl: thumbnailUrl(stream.streamId, stream.thumbnailAt) }
           : {}),
@@ -121,7 +122,7 @@ export function WatchPanel({
   const media = useWatchMedia(
     live && access?.kind === 'granted' ? { roomId, stream: live, slotId: access.slotId } : null,
   );
-  // Brakes 5 and 6: on unless the instance turned them off.
+  // Brakes 5 and 6 (PLANO 15): on unless the instance turned them off.
   const { data: me } = useQuery(meQuery);
   const brakes = useViewerBrakes(
     media,

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { isUniqueViolation, newId } from '../db/util';
 
-// Users and their login identities. One user may hold a Discord and an e-mail
+// Users and their login identities (PLANO 5, 6.1). One user may hold a Discord and an e-mail
 // identity. Accounts are joined only when the person proves both: a Discord account whose
 // verified e-mail matches an existing account is linked after a magic link to that e-mail.
 

@@ -97,7 +97,7 @@ import { BrowserEchoWarning, VoiceEchoWarning } from '../voice/VoiceEchoWarning.
 import { QualitySelects } from './QualitySelects.tsx';
 
 // The room's "Go live" panel and, while one of the user's helpers streams in the room, its live
-// controls. Everything goes through the user hub to the helper.
+// controls (PLANO 10 "Transmitir", 9.4). Everything goes through the user hub to the helper.
 
 const errorOf = (e: unknown): ErrorPayload =>
   e instanceof HubError ? e.payload : { code: 'internal_error' };
@@ -116,7 +116,7 @@ export interface PingsContext {
 }
 
 /**
- * What streaming from the browser needs of the room page: the room socket, which the
+ * What streaming from the browser needs of the room page (ADR 0055): the room socket, which the
  * tab announces on, and a way to keep the room's session open while live.
  */
 export interface BrowserContext {
@@ -232,7 +232,7 @@ export function GoLivePanel({
   const { t } = useTranslation();
   const [w, dispatch] = useReducer(wizard, INITIAL_WIZARD);
   const [allowPings, setAllowPings] = useState(false);
-  // "Stream from the browser" chosen: not remembered, the panel starts over each time.
+  // "Stream from the browser" chosen (ADR 0055): not remembered, the panel starts over each time.
   const [fromBrowser, setFromBrowser] = useState(false);
   const helpers = Object.values(state.helpers);
   const blocker = blockerOf({ canStream, hubOpen: state.status === 'open', helpers });
@@ -378,7 +378,7 @@ export function GoLivePanel({
 }
 
 /**
- * No helper online: installing it comes first, with what it gives; the browser is the
+ * No helper online (ADR 0055): installing it comes first, with what it gives; the browser is the
  * second choice. On Windows there is no helper to download yet.
  */
 function InstallView({
@@ -546,7 +546,7 @@ function BrowserStep({
   );
 }
 
-/** While this tab streams from the browser: status, stats and controls. */
+/** While this tab streams from the browser: status, stats and controls (ADR 0055). */
 function BrowserLiveControls({
   state,
   settings,
@@ -1042,7 +1042,7 @@ function audioLabel(c: AudioChoice, sources: SourceDescriptor[], t: TFunction): 
   return t('golive.audio.app', { app: s?.appName ?? s?.label ?? c.sourceId });
 }
 
-/** A failed start: its own message for quota, permission, busy and offline. */
+/** A failed start: its own message for quota, permission, busy and offline (PLANO 10). */
 function StartError({ error }: { error: ErrorPayload }) {
   const { t } = useTranslation();
   const kind = failureOf(error);

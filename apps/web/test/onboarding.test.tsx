@@ -12,7 +12,7 @@ import { fakeApi, renderApp, type Route, USER } from './app-helpers.tsx';
 // runner.
 vi.setConfig({ testTimeout: 20_000 });
 
-// The admin onboarding wizard: step navigation, saving, skip and resume.
+// The admin onboarding wizard (PLANO 15.1): step navigation, saving, skip and resume.
 
 afterEach(async () => {
   vi.unstubAllGlobals();

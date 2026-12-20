@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Time to first frame (under 1 s), measured in the page: from the click on a stream card
+// Time to first frame (PLANO 16: under 1 s), measured in the page: from the click on a stream card
 // to the first frame the video element presents (requestVideoFrameCallback). The room view marks
 // the click; the player reads the mark when it mounts and shows the result in stats for nerds.
 

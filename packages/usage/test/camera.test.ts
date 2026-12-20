@@ -9,7 +9,7 @@ import {
 } from '../src/calculator.js';
 import { CAMERA_LAYERS, cameraLayerKbps, DEFAULT_MAX_CAMERAS } from '../src/presets.js';
 
-// Cameras in the voice channel: the table's numbers come out of
+// Cameras in the voice channel (PLANO-VOZ-TEXTO-E-CAMERA.md 6): the table's numbers come out of
 // the same formula as streams.
 
 describe('camera egress per hour (overheads off)', () => {

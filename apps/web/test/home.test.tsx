@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import i18n from '../src/i18n/index.ts';
@@ -200,5 +200,86 @@ describe('HomePage', () => {
     expect(
       await screen.findByText(/open the invite link or room link you were sent/),
     ).toBeInTheDocument();
+  });
+});
+
+describe('e-mail login with Turnstile', () => {
+  /** A stand-in for Cloudflare's script, already loaded: records each widget it renders. */
+  function fakeTurnstile() {
+    const widgets: { options: Record<string, unknown>; removed: boolean }[] = [];
+    vi.stubGlobal('turnstile', {
+      render: (_el: HTMLElement, options: Record<string, unknown>) => {
+        widgets.push({ options, removed: false });
+        return String(widgets.length - 1);
+      },
+      remove: (id: string) => {
+        const widget = widgets[Number(id)];
+        if (widget) widget.removed = true;
+      },
+    });
+    const solve = (token: string) =>
+      act(() => (widgets.at(-1)?.options['callback'] as (t: string) => void)(token));
+    return { widgets, solve };
+  }
+
+  it('renders no challenge when the instance has no site key', async () => {
+    const { widgets } = fakeTurnstile();
+    fakeApi({
+      'GET /api/health': health,
+      'GET /api/me': anonymous,
+      'GET /api/auth/policy': () => Response.json({ signup: 'open' }),
+    });
+    renderApp('/');
+    expect(await screen.findByRole('button', { name: 'Send sign-in link' })).toBeEnabled();
+    expect(widgets).toHaveLength(0);
+  });
+
+  it('waits for the challenge, sends its token, and renders a fresh one after an error', async () => {
+    const { widgets, solve } = fakeTurnstile();
+    let answer = () => Response.json({ code: 'captcha_failed' }, { status: 400 });
+    const calls = fakeApi({
+      'GET /api/health': health,
+      'GET /api/me': anonymous,
+      'GET /api/auth/policy': () => Response.json({ signup: 'open', turnstileSiteKey: 'site-key' }),
+      'POST /api/auth/email/start': () => answer(),
+    });
+    renderApp('/');
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('E-mail'), 'ana@example.com');
+    await waitFor(() => expect(widgets).toHaveLength(1));
+    expect(widgets[0]?.options).toMatchObject({
+      sitekey: 'site-key',
+      language: 'en',
+      theme: 'auto',
+    });
+    const submit = screen.getByRole('button', { name: 'Send sign-in link' });
+    expect(submit).toBeDisabled();
+
+    await solve('token-1');
+    expect(submit).toBeEnabled();
+    await user.click(submit);
+    expect(
+      await screen.findByText('The anti-bot check failed. Solve it again and resend.'),
+    ).toBeInTheDocument();
+    expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({
+      email: 'ana@example.com',
+      turnstileToken: 'token-1',
+    });
+    // The used token is gone and a new challenge replaced the old one.
+    await waitFor(() => expect(widgets).toHaveLength(2));
+    expect(widgets[0]?.removed).toBe(true);
+    expect(screen.getByRole('button', { name: 'Send sign-in link' })).toBeDisabled();
+
+    answer = () => Response.json({ sent: true }, { status: 202 });
+    await solve('token-2');
+    await user.click(screen.getByRole('button', { name: 'Send sign-in link' }));
+    expect(await screen.findByText('Check your inbox')).toBeInTheDocument();
+    expect(calls.filter((c) => c.method === 'POST').at(-1)?.body).toMatchObject({
+      turnstileToken: 'token-2',
+    });
+    // "Use another e-mail" starts with a new challenge too.
+    await user.click(screen.getByRole('button', { name: 'Use another e-mail' }));
+    await waitFor(() => expect(widgets).toHaveLength(3));
+    expect(screen.getByRole('button', { name: 'Send sign-in link' })).toBeDisabled();
   });
 });

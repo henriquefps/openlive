@@ -1,6 +1,6 @@
 # Releasing the helper
 
-The official helper builds live on the public repository's GitHub Releases, one release per
+The official helper builds live on this repository's GitHub Releases, one release per
 `helper-v<version>` tag. Each release has:
 
 | Asset                                          | Made by                                                     |
@@ -22,8 +22,8 @@ writes `helper/android.json`.
 ## Steps (maintainer)
 
 1. **Version.** Pick the helper version (`x.y.z`, usually the project version) and make sure the
-   commit to release is on `main` of the public repository (exported with `pnpm export:public`).
-2. **Tag.** In the public repository, tag that commit and push the tag:
+   commit to release is on `main`.
+2. **Tag.** Tag that commit and push the tag:
 
    ```sh
    git tag -s helper-vX.Y.Z -m "openlive-helper X.Y.Z" && git push origin helper-vX.Y.Z

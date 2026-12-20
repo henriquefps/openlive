@@ -208,7 +208,7 @@ function Clamps({ estimate }: { estimate: Estimate }) {
   );
 }
 
-/** Durable Objects against the Workers plan, from the measured group hour. */
+/** Durable Objects against the Workers plan, from the measured group hour (docs/adr/0044). */
 function WorkersNote({ workers }: { workers: WorkersEstimate }) {
   const { t, locale } = useLocale();
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });

@@ -156,7 +156,7 @@ func runMacStream(f *captureFlags) error {
 	if src.Kind == media.SourceWindow {
 		info.Kind = protocol.SourceKindWindow
 	}
-	// Always show what is being shared.
+	// Always show what is being shared (PLANO.md §8.5).
 	log.Info("sharing", "source", src.ID, "label", src.Label, "size", fmt.Sprintf("%dx%d", src.Width, src.Height))
 	if app := audioAppOf(stream); app != nil {
 		log.Info("audio from", "app", app.Name, "bundle", deref(app.Binary))

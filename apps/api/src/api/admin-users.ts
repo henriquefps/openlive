@@ -25,7 +25,7 @@ import { platformAdmin } from './admin';
 import { type AppEnv, body, type Ctx } from './context';
 import { id } from './schemas';
 
-// Platform user management: every account on the instance, the spaces
+// Platform user management (PLANO 6.4.3, 6.4.8, 14): every account on the instance, the spaces
 // it belongs to, and a platform-wide ban, sign-out and deletion. Only the platform admin, through
 // can(); every change is audited. The admin sees metadata, never stream content or IPs.
 
@@ -110,7 +110,7 @@ adminUsers.get('/admin/users/:userId', async (c) => {
 });
 
 /**
- * Cuts every live connection of the account, with the rooms computed before D1
+ * Cuts every live connection of the account (PLANO 6.4.8), with the rooms computed before D1
  * changed: its devices' room sockets are revoked (pending publications closed), every room
  * socket gets `kicked { reason }` and close 4004 (streams end, slots and queue places go), and
  * every hub socket gets error session_expired and close 4001.
@@ -310,7 +310,7 @@ adminUsers.post('/admin/users/:userId/devices/revoke', async (c) => {
 
 const deleteInput = z.strictObject({
   ban: z.boolean().optional(),
-  // What happens to the account's chat messages: deleted, or kept
+  // What happens to the account's chat messages (PLANO-VOZ-TEXTO-E-CAMERA.md 11): deleted, or kept
   // as "account removed". Default: deleted.
   messages: z.enum(['delete', 'anonymize']).optional(),
 });
@@ -325,7 +325,7 @@ async function deleteBody(c: Ctx): Promise<z.output<typeof deleteInput>> {
 
 /**
  * DELETE /api/admin/users/:userId { ban?, messages? }: deletes the account and its personal data
- * (LGPD, audited). Refused with owner_must_transfer while it owns a space (delete or
+ * (PLANO 14, LGPD; audited). Refused with owner_must_transfer while it owns a space (delete or
  * transfer those first). Its sockets close at once. With `ban`, its identities stay banned; a ban
  * recorded before is never lifted by deleting. Its chat messages are deleted, or anonymized with
  * `messages: "anonymize"`, in every room it wrote in (docs/PROTOCOL.md 7.6).

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { CycleSource } from '../../api/status.ts';
 
 // The billing cycle as the limits brake, the Cloudflare limits and the platform settings show it
-//: its dates and where they came from.
+// (docs/adr/0054): its dates and where they came from.
 
 /** "Billing cycle 11 Nov – 11 Dec: detected from your Workers Paid subscription" (end exclusive). */
 export function useCycleLine() {

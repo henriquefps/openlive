@@ -6,7 +6,7 @@ import type { TFunction } from 'i18next';
 import { formatWait } from './format.ts';
 import i18n from './index.ts';
 
-// The API and the Durable Objects return codes, never text; this is the one place
+// The API and the Durable Objects return codes, never text (PLANO 19.1); this is the one place
 // that turns a code and its parameters into a sentence.
 
 // The code list comes from the schema rather than the package's `ErrorCode` object: importing a
@@ -23,7 +23,7 @@ export type { ErrorInput };
 export function translateError(error: ErrorInput, t: TFunction = i18n.t): string {
   const { code, retryAfterMs, preset, ...params } = error;
   if (!isErrorCode(code)) return t('errors.unknown');
-  // The instance's own limits brake answers like Cloudflare's refusal, with its reason.
+  // The instance's own limits brake answers like Cloudflare's refusal, with its reason (ADR 0054).
   if (code === 'do_quota_exceeded' && (params as { reason?: unknown }).reason === 'limits_brake') {
     return t('errors.do_quota_exceeded_brake');
   }

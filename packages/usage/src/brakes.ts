@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Quota brakes 1–4: warnings at 70 %, 90 % and 100 % of
+// Quota brakes 1–4 (PLANO 15, ADR 0005, ADR 0024, ADR 0037): warnings at 70 %, 90 % and 100 % of
 // the admin's monthly limit, a separate notice once usage passes the free tier, economy mode above
 // 90 %, block of new streams at the limit with a safety margin, a grace period for running
-// streams, and the estimated cost above the free tier. Pure: returns codes, never text.
+// streams, and the estimated cost above the free tier. Pure: returns codes, never text (PLANO 19.1).
 
 import { costAboveFreeTier, FREE_TIER_GB } from './calculator.js';
 
@@ -11,7 +11,7 @@ export type QuotaMode = 'block' | 'alerts_only';
 export interface BrakeSettings {
   /** Monthly limit in GB (default: the free tier); null for an unlimited budget. */
   quotaGB: number | null;
-  /** "Block new streams" (default) or "alerts only". */
+  /** "Block new streams" (default, ADR 0005) or "alerts only". */
   mode: QuotaMode;
   /** Block when usage reaches this fraction of the limit, to absorb estimation error. */
   safetyMargin: number;
@@ -30,7 +30,7 @@ export const DEFAULT_BRAKE_SETTINGS: BrakeSettings = {
 };
 
 /**
- * Brake 3's cap: the most a stream publishes in economy mode, video and audio together.
+ * Brake 3's cap (PLANO 15): the most a stream publishes in economy mode, video and audio together.
  * Matches the calculator's "economy" stream (1080p60 at 8 Mbps).
  */
 export const ECONOMY_CAP = { maxHeight: 1080, maxBitrateKbps: 8000 } as const;
@@ -52,7 +52,7 @@ export interface QuotaState {
   usedFraction: number | null;
   source: 'estimate' | 'real';
   /**
-   * Usage is past the free tier, so Cloudflare bills it: a notice of its own, whatever
+   * Usage is past the free tier, so Cloudflare bills it (ADR 0024): a notice of its own, whatever
    * the limit, including an unlimited one.
    */
   freeTierExceeded: boolean;
@@ -62,7 +62,7 @@ export interface QuotaState {
   blockNewStreams: boolean;
   /** Running streams get a warning and end after the grace period. */
   runningStreams: { action: 'none' } | { action: 'end_after_grace'; graceMinutes: number };
-  /** Mandatory in-app cost warning. */
+  /** Mandatory in-app cost warning (ADR 0024). */
   cost: { gbAboveFree: number; usd: number };
 }
 
@@ -128,7 +128,7 @@ const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 
 /**
  * The cycle containing `now`, for a cycle that turns over on `resetDay` (1–31)
- * of each month (brake 4: follows the Cloudflare account cycle). In months
+ * of each month (PLANO 15, brake 4: follows the Cloudflare account cycle). In months
  * shorter than `resetDay` the cycle turns over on the last day.
  */
 export function billingCycle(now: Date, resetDay: number): BillingCycle {

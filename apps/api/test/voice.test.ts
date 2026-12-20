@@ -13,7 +13,7 @@ import { effectiveSettings } from '../src/room/settings';
 import { mediaKindOfMid } from '../src/rtc/sdp';
 import { DEV_DEVICE_HEADER, DEV_USER_HEADER } from '../src/room/identity';
 
-// The voice channel (docs/PROTOCOL.md 7.5): the room messages,
+// The voice channel (docs/PROTOCOL.md 7.5, PLANO-VOZ-TEXTO-E-CAMERA.md V1): the room messages,
 // the voice routes of the SFU proxy (11.2) against the fake Realtime API, moderation, the
 // capability, and the usage meter.
 
@@ -773,7 +773,7 @@ describe('usage meter', () => {
     expect(row?.gb).toBeLessThan(voiceGB(65));
     expect(row?.vm).toBe(0);
 
-    // At 100 % of the quota new streams are blocked, but voice goes on.
+    // At 100 % of the quota new streams are blocked, but voice goes on (PLANO-VOZ 9).
     const day = new Date().toISOString().slice(0, 10);
     await env.DB.prepare(
       'INSERT OR REPLACE INTO usage_daily (space_id, day, egress_gb_est, viewer_minutes, stream_minutes) VALUES (?, ?, 990, 0, 0)',

@@ -17,7 +17,7 @@ import {
 } from '../src/helper/release';
 import { addMember, call, migrate, newUser, world } from './api-helpers';
 
-// Downloading the helper from the instance: who may, the 404 before anything is
+// Downloading the helper from the instance (PLANO 17.2): who may, the 404 before anything is
 // published, the manifest checks and the download headers.
 
 beforeAll(migrate);

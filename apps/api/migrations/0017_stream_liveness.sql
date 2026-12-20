@@ -1,4 +1,4 @@
--- The instance-wide cap on concurrent live streams: stream_starts also says when a
+-- The instance-wide cap on concurrent live streams (docs/adr/0056): stream_starts also says when a
 -- stream ended and when its room last saw it live, so a go-live can count the live streams with
 -- one indexed read instead of asking every room. `seen_at` is refreshed by the room's meter flush
 -- (every 5-minute room tick) only while the cap is set; a row whose room stopped refreshing it

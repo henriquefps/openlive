@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { WatchMedia } from './media.ts';
 
-// Viewer cost brakes 5 and 6, both on by default and switchable per instance
+// Viewer cost brakes 5 and 6 (PLANO 15), both on by default and switchable per instance
 // (`viewerBrakes` in /api/me, the admin settings):
 //
 // 5. A tab that is not visible for BACKGROUND_PAUSE_MS stops receiving video. Decision: the slot

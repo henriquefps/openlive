@@ -12,7 +12,7 @@ import {
 } from '../src/voice/ducking.ts';
 import { outputKind, outputLabel, warnBoost } from '../src/voice/headphones.ts';
 
-// The voice polish: the ducking envelope, the headphones
+// The voice polish (PLANO-VOZ-TEXTO-E-CAMERA.md 8, V3): the ducking envelope, the headphones
 // guess behind the boost warning, and the one-time tips.
 
 function memory() {

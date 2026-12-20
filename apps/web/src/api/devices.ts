@@ -3,7 +3,7 @@ import type { DeviceApproveRequest, DeviceCodeInfo, DeviceList } from '@openlive
 import { queryOptions } from '@tanstack/react-query';
 import { apiGet, apiSend } from './client.ts';
 
-// Paired helpers (docs/PROTOCOL.md 11.1): the /link approval and Settings > Devices.
+// Paired helpers (PLANO 6.2, docs/PROTOCOL.md 11.1): the /link approval and Settings > Devices.
 // Only types come from the protocol package, so its validators stay out of the bundle.
 
 export const devicesQuery = queryOptions({

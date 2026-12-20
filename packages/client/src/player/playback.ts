@@ -12,7 +12,7 @@ import type { PlayerSource, Rid, StatsReportLike } from './source.ts';
 import { readStats, type StatsCounters, type StatsSample } from './stats.ts';
 import { initialWatchdog, stepWatchdog, type WatchdogState } from './watchdog.ts';
 
-// What the player does once a second while it has a source: read the stats,
+// What the player does once a second while it has a source (PLANO 10, ADR 0028): read the stats,
 // feed the stall watchdog (a stall → the source pulls again, with backoff) and, on Automatic, the
 // layer policy. Platform-free: the web's usePlaybackLoop and the app's player call `step` with the
 // report they fetched, and render what it returns.
@@ -24,9 +24,9 @@ export interface PlaybackInputs {
   quality: Quality;
   /** Frames are expected now (live, not paused, track not muted). */
   active: boolean;
-  /** Economy mode caps the stream: Automatic starts on the middle layer. */
+  /** Economy mode caps the stream (PLANO 15 brake 3): Automatic starts on the middle layer. */
   economy: boolean;
-  /** A cellular connection: Automatic starts on the middle layer too. */
+  /** A cellular connection: Automatic starts on the middle layer too (PLANO 10 "Celular"). */
   cellular: boolean;
 }
 

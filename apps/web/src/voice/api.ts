@@ -2,7 +2,7 @@
 import { createVoiceApi, type VoiceApi } from '@openlive/client';
 import { webApi } from '../api/client.ts';
 
-// The voice routes of the SFU proxy are @openlive/client's
+// The voice routes of the SFU proxy (PLANO-VOZ-TEXTO-E-CAMERA.md 4) are @openlive/client's
 // createVoiceApi on the web's cookie session.
 
 export type { VoiceApi };

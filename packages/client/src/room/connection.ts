@@ -120,7 +120,7 @@ export interface RoomState {
   error: ErrorPayload | null;
   /** The last close was do_quota_exceeded: the instance is down until Cloudflare lifts the limit. */
   quotaExceeded: boolean;
-  /** That close came from the instance's own limits brake, not from Cloudflare. */
+  /** That close came from the instance's own limits brake, not from Cloudflare (ADR 0054). */
   quotaBrake: boolean;
   /** The voice channel: who is in it, and this connection's place in it. */
   voice: SignalVoice;

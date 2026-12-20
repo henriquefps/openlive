@@ -21,7 +21,7 @@ import { ApiError } from '../errors';
 import { resolveIdentity } from '../room/identity';
 
 // Request plumbing shared by the REST routes: who is calling, body validation, and loading what
-// can() needs. Every authorization decision goes through can().
+// can() needs. Every authorization decision goes through can() (PLANO 6.4.10).
 
 export type AppEnv = { Bindings: Env };
 export type Ctx = Context<AppEnv>;
@@ -36,7 +36,7 @@ export type Ctx = Context<AppEnv>;
  * machine cannot act as its owner: no profile, sessions, invites, moderation or admin actions.
  *
  * An app token is its user on every route, with the same can() rules, but never with the
- * platform admin's powers: the instance's administration stays on the web, so a
+ * platform admin's powers (ADR 0049): the instance's administration stays on the web, so a
  * phone's token cannot ban people, change platform settings or enter suspended spaces.
  */
 export async function authenticate(
@@ -122,7 +122,7 @@ export interface SpaceScope {
 export async function loadSpace(c: Ctx, user: User, spaceId: string): Promise<SpaceScope> {
   const space = await getSpace(c.env.DB, spaceId);
   if (!space) throw new ApiError(404, 'space_not_found', { spaceId });
-  // A suspended space is closed to everyone but the platform admin who can lift it.
+  // A suspended space is closed to everyone but the platform admin who can lift it (PLANO 6.4.3).
   if (space.suspendedAt !== null && !user.isPlatformAdmin) {
     throw new ApiError(403, 'space_suspended', { spaceId });
   }
@@ -193,7 +193,7 @@ function roomManage(scope: RoomScope) {
       } as const);
 }
 
-/** Fixed rooms are managed by owners and admins; quick rooms also by their creator. */
+/** Fixed rooms are managed by owners and admins; quick rooms also by their creator (PLANO 7). */
 export function authorizeRoomManage(scope: RoomScope): void {
   const m = roomManage(scope);
   const ids = { spaceId: scope.space.id, roomId: scope.room.id };

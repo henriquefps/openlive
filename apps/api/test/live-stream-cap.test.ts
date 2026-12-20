@@ -9,7 +9,7 @@ import { BUDGET_KEY } from '../src/db/platform';
 import { STREAM_LIVENESS_MS } from '../src/usage/live-streams';
 import { ROOM_TICK_MS } from '../src/do/room';
 
-// The instance-wide cap on concurrent live streams: counted
+// The instance-wide cap on concurrent live streams (PLANO 15 brake 11, docs/adr/0056): counted
 // from stream_starts, refused with 409 instance_stream_limit_reached, never ending a live stream.
 
 beforeAll(seed);

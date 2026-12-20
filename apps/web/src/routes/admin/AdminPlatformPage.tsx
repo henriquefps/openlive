@@ -62,11 +62,11 @@ const NO_SPACE_SEARCH = { filter: 'no_space' } as const;
 const PLATFORM_LINK = { to: '/admin' } as const;
 
 /**
- * /admin and /admin/<screen>: the platform page. A list of rows in groups (this
+ * /admin and /admin/<screen>: the platform page (PLANO 6.4.3, 15). A list of rows in groups (this
  * cycle's usage, the cost protection layers with their state now, the Cloudflare limits, status,
  * spaces, accounts, setup, the settings), each opening its screen; master-detail from 1024 px
  * (components/settings). Until the setup wizard is completed or skipped, it opens the wizard
- *.
+ * (PLANO 15.1).
  */
 export function AdminPlatformPage() {
   const { t } = useTranslation();

@@ -110,7 +110,7 @@ describe('handshake', () => {
     const roomId = await newRoom({ settings: { maxViewersPerStream: 4 } });
     await roomStub(roomId).upsertStream(testStream('st_1', 10));
     const { welcome } = await Client.join(roomId, USERS.admin.id);
-    expect(welcome.protocol).toEqual({ major: 1, minor: 23 });
+    expect(welcome.protocol).toEqual({ major: 1, minor: 24 });
     expect(welcome.minProtocol).toEqual({ major: 1, minor: 0 });
     expect(Math.abs(welcome.serverTime - Date.now())).toBeLessThan(5_000);
     expect(welcome.you).toMatchObject({
@@ -188,7 +188,7 @@ describe('handshake', () => {
       payload: {
         code: 'protocol_unsupported',
         minProtocol: { major: 1, minor: 0 },
-        maxProtocol: { major: 1, minor: 23 },
+        maxProtocol: { major: 1, minor: 24 },
       },
     });
     expect((await client.closed).code).toBe(4006);
@@ -696,7 +696,7 @@ describe('admin actions (RPC)', () => {
   });
 });
 
-describe('leases in memory', () => {
+describe('leases in memory (docs/adr/0044)', () => {
   it('renews without writing until the stored expiry is LEASE_PERSIST_MS behind', async () => {
     const { roomId, streamId } = await roomWithStream(1);
     const { client } = await Client.join(roomId, USERS.member1.id);

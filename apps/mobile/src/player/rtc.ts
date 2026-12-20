@@ -16,9 +16,9 @@ import {
 } from 'react-native-webrtc';
 
 // react-native-webrtc under the shared RTC code (@openlive/client): the session is the room's one
-// SFU session, a source is one watched stream on it, and the codec choice reads the
+// SFU session (ADR 0025), a source is one watched stream on it, and the codec choice reads the
 // decoders libwebrtc lists on this device. AV1 is asked for only when that list has it; the Worker
-// still answers with H.264 when the room does not allow AV1 for the stream. The
+// still answers with H.264 when the room does not allow AV1 for the stream (docs/adr/0043). The
 // "AV1 failed on this device" flag lives for the app's run: a restart tries AV1 again.
 
 export type RnSession = RtcSession<MediaStreamTrack>;

@@ -1,6 +1,6 @@
 # Openlive protocol
 
-Protocol version: **1.23**
+Protocol version: **1.24**
 
 This document is the contract between the web app, the Worker and its Durable Objects (`RoomDO`,
 `UserHubDO`, `SpaceDO`) and the native helper. Change this document first, then the schema in
@@ -12,7 +12,7 @@ Go test suites, so both sides read the schema the same way.
 
 ## 1. Versioning
 
-- A version is `major.minor`. This document describes **1.23**.
+- A version is `major.minor`. This document describes **1.24**.
 - 1.1 adds the REST bodies of device pairing and the SFU proxy (`packages/protocol/schema/rest.json`,
   section 11) and their error codes; no message changed.
 - 1.2 adds the optional `encoder` and `layers[]` (per simulcast layer) to `helper.stats`.
@@ -31,12 +31,12 @@ Go test suites, so both sides read the schema the same way.
   The web only offers them to a helper that announced 1.8 or later (`HelperInfo.protocol`); the
   web itself ships with the Worker, and the Go helper reads an unknown preset in
   `allowedPresets` or `StreamInfo` as an opaque string.
-- 1.9 adds room capabilities: the optional `capabilities` in
+- 1.9 adds room capabilities (PLANO-VOZ-TEXTO-E-CAMERA.md §0): the optional `capabilities` in
   `RoomSettings` (`Capability`, `RoomCapabilities`), the message `room.updated`, the error code
   `capability_disabled` and its `capability` parameter. `room.updated` goes to web connections
   only (the web ships with the Worker); a helper before 1.9 reads `capability_disabled` as an
   unknown code string.
-- 1.10 adds the voice channel (section 7.5): the messages
+- 1.10 adds the voice channel (PLANO-VOZ-TEXTO-E-CAMERA.md §1–§4, section 7.5): the messages
   `voice.join`, `voice.joined`, `voice.leave`, `voice.left`, `voice.state`, `voice.updated`,
   `voice.tracks`, `voice.serverMute` and `voice.kick` (web connections only), the optional
   `welcome.voice`, `Permissions.canJoinVoice` / `canSpeak` and `RoomSettings.maxVoiceParticipants`
@@ -45,7 +45,7 @@ Go test suites, so both sides read the schema the same way.
   with the `trackId` parameter, and the voice routes of the SFU proxy (section 11.2). A room
   without voice answers voice messages with `capability_disabled { capability: voice }` (no
   separate `voice_disabled` code).
-- 1.11 adds the text chat (section 7.6): the messages
+- 1.11 adds the text chat (PLANO-VOZ-TEXTO-E-CAMERA.md §11, section 7.6): the messages
   `chat.send`, `chat.message`, `chat.edit`, `chat.edited`, `chat.delete`, `chat.deleted`,
   `chat.history`, `chat.page` and `chat.read` (web connections only), the optional
   `welcome.chat` (`ChatSummary`), `Permissions.canReadChat` / `canWriteChat`,
@@ -53,7 +53,7 @@ Go test suites, so both sides read the schema the same way.
   `ChatMessage`, the error codes `chat_message_too_long`, `chat_write_not_allowed` and
   `chat_message_not_found` with the `messageId` parameter, and the notice event `chat_mention`. A
   room without text answers chat messages with `capability_disabled { capability: text }`.
-- 1.12 adds cameras in the voice channel (section 7.7): the
+- 1.12 adds cameras in the voice channel (PLANO-VOZ-TEXTO-E-CAMERA.md §2–§6, section 7.7): the
   optional `voice.tracks.cameras` (`CameraTrack`), `VoiceParticipant.camera`,
   `Permissions.canUseCamera`, `RoomSettings.maxCameras` / `guestsCanUseCamera`, the messages
   `voice.cameraOff` and `voice.cameraStopped` (web connections only) with `CameraStopReason`, the
@@ -64,25 +64,25 @@ Go test suites, so both sides read the schema the same way.
   (`SpaceDO`), the messages `space.presence` and `space.presence.updated` (web connections only),
   the types `RoomPresence`, `VoicePresence` and `LivePresence`, and `space.presence` as a reply to
   `hello`. Rooms and hub are unchanged.
-- 1.14 adds AV1 streams (section 11.2): the type `VideoCodec`,
+- 1.14 adds AV1 streams (docs/adr/0043-av1-second-track.md, section 11.2): the type `VideoCodec`,
   the optional `Track.codec` / `PublishTrack.codec` (a stream's second video track, its top layer
   in AV1, without rids), `RoomSettings.av1Presets` (the presets that publish it, set by the
   platform admin), and the optional `SubscribeRequest.codec` / `SubscribeResponse.codec`. A viewer
   that asks for `av1` on the top layer pulls the AV1 track where the room allows it, H.264
   otherwise; older clients, which ask for nothing, keep H.264.
 - 1.15 adds the error code `do_quota_exceeded` (`503`, REST and refused WebSocket upgrades): the
-  instance hit a daily Cloudflare free-tier limit of Durable Objects. The viewer
+  instance hit a daily Cloudflare free-tier limit of Durable Objects (docs/adr/0044). The viewer
   slot lease becomes 90 s (`leaseMs` says so; clients already renew every `leaseMs / 3`).
-- 1.16 adds the helper's voice sink (section 8.4):
+- 1.16 adds the helper's voice sink (docs/adr/0045-voice-sink-out-of-app-audio.md, section 8.4):
   the optional `helper.status.voiceSink` (`VoiceSink`), `HelperStreamStatus.audioApp`
   (`HelperAudioApp`, `BrowserFamily`) and the command `helper.setVoiceOutput`. The web sends it
   only to a helper that announced 1.16 or later; an older helper answers `unknown_message_type`.
-- 1.17 adds AV1 modes: the optional `RoomSettings.av1QualityPresets`,
+- 1.17 adds AV1 modes (docs/adr/0046-av1-modes.md): the optional `RoomSettings.av1QualityPresets`,
   the presets among `av1Presets` whose AV1 track sends as much as the H.264 top layer ("AV1:
   quality"); the others save data at about 65 % of it, as in 1.14. A helper before 1.17 ignores it
   and sends every AV1 track at the data-saving rate; the Worker meters an AV1 viewer at the rate of
   the stream's preset mode.
-- 1.18 adds the mobile app's login (section 11.6): the
+- 1.18 adds the mobile app's login (docs/adr/0049-mobile-app-login-pkce.md, section 11.6): the
   instance description `GET /.well-known/openlive.json` (`InstanceInfo`, `ProtocolRange`), the
   routes `/api/app/authorize`, `/api/app/token` and `/api/app/ws-ticket` (`AppAuthorizeRequest`,
   `AppAuthorizeResponse`, `AppTokenRequest`, `AppTokenResponse`, `AppUser`,
@@ -93,7 +93,7 @@ Go test suites, so both sides read the schema the same way.
   (section 7.2). A native stream of a 3440x1440 monitor is 3440x1440, not the preset's 3840x2160.
   Clients label layers and size their estimates from it, and fall back to the preset's nominal
   layers when it is absent (a helper before 1.19).
-- 1.20 adds visual pointer pings (section 7.9): the optional
+- 1.20 adds visual pointer pings (PLANO-CONTROLE-REMOTO.md §0, section 7.9): the optional
   `pings` and `pingOverlay` in `StreamInfo`, the optional `pingOverlay` in `stream.announce`, the
   messages `stream.setPings`, `pointer.ping` and `pointer.pinged` (with `PointerStyle`,
   `PointerColor`, `PointerShape`) and the error code `pings_disabled`. A helper before 1.20 never
@@ -102,7 +102,7 @@ Go test suites, so both sides read the schema the same way.
   `helper.voiceShortcut` (helper → hub → web tabs) and `VoiceShortcutAction`. A helper before 1.21
   never sends it.
 - 1.22 adds streaming from the browser, a fallback with limited quality
-  (sections 7.2 and 11.2): the routes
+  (docs/adr/0055-browser-go-live-fallback.md, sections 7.2 and 11.2): the routes
   `POST .../browser/publish` (`BrowserPublishRequest`), `PUT .../browser/publish/renegotiate` and
   `POST .../browser/unpublish`, the optional `StreamInfo.origin` (`StreamOrigin`: `helper` or
   `browser`; absent means `helper`), the error code `browser_stream_busy`, `stream.announce`,
@@ -112,9 +112,13 @@ Go test suites, so both sides read the schema the same way.
   readable by a helper before 1.22.
 - 1.23 adds the error code `instance_stream_limit_reached` (`409`, `limit`): `POST .../publish`
   and `POST .../browser/publish` refuse a new stream while the instance already has as many
-  streams live as the platform admin's optional cap. Streams already live
+  streams live as the platform admin's optional cap (PLANO.md §15 brake 11). Streams already live
   are never ended by it. A helper before 1.23 reads it as an unknown code string; no message
   changed.
+- 1.24 adds the instance's optional login challenge (Cloudflare Turnstile): the error codes
+  `captcha_failed` and `captcha_unavailable` of `POST /api/auth/email/start`, its optional
+  `turnstileToken`, and the optional `turnstileSiteKey` of `GET /api/auth/policy`. Web and Worker
+  only; no message changed.
 - Within a major version, changes are **additive only**: new message types, new optional fields,
   new enum values, new error codes. Nothing is removed, renamed, made required or given a new
   meaning. Each addition bumps the minor version and is marked "since 1.x" here.
@@ -193,7 +197,7 @@ The first client message on every connection is `hello`:
   `minProtocol` and `serverTime` (to correct lease and expiry times for clock skew).
 - If the major version is not supported: `error { "code": "protocol_unsupported", "minProtocol",
 "maxProtocol" }`, then close with **4006**. The web shows "please reload"; the helper shows
-  "update required".
+  "update required" (PLANO.md §9.6).
 - Any other message before `hello` gets `error hello_required`.
 - A second connection of the same client (same user and same `tabId`, or same `deviceId`) to the
   same DO replaces the first one, which is closed with **4002**. A web connection without `tabId`
@@ -211,7 +215,7 @@ are exported as `PING_FRAME` and `PONG_FRAME`. Send a ping every 30 s.
 | 4001 | `Unauthenticated`     | Not authenticated, or the session or device token expired or was revoked. | `error unauthenticated` / `session_expired` |
 | 4002 | `Replaced`            | A newer connection of the same client took over.                          | —                                           |
 | 4003 | `Forbidden`           | No permission for this room (access removed while connected).             | `error forbidden`                           |
-| 4004 | `Kicked`              | Removed, banned or demoted by an admin.                                   | `kicked`                                    |
+| 4004 | `Kicked`              | Removed, banned or demoted by an admin (PLANO.md §6.4.8).                 | `kicked`                                    |
 | 4005 | `RoomClosed`          | The room was closed, archived, deleted or expired.                        | `room.closed`                               |
 | 4006 | `ProtocolUnsupported` | The client's major protocol version is not supported.                     | `error protocol_unsupported`                |
 
@@ -226,7 +230,7 @@ reply) to its dial, and the normal backoff has jitter (between half and all of t
 ## 6. Errors and codes, never text
 
 The server never sends user-facing text. Errors and events are codes with parameters, and the web
-and the helper translate them:
+and the helper translate them (PLANO.md §19.1):
 
 ```json
 {
@@ -240,89 +244,91 @@ The same flat object (`ErrorPayload`) is the body of every REST error response, 
 HTTP status. Parameters are optional fields of `ErrorPayload`; each code always sends the ones
 listed here.
 
-| Code                            | HTTP | Parameters                   | When                                                                                                                                                                                                                                                                                              |
-| ------------------------------- | ---- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `unauthenticated`               | 401  | —                            | No session or device token. Close 4001 on a socket.                                                                                                                                                                                                                                               |
-| `session_expired`               | 401  | —                            | The session or device token expired or was revoked. Close 4001.                                                                                                                                                                                                                                   |
-| `forbidden`                     | 403  | `roomId`?, `spaceId`?        | `can()` refused the action.                                                                                                                                                                                                                                                                       |
-| `hello_required`                | —    | `messageType`                | A message arrived before `hello`.                                                                                                                                                                                                                                                                 |
-| `protocol_unsupported`          | 400  | `minProtocol`, `maxProtocol` | Unsupported major version. Close 4006.                                                                                                                                                                                                                                                            |
-| `invalid_message`               | 400  | `path`                       | Not JSON, or fails the schema. `path` is a JSON Pointer into the message (`/payload/streamId`); empty when the frame is not JSON.                                                                                                                                                                 |
-| `unknown_message_type`          | —    | `messageType`                | Type unknown to this server, and the message had an `id`.                                                                                                                                                                                                                                         |
-| `rate_limited`                  | 429  | `retryAfterMs`               | Too many messages or requests.                                                                                                                                                                                                                                                                    |
-| `internal_error`                | 500  | —                            | Bug or dependency failure; safe to retry once.                                                                                                                                                                                                                                                    |
-| `room_not_found`                | 404  | `roomId`                     |                                                                                                                                                                                                                                                                                                   |
-| `room_closed`                   | 410  | `roomId`                     | The room is closed or expired.                                                                                                                                                                                                                                                                    |
-| `stream_not_found`              | 404  | `streamId`                   | Unknown or already ended.                                                                                                                                                                                                                                                                         |
-| `stream_permission_required`    | 403  | `roomId`                     | Publishing without the permission to stream.                                                                                                                                                                                                                                                      |
-| `stream_limit_reached`          | 409  | `limit`                      | The room already has its maximum of simultaneous streams.                                                                                                                                                                                                                                         |
-| `instance_stream_limit_reached` | 409  | `limit`                      | Since 1.23. The instance already has its maximum of streams live at once (the platform admin's optional cap); try again when one ends.                                                                                                                                                            |
-| `pings_disabled`                | 403  | `streamId`                   | Since 1.20. `pointer.ping` on a stream whose streamer has not allowed pings (section 7.9).                                                                                                                                                                                                        |
-| `stream_paused`                 | 409  | `streamId`                   | Since 1.6. A thumbnail upload during the privacy curtain or a pause that is not the paused placeholder (section 11.3).                                                                                                                                                                            |
-| `preset_not_allowed`            | 403  | `preset`                     | The preset is above the room's limits.                                                                                                                                                                                                                                                            |
-| `capability_disabled`           | 403  | `capability`                 | Since 1.9. The room does not have this capability (section 7.4), for example a stream message in a voice-only room.                                                                                                                                                                               |
-| `viewer_limit_reached`          | 409  | `streamId`, `limit`, `used`  | No free viewer slot; the client may `queue.join`.                                                                                                                                                                                                                                                 |
-| `viewer_limit_too_high`         | 400  | `streamId`, `limit`          | `stream.setViewerLimit` above what the room and platform allow; `limit` is the highest allowed.                                                                                                                                                                                                   |
-| `slot_not_found`                | 404  | `slotId`                     | The slot expired or was released; request a new one.                                                                                                                                                                                                                                              |
-| `offer_not_found`               | 410  | `offerId`                    | The queue offer expired or was taken.                                                                                                                                                                                                                                                             |
-| `quota_exhausted`               | 403  | —                            | The space's monthly bandwidth quota is used up.                                                                                                                                                                                                                                                   |
-| `helper_offline`                | 409  | `deviceId`                   | The target helper is not connected to the hub.                                                                                                                                                                                                                                                    |
-| `browser_stream_busy`           | 409  | `roomId`                     | Since 1.22. `POST .../browser/publish`: the caller already streams (or is publishing) from a browser tab in this room; one per user per room.                                                                                                                                                     |
-| `helper_busy`                   | 409  | `deviceId`                   | The helper is already streaming (possibly on another instance).                                                                                                                                                                                                                                   |
-| `source_not_found`              | 404  | `sourceId`                   | The source disappeared since `helper.sources`.                                                                                                                                                                                                                                                    |
-| `not_found`                     | 404  | —                            | REST: no such route.                                                                                                                                                                                                                                                                              |
-| `space_not_found`               | 404  | `spaceId`                    | Unknown or deleted space, or the caller is not a member and may not know it exists.                                                                                                                                                                                                               |
-| `member_not_found`              | 404  | `userId`                     | The user is not a member of the space.                                                                                                                                                                                                                                                            |
-| `user_not_found`                | 404  | `userId`                     | Unknown or deleted user.                                                                                                                                                                                                                                                                          |
-| `slug_taken`                    | 409  | `slug`                       | Another space (or another room of the space) already uses this slug.                                                                                                                                                                                                                              |
-| `already_member`                | 409  | —                            | Accepting an invite that would give nothing new: already a member with that role, or already able to view the room.                                                                                                                                                                               |
-| `banned`                        | 403  | `spaceId`                    | The caller is banned from the space (accepting an invite, for example).                                                                                                                                                                                                                           |
-| `owner_must_transfer`           | 409  | `spaceId` / `spaceIds`       | The owner cannot leave the space; transfer the ownership first. From `DELETE /api/admin/users/:userId`: `spaceIds`, every space it owns.                                                                                                                                                          |
-| `setting_above_ceiling`         | 400  | `path`, `limit`              | A space or room limit above the level above it. `path` is the JSON Pointer of the field, `limit` the highest allowed value.                                                                                                                                                                       |
-| `invite_not_found`              | 404  | `inviteId`?                  | Unknown invite token or id.                                                                                                                                                                                                                                                                       |
-| `invite_expired`                | 410  | —                            | The invite expired.                                                                                                                                                                                                                                                                               |
-| `invite_revoked`                | 410  | —                            | The invite was revoked.                                                                                                                                                                                                                                                                           |
-| `invite_exhausted`              | 410  | —                            | The invite reached its maximum number of uses.                                                                                                                                                                                                                                                    |
-| `join_request_not_found`        | 404  | `joinRequestId`              |                                                                                                                                                                                                                                                                                                   |
-| `join_request_decided`          | 409  | `joinRequestId`              | The join request was already approved, rejected or cancelled.                                                                                                                                                                                                                                     |
-| `origin_not_allowed`            | 403  | —                            | A state-changing REST request (or a room socket) from an origin that is not the app (CSRF check).                                                                                                                                                                                                 |
-| `auth_not_configured`           | 503  | —                            | The login method is not set up on this instance (missing Discord, Resend or session secret).                                                                                                                                                                                                      |
-| `oauth_state_invalid`           | 400  | —                            | Discord login: the `state` or the PKCE cookie is missing, expired or does not match. Sent as `?authError=` on the redirect to the app.                                                                                                                                                            |
-| `oauth_failed`                  | 502  | —                            | Discord login was cancelled or Discord refused the code. Sent as `?authError=` on the redirect.                                                                                                                                                                                                   |
-| `magic_link_invalid`            | 410  | —                            | The e-mail link is unknown, expired or already used. Sent as `?authError=` on the redirect.                                                                                                                                                                                                       |
-| `email_send_failed`             | 502  | —                            | The e-mail provider did not accept the magic-link message.                                                                                                                                                                                                                                        |
-| `session_not_found`             | 404  | `sessionId`                  | Not one of the caller's active sessions.                                                                                                                                                                                                                                                          |
-| `admin_claim_unavailable`       | 403  | —                            | No install code is set, so nobody can claim the platform admin role.                                                                                                                                                                                                                              |
-| `admin_already_claimed`         | 409  | —                            | The instance already has a platform admin.                                                                                                                                                                                                                                                        |
-| `install_code_invalid`          | 403  | —                            | The install code does not match.                                                                                                                                                                                                                                                                  |
-| `space_suspended`               | 403  | `spaceId` / `roomId`         | The platform admin suspended the space: its REST routes and rooms are closed until lifted.                                                                                                                                                                                                        |
-| `room_code_invalid`             | 404  | —                            | `POST /api/rooms/join`: no quick room has this code (`400` when the text cannot be a code).                                                                                                                                                                                                       |
-| `authorization_pending`         | 400  | —                            | Since 1.1. `POST /api/devices/token`: nobody approved the code yet; poll again after `intervalMs`.                                                                                                                                                                                                |
-| `slow_down`                     | 400  | `intervalMs`                 | Since 1.1. Polled faster than the interval; the interval grows by 5 s and `intervalMs` is the new one.                                                                                                                                                                                            |
-| `expired_token`                 | 400  | —                            | Since 1.1. The device code expired or was already exchanged; start pairing again.                                                                                                                                                                                                                 |
-| `device_code_invalid`           | 404  | —                            | Since 1.1. `/link`: no pending pairing has this user code (unknown, expired or already approved).                                                                                                                                                                                                 |
-| `device_not_found`              | 404  | `deviceId`                   | Since 1.1. Not one of the caller's paired devices.                                                                                                                                                                                                                                                |
-| `app_code_invalid`              | 400  | —                            | Since 1.18. `POST /api/app/token`: the code is unknown, used or expired, the verifier does not match, or another client or redirect URI.                                                                                                                                                          |
-| `rtc_not_configured`            | 503  | —                            | Since 1.1. The Realtime app or TURN key is not set up on this instance.                                                                                                                                                                                                                           |
-| `sfu_error`                     | 502  | —                            | Since 1.1. The SFU refused the call (HTTP error, top-level or per-track `errorCode`). Safe to retry once; the SFU's text is never forwarded.                                                                                                                                                      |
-| `sfu_session_not_found`         | 404  | `sessionId`                  | Since 1.1. The SFU session is not the caller's in this room (or was closed). For a viewer: open a new one with `POST .../session`.                                                                                                                                                                |
-| `bitrate_not_allowed`           | 403  | `limit`                      | Since 1.1. `maxBitrateKbps` above the room's limit; `limit` is the highest allowed.                                                                                                                                                                                                               |
-| `signup_invite_required`        | 403  | —                            | Since 1.4. Invite-only sign-up: a login would create an account without a valid invite or room code. Sent as `?authError=` on the redirect.                                                                                                                                                       |
-| `space_creation_restricted`     | 403  | —                            | Since 1.4. `POST /api/spaces`: only the platform admin creates spaces on this instance (platform setting `spaceCreation`).                                                                                                                                                                        |
-| `user_not_removable`            | 409  | `userId`                     | Since 1.4, no longer sent since 1.5 (`DELETE /api/admin/users/:userId` now deletes any account but its guards below).                                                                                                                                                                             |
-| `account_banned`                | 403  | —                            | Since 1.5. The account (or its Discord account or e-mail address) is banned from the instance. Sent as `?authError=` on the login redirect.                                                                                                                                                       |
-| `cannot_target_self`            | 409  | `userId`                     | Since 1.5. The platform admin cannot ban or delete their own account.                                                                                                                                                                                                                             |
-| `last_platform_admin`           | 409  | `userId`                     | Since 1.5. The instance would be left without a platform admin.                                                                                                                                                                                                                                   |
-| `voice_full`                    | 409  | `limit`                      | Since 1.10. The voice channel already has `maxVoiceParticipants` people.                                                                                                                                                                                                                          |
-| `voice_speak_not_allowed`       | 403  | —                            | Since 1.10. Unmuting or publishing a microphone without `canSpeak` (a guest where `guestsCanSpeak` is false), or while server-muted.                                                                                                                                                              |
-| `voice_not_joined`              | 409  | `userId`?                    | Since 1.10. Not in the voice channel: yours (no parameter) for `voice.state` and the voice routes, the target's (`userId`) for moderation.                                                                                                                                                        |
-| `voice_track_not_found`         | 404  | `trackId`                    | Since 1.10. `voice/subscribe`, `camera/subscribe` and `camera/layer` (1.12): not in your `voice.tracks` (left, unpublished, your own).                                                                                                                                                            |
-| `chat_message_too_long`         | 400  | `limit`                      | Since 1.11. `chat.send` / `chat.edit` above `limit` (2,000) characters, counted in code points after trimming.                                                                                                                                                                                    |
-| `chat_write_not_allowed`        | 403  | —                            | Since 1.11. Sending or editing without `canWriteChat` (a guest where `guestsCanWrite` is false).                                                                                                                                                                                                  |
-| `chat_message_not_found`        | 404  | `messageId`                  | Since 1.11. `chat.edit` / `chat.delete` / `chat.read`: no such message (deleted, expired by retention, or never existed).                                                                                                                                                                         |
-| `do_quota_exceeded`             | 503  | —                            | Since 1.15. A Durable Objects free-tier daily limit is used up (reset documented 00:00 UTC, up to 24 h). With `reason: limits_brake` (and `releasesAt`, ms; the socket closes 1013 with reason `limits_brake`) the instance's own limits brake paused it before the limit; clients wait the same. |
-| `camera_not_allowed`            | 403  | —                            | Since 1.12. `camera/publish` without `canUseCamera`: a guest where `guestsCanUseCamera` is false (the default).                                                                                                                                                                                   |
-| `camera_limit_reached`          | 409  | `limit`                      | Since 1.12. `camera/publish`: the room already has `maxCameras` cameras on (default 6); your own does not count.                                                                                                                                                                                  |
+| Code                            | HTTP | Parameters                   | When                                                                                                                                                                                                                                                                                                                   |
+| ------------------------------- | ---- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `unauthenticated`               | 401  | —                            | No session or device token. Close 4001 on a socket.                                                                                                                                                                                                                                                                    |
+| `session_expired`               | 401  | —                            | The session or device token expired or was revoked. Close 4001.                                                                                                                                                                                                                                                        |
+| `forbidden`                     | 403  | `roomId`?, `spaceId`?        | `can()` refused the action.                                                                                                                                                                                                                                                                                            |
+| `hello_required`                | —    | `messageType`                | A message arrived before `hello`.                                                                                                                                                                                                                                                                                      |
+| `protocol_unsupported`          | 400  | `minProtocol`, `maxProtocol` | Unsupported major version. Close 4006.                                                                                                                                                                                                                                                                                 |
+| `invalid_message`               | 400  | `path`                       | Not JSON, or fails the schema. `path` is a JSON Pointer into the message (`/payload/streamId`); empty when the frame is not JSON.                                                                                                                                                                                      |
+| `unknown_message_type`          | —    | `messageType`                | Type unknown to this server, and the message had an `id`.                                                                                                                                                                                                                                                              |
+| `rate_limited`                  | 429  | `retryAfterMs`               | Too many messages or requests.                                                                                                                                                                                                                                                                                         |
+| `internal_error`                | 500  | —                            | Bug or dependency failure; safe to retry once.                                                                                                                                                                                                                                                                         |
+| `room_not_found`                | 404  | `roomId`                     |                                                                                                                                                                                                                                                                                                                        |
+| `room_closed`                   | 410  | `roomId`                     | The room is closed or expired.                                                                                                                                                                                                                                                                                         |
+| `stream_not_found`              | 404  | `streamId`                   | Unknown or already ended.                                                                                                                                                                                                                                                                                              |
+| `stream_permission_required`    | 403  | `roomId`                     | Publishing without the permission to stream (PLANO.md §6.4.5).                                                                                                                                                                                                                                                         |
+| `stream_limit_reached`          | 409  | `limit`                      | The room already has its maximum of simultaneous streams.                                                                                                                                                                                                                                                              |
+| `instance_stream_limit_reached` | 409  | `limit`                      | Since 1.23. The instance already has its maximum of streams live at once (the platform admin's optional cap, PLANO.md §15 brake 11); try again when one ends.                                                                                                                                                          |
+| `pings_disabled`                | 403  | `streamId`                   | Since 1.20. `pointer.ping` on a stream whose streamer has not allowed pings (section 7.9).                                                                                                                                                                                                                             |
+| `stream_paused`                 | 409  | `streamId`                   | Since 1.6. A thumbnail upload during the privacy curtain or a pause that is not the paused placeholder (section 11.3).                                                                                                                                                                                                 |
+| `preset_not_allowed`            | 403  | `preset`                     | The preset is above the room's limits.                                                                                                                                                                                                                                                                                 |
+| `capability_disabled`           | 403  | `capability`                 | Since 1.9. The room does not have this capability (section 7.4), for example a stream message in a voice-only room.                                                                                                                                                                                                    |
+| `viewer_limit_reached`          | 409  | `streamId`, `limit`, `used`  | No free viewer slot; the client may `queue.join`.                                                                                                                                                                                                                                                                      |
+| `viewer_limit_too_high`         | 400  | `streamId`, `limit`          | `stream.setViewerLimit` above what the room and platform allow; `limit` is the highest allowed.                                                                                                                                                                                                                        |
+| `slot_not_found`                | 404  | `slotId`                     | The slot expired or was released; request a new one.                                                                                                                                                                                                                                                                   |
+| `offer_not_found`               | 410  | `offerId`                    | The queue offer expired or was taken.                                                                                                                                                                                                                                                                                  |
+| `quota_exhausted`               | 403  | —                            | The space's monthly bandwidth quota is used up (PLANO.md §15).                                                                                                                                                                                                                                                         |
+| `helper_offline`                | 409  | `deviceId`                   | The target helper is not connected to the hub.                                                                                                                                                                                                                                                                         |
+| `browser_stream_busy`           | 409  | `roomId`                     | Since 1.22. `POST .../browser/publish`: the caller already streams (or is publishing) from a browser tab in this room; one per user per room.                                                                                                                                                                          |
+| `helper_busy`                   | 409  | `deviceId`                   | The helper is already streaming (possibly on another instance, PLANO.md §9.5).                                                                                                                                                                                                                                         |
+| `source_not_found`              | 404  | `sourceId`                   | The source disappeared since `helper.sources`.                                                                                                                                                                                                                                                                         |
+| `not_found`                     | 404  | —                            | REST: no such route.                                                                                                                                                                                                                                                                                                   |
+| `space_not_found`               | 404  | `spaceId`                    | Unknown or deleted space, or the caller is not a member and may not know it exists.                                                                                                                                                                                                                                    |
+| `member_not_found`              | 404  | `userId`                     | The user is not a member of the space.                                                                                                                                                                                                                                                                                 |
+| `user_not_found`                | 404  | `userId`                     | Unknown or deleted user.                                                                                                                                                                                                                                                                                               |
+| `slug_taken`                    | 409  | `slug`                       | Another space (or another room of the space) already uses this slug.                                                                                                                                                                                                                                                   |
+| `already_member`                | 409  | —                            | Accepting an invite that would give nothing new: already a member with that role, or already able to view the room.                                                                                                                                                                                                    |
+| `banned`                        | 403  | `spaceId`                    | The caller is banned from the space (accepting an invite, for example).                                                                                                                                                                                                                                                |
+| `owner_must_transfer`           | 409  | `spaceId` / `spaceIds`       | The owner cannot leave the space; transfer the ownership first. From `DELETE /api/admin/users/:userId`: `spaceIds`, every space it owns.                                                                                                                                                                               |
+| `setting_above_ceiling`         | 400  | `path`, `limit`              | A space or room limit above the level above it (PLANO.md §6.4.6). `path` is the JSON Pointer of the field, `limit` the highest allowed value.                                                                                                                                                                          |
+| `invite_not_found`              | 404  | `inviteId`?                  | Unknown invite token or id.                                                                                                                                                                                                                                                                                            |
+| `invite_expired`                | 410  | —                            | The invite expired.                                                                                                                                                                                                                                                                                                    |
+| `invite_revoked`                | 410  | —                            | The invite was revoked.                                                                                                                                                                                                                                                                                                |
+| `invite_exhausted`              | 410  | —                            | The invite reached its maximum number of uses.                                                                                                                                                                                                                                                                         |
+| `join_request_not_found`        | 404  | `joinRequestId`              |                                                                                                                                                                                                                                                                                                                        |
+| `join_request_decided`          | 409  | `joinRequestId`              | The join request was already approved, rejected or cancelled.                                                                                                                                                                                                                                                          |
+| `origin_not_allowed`            | 403  | —                            | A state-changing REST request (or a room socket) from an origin that is not the app (CSRF check, PLANO.md §6.1).                                                                                                                                                                                                       |
+| `auth_not_configured`           | 503  | —                            | The login method is not set up on this instance (missing Discord, Resend or session secret).                                                                                                                                                                                                                           |
+| `oauth_state_invalid`           | 400  | —                            | Discord login: the `state` or the PKCE cookie is missing, expired or does not match. Sent as `?authError=` on the redirect to the app.                                                                                                                                                                                 |
+| `oauth_failed`                  | 502  | —                            | Discord login was cancelled or Discord refused the code. Sent as `?authError=` on the redirect.                                                                                                                                                                                                                        |
+| `magic_link_invalid`            | 410  | —                            | The e-mail link is unknown, expired or already used. Sent as `?authError=` on the redirect.                                                                                                                                                                                                                            |
+| `email_send_failed`             | 502  | —                            | The e-mail provider did not accept the magic-link message.                                                                                                                                                                                                                                                             |
+| `session_not_found`             | 404  | `sessionId`                  | Not one of the caller's active sessions.                                                                                                                                                                                                                                                                               |
+| `admin_claim_unavailable`       | 403  | —                            | No install code is set, so nobody can claim the platform admin role.                                                                                                                                                                                                                                                   |
+| `admin_already_claimed`         | 409  | —                            | The instance already has a platform admin.                                                                                                                                                                                                                                                                             |
+| `install_code_invalid`          | 403  | —                            | The install code does not match.                                                                                                                                                                                                                                                                                       |
+| `space_suspended`               | 403  | `spaceId` / `roomId`         | The platform admin suspended the space: its REST routes and rooms are closed until lifted.                                                                                                                                                                                                                             |
+| `room_code_invalid`             | 404  | —                            | `POST /api/rooms/join`: no quick room has this code (`400` when the text cannot be a code).                                                                                                                                                                                                                            |
+| `authorization_pending`         | 400  | —                            | Since 1.1. `POST /api/devices/token`: nobody approved the code yet; poll again after `intervalMs`.                                                                                                                                                                                                                     |
+| `slow_down`                     | 400  | `intervalMs`                 | Since 1.1. Polled faster than the interval; the interval grows by 5 s and `intervalMs` is the new one.                                                                                                                                                                                                                 |
+| `expired_token`                 | 400  | —                            | Since 1.1. The device code expired or was already exchanged; start pairing again.                                                                                                                                                                                                                                      |
+| `device_code_invalid`           | 404  | —                            | Since 1.1. `/link`: no pending pairing has this user code (unknown, expired or already approved).                                                                                                                                                                                                                      |
+| `device_not_found`              | 404  | `deviceId`                   | Since 1.1. Not one of the caller's paired devices.                                                                                                                                                                                                                                                                     |
+| `app_code_invalid`              | 400  | —                            | Since 1.18. `POST /api/app/token`: the code is unknown, used or expired, the verifier does not match, or another client or redirect URI.                                                                                                                                                                               |
+| `rtc_not_configured`            | 503  | —                            | Since 1.1. The Realtime app or TURN key is not set up on this instance.                                                                                                                                                                                                                                                |
+| `sfu_error`                     | 502  | —                            | Since 1.1. The SFU refused the call (HTTP error, top-level or per-track `errorCode`). Safe to retry once; the SFU's text is never forwarded.                                                                                                                                                                           |
+| `sfu_session_not_found`         | 404  | `sessionId`                  | Since 1.1. The SFU session is not the caller's in this room (or was closed). For a viewer: open a new one with `POST .../session`.                                                                                                                                                                                     |
+| `bitrate_not_allowed`           | 403  | `limit`                      | Since 1.1. `maxBitrateKbps` above the room's limit; `limit` is the highest allowed.                                                                                                                                                                                                                                    |
+| `signup_invite_required`        | 403  | —                            | Since 1.4. Invite-only sign-up: a login would create an account without a valid invite or room code. Sent as `?authError=` on the redirect.                                                                                                                                                                            |
+| `space_creation_restricted`     | 403  | —                            | Since 1.4. `POST /api/spaces`: only the platform admin creates spaces on this instance (platform setting `spaceCreation`).                                                                                                                                                                                             |
+| `user_not_removable`            | 409  | `userId`                     | Since 1.4, no longer sent since 1.5 (`DELETE /api/admin/users/:userId` now deletes any account but its guards below).                                                                                                                                                                                                  |
+| `account_banned`                | 403  | —                            | Since 1.5. The account (or its Discord account or e-mail address) is banned from the instance. Sent as `?authError=` on the login redirect.                                                                                                                                                                            |
+| `cannot_target_self`            | 409  | `userId`                     | Since 1.5. The platform admin cannot ban or delete their own account.                                                                                                                                                                                                                                                  |
+| `last_platform_admin`           | 409  | `userId`                     | Since 1.5. The instance would be left without a platform admin.                                                                                                                                                                                                                                                        |
+| `voice_full`                    | 409  | `limit`                      | Since 1.10. The voice channel already has `maxVoiceParticipants` people.                                                                                                                                                                                                                                               |
+| `voice_speak_not_allowed`       | 403  | —                            | Since 1.10. Unmuting or publishing a microphone without `canSpeak` (a guest where `guestsCanSpeak` is false), or while server-muted.                                                                                                                                                                                   |
+| `voice_not_joined`              | 409  | `userId`?                    | Since 1.10. Not in the voice channel: yours (no parameter) for `voice.state` and the voice routes, the target's (`userId`) for moderation.                                                                                                                                                                             |
+| `voice_track_not_found`         | 404  | `trackId`                    | Since 1.10. `voice/subscribe`, `camera/subscribe` and `camera/layer` (1.12): not in your `voice.tracks` (left, unpublished, your own).                                                                                                                                                                                 |
+| `chat_message_too_long`         | 400  | `limit`                      | Since 1.11. `chat.send` / `chat.edit` above `limit` (2,000) characters, counted in code points after trimming.                                                                                                                                                                                                         |
+| `chat_write_not_allowed`        | 403  | —                            | Since 1.11. Sending or editing without `canWriteChat` (a guest where `guestsCanWrite` is false).                                                                                                                                                                                                                       |
+| `chat_message_not_found`        | 404  | `messageId`                  | Since 1.11. `chat.edit` / `chat.delete` / `chat.read`: no such message (deleted, expired by retention, or never existed).                                                                                                                                                                                              |
+| `do_quota_exceeded`             | 503  | —                            | Since 1.15. A Durable Objects free-tier daily limit is used up (reset documented 00:00 UTC; up to 24 h, ADR 0044). With `reason: limits_brake` (and `releasesAt`, ms; the socket closes 1013 with reason `limits_brake`) the instance's own limits brake paused it before the limit (ADR 0054); clients wait the same. |
+| `captcha_failed`                | 400  | —                            | Since 1.24. `POST /api/auth/email/start` on an instance with Turnstile on: `turnstileToken` is missing, or Cloudflare did not accept it. Solve the challenge again.                                                                                                                                                    |
+| `captcha_unavailable`           | 503  | —                            | Since 1.24. `POST /api/auth/email/start`: Cloudflare could not check the challenge, so no e-mail is sent (fail closed). Try again later.                                                                                                                                                                               |
+| `camera_not_allowed`            | 403  | —                            | Since 1.12. `camera/publish` without `canUseCamera`: a guest where `guestsCanUseCamera` is false (the default).                                                                                                                                                                                                        |
+| `camera_limit_reached`          | 409  | `limit`                      | Since 1.12. `camera/publish`: the room already has `maxCameras` cameras on (default 6); your own does not count.                                                                                                                                                                                                       |
 
 Reasons carried by events are closed enums too:
 
@@ -391,7 +397,7 @@ Reasons carried by events are closed enums too:
 The streamer (or a moderator, same rule as `stream.terminate`) sets the stream's viewer limit with
 `stream.setViewerLimit`; a helper may only set its own stream's.
 
-**Streams from the browser** (since 1.22). A desktop web
+**Streams from the browser** (since 1.22, docs/adr/0055-browser-go-live-fallback.md). A desktop web
 tab may stream in place of a helper, with limited quality: it publishes through
 `POST .../browser/publish` (section 11.2) and then plays the helper's part above **on its own room
 socket**, the one whose `hello.tabId` is the publication's `tabId`:
@@ -410,11 +416,11 @@ socket**, the one whose `hello.tabId` is the publication's `tabId`:
   with `helper_disconnected`.
 - Pings (section 7.9) are never offered: a browser stream does not announce `pingOverlay`.
 
-**Usage meter**. While slots are held, the room accumulates
+**Usage meter** (PLANO.md §15 brake 1, ADR 0027). While slots are held, the room accumulates
 viewer-seconds at the bitrate of the layer each viewer pulled (the publish's `maxBitrateKbps` for
 the top layer, ~4 Mbps for the middle, ~1.2 Mbps for the low one, never above the top), plus one
 join per `subscribe`, and stream-seconds per live stream. An alarm flushes the estimate to
-`usage_daily` every 5 minutes (the room tick, every minute before 1.15) and when a
+`usage_daily` every 5 minutes (the room tick, docs/adr/0044; every minute before 1.15) and when a
 stream ends. **Quota brake** (brake 4): `publish` refuses
 new streams with `quota_exhausted` while the instance's quota state blocks them; running streams
 end with `quota_exhausted` after the grace period (10 minutes) counted from the first flush that
@@ -424,7 +430,7 @@ saw the block.
 at once across the instance (off by default). While the count is at the cap, `publish` (helper or
 browser) refuses with `409 instance_stream_limit_reached { limit }`; a stream already live is never
 ended by it, even when the admin lowers the cap. The count is the announced streams the rooms
-reported live within the last 15 minutes, so a stream counts from its
+reported live within the last 15 minutes (docs/adr/0056), so a stream counts from its
 `stream.announce`: two go-lives in the same minute may both pass the check.
 
 **Economy mode** (brake 3, since 1.6). While the instance's quota state is in economy mode (usage
@@ -438,7 +444,7 @@ layer (`subscribe` without `rid` picks it too); they may still pick another laye
 room re-reads the quota state at every meter flush (every 5 minutes while streams are live) and
 broadcasts `stream.updated` for every stream when the mode changes.
 
-**Thumbnails** (since 1.6). `thumbnailAt` is the time the stream's latest
+**Thumbnails** (PLANO.md §6.4.9, brake 7, since 1.6). `thumbnailAt` is the time the stream's latest
 thumbnail was stored, and its version; it is absent while there is none. The room bumps it (with
 `stream.updated`) on every accepted upload, drops it the moment the stream pauses (the stored image
 is deleted with it), and deletes the image when the stream ends. See section 11.3.
@@ -447,7 +453,7 @@ is deleted with it), and deletes the image when the stream ends. See section 11.
 Worker pulls the tracks onto the viewer's own SFU session for a viewer holding a slot, and the
 response of `POST /api/rtc/rooms/:id/subscribe` carries only the new `mid`s.
 
-### 7.3 Viewer slots and queue
+### 7.3 Viewer slots and queue (PLANO.md §6.4.6)
 
 Watching a stream needs a **slot**. The room counts slots exactly because the DO handles one event
 at a time.
@@ -481,7 +487,7 @@ The streamer (or a moderator) can raise or lower the stream's limit with
 `stream.setViewerLimit { streamId, limit }`, never above the room limit and the platform ceiling
 (`viewer_limit_too_high`). Lowering below `used` keeps current viewers and blocks new ones.
 
-### 7.4 Room capabilities (since 1.9)
+### 7.4 Room capabilities (since 1.9, PLANO-VOZ-TEXTO-E-CAMERA.md §0)
 
 `RoomSettings.capabilities` says what the room has: `stream` (the stream grid and player),
 `voice`, `camera` (only with voice) and `text`. At least one of `stream`, `voice` and `text` is
@@ -500,11 +506,11 @@ on. It is the room's own choice reduced by what the space and the platform allow
   without `camera`, `voice.cameraOff` and the camera routes answer
   `capability_disabled { capability: camera }`.
 
-### 7.5 Voice channel (since 1.10)
+### 7.5 Voice channel (since 1.10, PLANO-VOZ-TEXTO-E-CAMERA.md §1–§4)
 
 A room with the `voice` capability has one voice channel. Web connections only; a helper sending a
-voice message gets `forbidden`. Voice does not use viewer slots: it has its own
-limit, `RoomSettings.maxVoiceParticipants` (default 12).
+voice message gets `forbidden`. Voice does not use viewer slots (PLANO.md §6.4.6): it has its own
+limit, `RoomSettings.maxVoiceParticipants` (default 12, PLANO-VOZ-TEXTO-E-CAMERA.md §7).
 
 **Roster.** Everyone in the room sees who is in voice: `welcome.voice` (absent in a room without
 voice), then `voice.joined`, `voice.updated` and `voice.left` to every web connection. A user is
@@ -546,19 +552,19 @@ room's settings change what a connection's voice permissions are.
    everyone), and their microphone and pulls are closed. They may join again; to keep them out,
    remove them from the room.
 
-**Other ends.** Removal, ban or lost access takes the user out of voice
+**Other ends.** Removal, ban or lost access (PLANO.md §6.4.8) takes the user out of voice
 (`voice.left { reason: removed }`) before `kicked` / `forbidden` and the close. Turning the room's
 `voice` capability off takes everyone out (`voice.left { reason: capability_disabled }`, then
 `room.updated`). A room closing closes everything with `room.closed`.
 
 **Quota.** Voice keeps working when the quota blocks new streams (brake 4) and in economy mode: a
-microphone costs about 32 kbps per listener. It is still
+microphone costs about 32 kbps per listener (PLANO-VOZ-TEXTO-E-CAMERA.md §6, §9). It is still
 metered: every pulled voice track accrues 32 kbps into `usage_daily` with the same formula as
 streams.
 
 The speaking indicator is computed locally from the audio level; it never goes through the server.
 
-### 7.6 Text chat (since 1.11)
+### 7.6 Text chat (since 1.11, PLANO-VOZ-TEXTO-E-CAMERA.md §11)
 
 A room with the `text` capability has one text chat. Its messages live in the `RoomDO`'s SQLite
 and travel on the room socket. Web connections only: a helper sending a chat message gets
@@ -619,7 +625,7 @@ Turning `text` off keeps the messages under the same retention.
 in every room (`chat.deleted` to whoever is connected); `"anonymize"` keeps them without `userId`
 and with an empty `authorName`. Either way the account leaves every `mentions[]`.
 
-### 7.7 Cameras in the voice channel (since 1.12)
+### 7.7 Cameras in the voice channel (since 1.12, PLANO-VOZ-TEXTO-E-CAMERA.md §2–§7)
 
 A room with the `camera` capability (which needs `voice`) lets the people in voice turn a camera
 on. Off by default; only someone in voice (from the tab that is in voice) has one. Cameras cost
@@ -662,7 +668,7 @@ the new tab publishes again.
 request, like voice), on the low layer for the strip (the default), and switches one camera to the
 high layer with `PUT .../camera/layer` while it is enlarged (`tracks/update` on the same mid, no
 renegotiation; back to `l` when it is closed). A camera's audio is its owner's microphone: the
-client puts both in one msid stream before `setRemoteDescription`, so lip sync holds.
+client puts both in one msid stream before `setRemoteDescription` (ADR 0026), so lip sync holds.
 On a bad network the client lowers or pauses the cameras before the voice.
 
 **Meter.** Every pulled camera accrues the bitrate of the layer it is on (500 kbps for `h`, 150 kbps
@@ -717,7 +723,7 @@ hides its summary at once.
 The client subscribes only while a space's sidebar is shown, closes the socket when it is not, and
 reconnects with backoff after an abnormal close. Room sockets and the hub are unchanged.
 
-### 7.9 Visual pointer pings (since 1.20)
+### 7.9 Visual pointer pings (since 1.20, PLANO-CONTROLE-REMOTO.md §0)
 
 A viewer taps or clicks the video and the streamer sees a pulsing marker with the viewer's name at
 that point, drawn by the helper on the shared screen. Nothing is injected into the streamer's
@@ -803,7 +809,7 @@ REST (`PUT /api/streams/:id/thumbnail`) and served with a permission check.
 
 Sharing a browser window with its audio captures every playback stream of that browser, so the
 voice of the people in an Openlive voice channel played by the same browser would reach the stream
-and they would hear themselves.
+and they would hear themselves (docs/adr/0045-voice-sink-out-of-app-audio.md).
 
 - While it runs, a Linux helper keeps a virtual speaker, "Openlive – voice", and reports it in
   `helper.status.voiceSink` (`name` is the PipeWire node, `label` the description browsers list).
@@ -955,7 +961,7 @@ Defined in `packages/protocol/schema/common.json`; field-level detail is in the 
 | `UnixMs`                                               | Integer milliseconds since the epoch, UTC.                                |
 | `ProtocolVersion`                                      | `{ major ≥ 1, minor ≥ 0 }`                                                |
 | `ClientKind`                                           | `web`, `helper`                                                           |
-| `Role`                                                 | `owner`, `admin`, `member`, `guest`                                       |
+| `Role`                                                 | `owner`, `admin`, `member`, `guest` (PLANO.md §6.4.3)                     |
 | `RoomKind`                                             | `fixed`, `quick`                                                          |
 | `RoomVisibility`                                       | `space`, `restricted`                                                     |
 | `Preset`                                               | `text`, `game`, `max`, `native`, `game120`, `max120` (since 1.8)          |
@@ -981,7 +987,7 @@ Defined in `packages/protocol/schema/common.json`; field-level detail is in the 
 ## 11. REST bodies
 
 Every REST error uses `ErrorPayload` (section 6). Request and response bodies of the REST routes
-are added to the schema as the routes are implemented, starting with the first version, under
+(PLANO.md §11) are added to the schema as the routes are implemented, starting with the first version, under
 the same additive rules.
 
 The first version implements the space, member, room, room access, invite and join request routes in
@@ -1004,7 +1010,7 @@ invalid_message` with `path` pointing at the first offending field (`/settings/m
 - Quick rooms have a join code (`OL-4821-0937`: eight digits, unique among the rooms not archived,
   across spaces). `POST /api/rooms/join { code }` accepts it in any case, with or without `OL`,
   spaces or hyphens. Members of the room's space enter with their own role; anyone else signed in
-  gets a `room_access` grant that ends when the room expires. Attempts are
+  gets a `room_access` grant that ends when the room expires (PLANO.md §6.4.7). Attempts are
   limited per user and per IP (`429 rate_limited`); a closed room answers `410 room_closed`.
 - Sign-up policy (platform setting `signup`: `invite_only`, the default, or `open`). An existing
   account always signs in. A login that would create an account needs, in `invite_only` mode, a
@@ -1016,11 +1022,19 @@ invalid_message` with `path` pointing at the first offending field (`/settings/m
   (or the invite's own code, `invite_expired` and so on), and the e-mail start answers the same
   `202 { sent: true }` as always but sends nothing to an address without an account. While the
   instance has no platform admin and an install code is set, sign-up is open so the owner can
-  claim it. `GET /api/auth/policy` answers `{ signup }`, the policy in effect, without a session.
+  claim it. `GET /api/auth/policy` answers `{ signup }`, the policy in effect, without a session,
+  and since 1.24 `turnstileSiteKey` when the instance has Turnstile on.
+- Login challenge (since 1.24, optional per instance): with `TURNSTILE_SITE_KEY` and
+  `TURNSTILE_SECRET_KEY` set, `POST /api/auth/email/start { email, … }` also needs
+  `turnstileToken`, the token of a Cloudflare Turnstile widget rendered with that site key. The
+  Worker checks it with Cloudflare's siteverify (with the client IP) before any rate limit or
+  database work: missing or refused, `400 captcha_failed`; siteverify unreachable,
+  `503 captcha_unavailable`. `{ link: true }` needs no token (its signed cookie already proves a
+  Discord login). Without the two secrets nothing changes.
 - Space creation policy (platform setting `spaceCreation`: `admin_only`, the default, or
   `members`). `POST /api/spaces` answers `403 space_creation_restricted` to anyone else;
   `GET /api/me` carries `canCreateSpace`.
-- Platform user management (since 1.5), every route `403 forbidden` to
+- Platform user management (since 1.5, PLANO.md §6.4.3, §14), every route `403 forbidden` to
   anyone but the platform admin and audited (`platform.user.*`):
   - `GET /api/admin/users?query=&filter=all|no_space|banned|admins&cursor=`: live accounts,
     newest first, 50 a page (`nextCursor`, or null). Each has `id`, `displayName`, `avatarUrl`,
@@ -1054,7 +1068,7 @@ invalid_message` with `path` pointing at the first offending field (`/settings/m
 - `GET /api/me` carries the instance's quota state as codes only (`quota.level`: `ok`, `warn_70`,
   `warn_90`, `warn_100`), so every user sees the warnings; the numbers are in the admin overview.
 
-### 11.1 Device pairing (RFC 8628 style)
+### 11.1 Device pairing (PLANO.md §6.2, RFC 8628 style)
 
 Since 1.1. Bodies are in `packages/protocol/schema/rest.json` (TypeScript and Go types are
 generated from it). Shared pieces: `Device` (one entry of `DeviceList`),
@@ -1093,7 +1107,7 @@ generated from it). Shared pieces: `Device` (one entry of `DeviceList`),
    `error session_expired` and close with **4001**, and its live streams end
    (`helper_disconnected`). Someone else's device id is `404 device_not_found`.
 
-### 11.2 SFU proxy
+### 11.2 SFU proxy (PLANO.md §6.3, §11 "Proxy do SFU")
 
 Since 1.1. The Worker is the only client of the Realtime API; the app token and the TURN key
 token never leave it. Every SFU call for a room is made by that room's `RoomDO`, which owns the
@@ -1145,14 +1159,14 @@ need nothing.
 Publishing (helper):
 
 1. `POST .../ice` for ICE servers, gather, then `POST .../publish` with the offer and the local
-   tracks (a simulcast video is **one** track with its rids `f`/`h`/`q`). The room runs
+   tracks (a simulcast video is **one** track with its rids `f`/`h`/`q`, ADR 0028). The room runs
    `sessions/new` then `tracks/new` (`location: local`) with the offer and returns the SFU's
    answer. Track names are the helper's, unique within its session.
 2. Within `announceWithinMs`, `stream.announce` on the room socket (section 7.2).
 3. `PUT .../publish/renegotiate` when the helper's tracks change; `POST .../unpublish` at the end
    (`tracks/close` with `force: true` on every mid, then the stream ends with `ended_by_streamer`).
 
-Publishing (browser, since 1.22). A desktop web tab
+Publishing (browser, since 1.22, docs/adr/0055-browser-go-live-fallback.md). A desktop web tab
 streams with its **own** peer connection and SFU session, not the viewer session:
 
 1. `getDisplayMedia({ video: { frameRate }, audio: true, systemAudio: "include",
@@ -1175,7 +1189,7 @@ selfBrowserSurface: "exclude", surfaceSwitching: "include" })`; the video track 
    browser's own UI (`track.onended`) does the same. On `pagehide`:
    `navigator.sendBeacon('/api/rtc/rooms/:roomId/browser/unpublish', JSON.stringify({ sfuSessionId }))`.
 
-Watching (web):
+Watching (web, ADR 0025 and 0031):
 
 1. On entering the room: `POST .../session`, ideally with an offer carrying only a data channel.
    The room runs the TURN credential call in parallel with `sessions/new` (passing the offer) and
@@ -1188,7 +1202,7 @@ streamId, rid? }`. The room checks the slot, then pulls the stream's tracks onto
 priorityOrdering: "none", ridNotAvailable: "asciibetical" }` when the stream is simulcast, and
    the audio. The SFU's offer comes back (`requiresImmediateRenegotiation`); answer it with
    `PUT .../renegotiate`. The viewer puts audio and video in one msid stream before
-   `setRemoteDescription`.
+   `setRemoteDescription` (ADR 0026).
 3. Layer changes: `PUT .../layer { rid }` runs `tracks/update` on the same mid (no renegotiation).
 4. Stop watching: stop the stream's transceivers (`RTCRtpTransceiver.stop()`), then
    `POST .../unsubscribe`, then `slot.release`. Pulling the same stream again on the session (a
@@ -1199,7 +1213,7 @@ priorityOrdering: "none", ridNotAvailable: "asciibetical" }` when the stream is 
    `navigator.sendBeacon('/api/rtc/leave', JSON.stringify({ roomId, sessionId }))` (the body may
    arrive as `text/plain`), which closes every pulled track (`tracks/close`, `force: true`).
 
-Voice (web, since 1.10, section 7.5). The same viewer session carries the voice: no
+Voice (web, since 1.10, section 7.5). The same viewer session carries the voice (ADR 0025): no
 second peer connection.
 
 1. After `voice.joined`, add a sendonly audio transceiver (Opus, `echoCancellation`,
@@ -1227,8 +1241,8 @@ Cameras (web, since 1.12, section 7.7). Also on the viewer session:
    from the offer. Another camera device is `replaceTrack` on the same sender.
 2. For `voice.tracks` cameras, `POST .../camera/subscribe { sessionId, trackIds, rid? }` (at most 4;
    default the lowest layer; the response lists a `CameraSubscribedTrack` per pull) answered through
-   `PUT .../renegotiate`, with the camera's video and its owner's microphone in one msid stream. The room pulls with `simulcast:
-{ preferredRid, priorityOrdering: "none", ridNotAvailable: "asciibetical" }`. A camera
+   `PUT .../renegotiate`, with the camera's video and its owner's microphone in one msid stream (ADR 0026). The room pulls with `simulcast:
+{ preferredRid, priorityOrdering: "none", ridNotAvailable: "asciibetical" }` (ADR 0028). A camera
    already pulled is closed first, never pulled twice.
 3. `PUT .../camera/layer { sessionId, trackId, rid }` switches an enlarged camera to `h` and back.
 4. `POST .../camera/unsubscribe` closes pulls; `POST .../camera/unpublish` turns the camera off.
@@ -1248,10 +1262,10 @@ Realtime behaviour this relies on (measured during development):
 - TURN `generate-ice-servers` returns URLs on port 53, which browsers block.
 
 The room stores every Realtime session id it creates in D1 (`realtime_sessions`: session, space,
-room, user, kind, time) so real egress can be reconciled per space. The kind is
+room, user, kind, time) so real egress can be reconciled per space (ADR 0027). The kind is
 `publish` (a helper), `browser_publish` (a browser tab, since 1.22) or `view`.
 
-### 11.3 Stream thumbnails
+### 11.3 Stream thumbnails (PLANO.md §6.4.9, §15 brake 7)
 
 Since 1.6. While live, the helper uploads a small JPEG of what it streams every 10 s, so the room's
 cards show the stream without pulling video. A thumbnail shows the screen, so it has the stream's
@@ -1295,7 +1309,7 @@ app crops and resizes the photo to a 256 × 256 WebP before uploading it.
 - A new name or photo reaches open rooms when the person's socket reconnects (it carries them),
   and REST lists on their next fetch.
 
-### 11.4 Metrics (since 1.7)
+### 11.4 Metrics (PLANO.md §16, since 1.7)
 
 | Route                      | Body                   | Answer | Who                                        |
 | -------------------------- | ---------------------- | ------ | ------------------------------------------ |
@@ -1308,9 +1322,9 @@ names or addresses). Errors: `invalid_message`, `unauthenticated`, `forbidden` /
 `room_not_found` (as the room socket), and `rate_limited` with `retryAfterMs` beyond 10 posts a
 minute per user.
 
-### 11.6 Mobile app login (since 1.18)
+### 11.6 Mobile app login (since 1.18, docs/adr/0049-mobile-app-login-pkce.md)
 
-The mobile app connects to any instance. It signs in through the system
+The mobile app (PLANO-APP-MOBILE.md) connects to any instance. It signs in through the system
 browser, in the native-app pattern of RFC 8252 with PKCE (RFC 7636): the instance's normal login
 (Discord or e-mail), a consent page, then a redirect to `openlive://auth` with a one-time code that
 the app exchanges for an **app token**. The helper's pairing (section 11.1) is unchanged.
@@ -1363,7 +1377,7 @@ redirectUri }`. The code is consumed by the first attempt, whatever its outcome;
 4. **Using the token.** `Authorization: Bearer <token>` on the REST API. The app is its user on
    every route, with the same `can()` answers as the browser, **except the platform admin's
    powers**: `isPlatformAdmin` reads `false`, so `/api/admin/*` answers `403 forbidden` and a
-   suspended space stays closed. A request with an app token and no cookie skips the
+   suspended space stays closed (ADR 0049). A request with an app token and no cookie skips the
    Origin check (the app is not a browser; no site can make a browser send that header); with a
    cookie it gets the full check. A bearer is never retried as a cookie. The token works until it
    is revoked or goes **90 days unused** (each use moves the expiry); then `401 unauthenticated`,
@@ -1384,7 +1398,7 @@ unauthenticated`. At most 20 unused tickets per token (`429 rate_limited`). Tick
 
 ### 11.7 What happened while the app was away (additive, no protocol bump)
 
-The mobile app has no push, so when it opens after some time it asks what it missed:
+The mobile app has no push (PLANO-APP-MOBILE.md §4), so when it opens after some time it asks what it missed:
 
 1. **Unread and mentions.** `GET /api/spaces/:spaceId/chat/unread` (7.6) also answers `mentions: {
 [roomId]: number }`: how many of the unread messages mention the caller (capped at 100, rooms

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Room and space addresses (/s/friends/r/game-night). Same rule as the API's `slug`:
+// Room and space addresses (PLANO 7: /s/friends/r/game-night). Same rule as the API's `slug`:
 // lowercase letters, digits and inner hyphens, at most 48 characters.
 
 export const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])?$/;

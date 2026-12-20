@@ -19,7 +19,7 @@ import { formatDate } from '../i18n/format.ts';
 
 const route = getRouteApi('/invite/$token');
 
-/** /invite/:token: what the invite gives, then accept. */
+/** /invite/:token: what the invite gives, then accept (PLANO 6.4.7). */
 export function InvitePage() {
   const { t, i18n } = useTranslation();
   const { token } = route.useParams();

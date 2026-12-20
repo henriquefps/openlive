@@ -16,7 +16,7 @@ import type { ActiveVoice } from '../src/voice/use-voice-session.ts';
 import { VoiceEchoWarning } from '../src/voice/VoiceEchoWarning.tsx';
 import { connectedHub } from './hub-fakes.ts';
 
-// "People in voice will hear themselves in your stream" in the Go live panel, the live
+// "People in voice will hear themselves in your stream" (ADR 0045) in the Go live panel, the live
 // controls and the voice bar: shown in voice, with voice not in the helper's voice sink, while the
 // stream takes this browser's audio.
 

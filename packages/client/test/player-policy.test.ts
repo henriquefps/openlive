@@ -66,7 +66,7 @@ function run(
   return next;
 }
 
-describe('Automatic quality', () => {
+describe('Automatic quality (ADR 0028)', () => {
   it('starts on the high layer, or the middle one on a cellular connection', () => {
     expect(startLayer(LAYERS, false)).toBe('f');
     expect(startLayer(LAYERS, true)).toBe('h');
@@ -116,7 +116,7 @@ describe('Automatic quality', () => {
     expect(state.layer).toBe('q');
   });
 
-  it('judges frames the decoder drops as bad, with no loss and a fast decode', () => {
+  it('judges frames the decoder drops as bad, with no loss and a fast decode (PLANO-120FPS.md)', () => {
     // A phone on the 120 fps layer: 90 decoded, 30 dropped a second.
     const phone = { fps: 90, newFramesDecoded: 90, newFramesDropped: 30 };
     expect(judge(sample(0, phone), 120)).toBe('bad');

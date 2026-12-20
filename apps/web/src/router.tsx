@@ -36,7 +36,7 @@ export interface HomeSearch {
   returnTo?: string | undefined;
   /** An error code from a failed Discord or e-mail login, sent back by the API. */
   authError?: string | undefined;
-  /** `link_offer`: the Discord account's e-mail already has an account. */
+  /** `link_offer`: the Discord account's e-mail already has an account (PLANO 6.1). */
   auth?: string | undefined;
 }
 
@@ -91,7 +91,7 @@ const roomRoute = createRoute({
   component: lazyRouteComponent(() => import('./routes/RoomPage.tsx'), 'RoomPage'),
   validateSearch: roomSearch,
 });
-/** A room by id: for guests of a single room, who cannot see the space. */
+/** A room by id: for guests of a single room, who cannot see the space (PLANO 6.4.7). */
 const roomByIdRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/rooms/$roomId',
@@ -105,7 +105,7 @@ const inviteRoute = createRoute({
   beforeLoad: requireSignedIn,
   component: lazyRouteComponent(() => import('./routes/InvitePage.tsx'), 'InvitePage'),
 });
-/** /join/:code, the shareable link of a quick room. */
+/** /join/:code, the shareable link of a quick room (PLANO 7). */
 const joinRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/join/$code',
@@ -140,7 +140,7 @@ const settingsScreenRoute = createRoute({
     }
   },
 });
-/** /link?code=K7F-2QM: approve a helper's pairing. */
+/** /link?code=K7F-2QM: approve a helper's pairing (PLANO 6.2). */
 const linkRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/link',
@@ -152,7 +152,7 @@ const linkRoute = createRoute({
 });
 /**
  * /app/authorize?client=…&redirect_uri=openlive://auth&…: the mobile app's login asks the
- * signed-in person to allow it. The route guard keeps the whole query through login.
+ * signed-in person to allow it (ADR 0049). The route guard keeps the whole query through login.
  */
 const appAuthorizeRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -171,7 +171,7 @@ const loginVerifyRoute = createRoute({
   }),
 });
 
-/** Platform admin pages: others go to the claim page while there is no admin yet. */
+/** Platform admin pages (PLANO 6.4.3): others go to the claim page while there is no admin yet. */
 async function requirePlatformAdmin({ location }: { location: ParsedLocation }) {
   const me = await queryClient.ensureQueryData(meQuery).catch(() => null);
   if (!me) throw redirect({ to: '/', search: { returnTo: location.href } });
@@ -245,7 +245,7 @@ export interface AdminUsersSearch {
   /** The account open in the detail sheet. */
   user?: string | undefined;
 }
-/** Every account, its spaces, and the platform-wide ban and deletion. */
+/** Every account, its spaces, and the platform-wide ban and deletion (PLANO 6.4.3). */
 const adminUsersRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/admin/users',
@@ -260,7 +260,7 @@ const adminUsersRoute = createRoute({
     user: optionalString(search['user']),
   }),
 });
-/** The onboarding wizard. */
+/** The onboarding wizard (PLANO 15.1). */
 const adminSetupRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/admin/setup',

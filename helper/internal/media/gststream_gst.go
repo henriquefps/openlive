@@ -21,7 +21,7 @@ import (
 // vah264enc (and vah264lpenc) apply a new bitrate by draining and reconfiguring, which
 // resets the GOP: every change is an IDR (gst-plugins-bad 1.28 sys/va: set_property sets
 // reconf, handle_frame calls gst_va_base_enc_reset and the h264 reset_state sets
-// cur_frame_index to 0). NVENC and x264 change it in place, so only VA is gated.
+// cur_frame_index to 0). NVENC and x264 change it in place (ADR 0030), so only VA is gated.
 const vaBitrateGap = 3 * time.Second
 
 // drainTimeout bounds how long Stop waits for the encoders to finish their frames.
@@ -250,7 +250,7 @@ func gstError(msg *gst.Message) error {
 
 // SetBitrate changes one encoder's bitrate while PLAYING. nvh264enc reconfigures NVENC in
 // place and x264enc calls x264_encoder_reconfig; neither restarts or emits an IDR. The
-// VBV size is left alone. vah264enc restarts its GOP on every change, so its
+// VBV size is left alone (ADR 0030). vah264enc restarts its GOP on every change, so its
 // changes are spaced out (bitrateGate).
 func (s *gstStream) SetBitrate(rid string, kbps int) error {
 	enc, ok := s.encoders[rid]
@@ -285,7 +285,7 @@ func (s *gstStream) RequestKeyframe(rid string) error {
 //
 // An NVENC session must not be destroyed while it still has frames in flight: its
 // completion thread (in libnvcuvid) outlives the session and reads the freed session
-// memory, a SIGSEGV seconds later. Going straight to NULL flushes, which drops
+// memory, a SIGSEGV seconds later (ADR 0050). Going straight to NULL flushes, which drops
 // those frames; EOS makes the encoder wait for each of them first.
 func (s *gstStream) Stop() error {
 	s.stopOnce.Do(func() {
@@ -321,7 +321,7 @@ func (s *gstStream) Stop() error {
 // references) to the pipelines and their elements: a cycle through C that the Go
 // collector cannot see, so no pipeline was ever freed. Each one kept its elements and
 // the GstContexts they share, the GL display and the CUDA context, with their threads
-// and ~240 MiB of VRAM for a three-layer NVENC stream. Disconnecting breaks the
+// and ~240 MiB of VRAM for a three-layer NVENC stream (ADR 0051). Disconnecting breaks the
 // cycle; the references go when the collector finalizes the wrappers (collectSoon).
 func (s *gstStream) release() {
 	for _, f := range s.detach {

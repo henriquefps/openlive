@@ -27,7 +27,7 @@ function useResolutionLabel() {
 
 /**
  * The quality of a stream as two selects, resolution and frame rate, over the presets the room
- * offers: only the frame rates a resolution has a preset for are listed.
+ * offers (PLANO 9.5): only the frame rates a resolution has a preset for are listed.
  */
 export function QualitySelects({
   offers,

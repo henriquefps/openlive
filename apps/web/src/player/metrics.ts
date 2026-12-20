@@ -10,7 +10,7 @@ import {
   type WatchStart,
 } from '@openlive/client';
 
-// Playback metrics: the windows are @openlive/client's MetricsWindow; this posts them to
+// Playback metrics (PLANO 16): the windows are @openlive/client's MetricsWindow; this posts them to
 // POST /api/metrics/viewer (docs/PROTOCOL.md 11.3). One window per watched stream; the last,
 // shorter one goes out with `keepalive` when the watch view closes.
 
@@ -40,7 +40,7 @@ export interface ViewerMetricsInput {
   windowMs?: number;
 }
 
-/** Feeds the player's samples into windows and posts each one. */
+/** Feeds the player's samples into windows and posts each one (PLANO 16). */
 export function useViewerMetrics({
   target,
   sample,

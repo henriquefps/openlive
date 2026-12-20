@@ -1,6 +1,6 @@
 # Linux packaging of the helper
 
-Two release artifacts, both built by the
+Two release artifacts (PLANO.md §17.2, PLANO-OPEN-SOURCE.md §2.3), both built by the
 `release-helper` workflow on a `helper-v<version>` tag and attached to a **draft** release, with a
 `SHA256SUMS` over the release's files ([../RELEASING.md](../RELEASING.md)):
 
@@ -27,7 +27,7 @@ notifications (`run` writes a user-level entry under it when no package installe
 - `gen-third-party-notices.sh <binary> [linux|macos]`: every Go module linked into the binary (from `go version
 -m`) with its license text, then the system libraries loaded at run time. All 27 modules are
   MIT, BSD or ISC; GStreamer and GLib (LGPL) are linked dynamically and not shipped; x264 (GPL,
-  compatible with the AGPL) is only a plugin the system or the runtime provides.
+  compatible with the AGPL) is only a plugin the system or the runtime provides (PLANO.md §17.3).
 - `dev.hfps.OpenliveHelper.yml`: the Flatpak manifest.
 
 ## Build the Flatpak

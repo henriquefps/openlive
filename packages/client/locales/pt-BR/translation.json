@@ -101,7 +101,8 @@
       "sentTo": "Enviamos um link de acesso para {{email}}. Ele funciona uma vez e expira em 15 minutos.",
       "sent": "Enviamos um link de acesso para o seu e-mail. Ele funciona uma vez e expira em 15 minutos.",
       "another": "Usar outro e-mail",
-      "inviteOnly": "Este servidor é só para convidados: endereços novos só recebem o link quando vêm de um convite."
+      "inviteOnly": "Este servidor é só para convidados: endereços novos só recebem o link quando vêm de um convite.",
+      "challengeUnavailable": "A verificação anti-robô não carregou. Recarregue a página ou desative a extensão que a bloqueia."
     },
     "link": {
       "title": "Você já tem uma conta",
@@ -1662,6 +1663,8 @@
     "chat_write_not_allowed": "Convidados não podem escrever neste chat.",
     "chat_message_not_found": "Essa mensagem não existe mais.",
     "do_quota_exceeded": "Este servidor atingiu um limite diário gratuito da Cloudflare. A Cloudflare documenta a volta às 00:00 UTC, mas pode levar até 24 horas para liberar.",
+    "captcha_failed": "A verificação anti-robô falhou. Resolva de novo e reenvie.",
+    "captcha_unavailable": "A verificação anti-robô está indisponível agora. Tente de novo em alguns minutos.",
     "do_quota_exceeded_brake": "Pausado pelo freio de limites desta instância: um limite da Cloudflare está perto de acabar. Libera às 00:00 UTC, ou antes se o admin liberar."
   },
   "roles": {
