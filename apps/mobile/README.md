@@ -91,6 +91,18 @@ player (below); voice comes next.
   - `EmptyState` (icon, title, description, actions), `Skeleton`, `Separator`.
   - `PageHeader`: a compact "‹ Parent" line that is the back control, then title (or a skeleton while
     it loads), description and actions. Back goes to the PARENT level, which in the stack is the screen below.
+  - **Grouped pages** (new screens and sheets are made of these):
+    - `GroupedPage`: `TopBar` (56 px: back, title, subtitle, `IconButton`s), an `intro` line, then groups on the
+      background, with pull to refresh.
+    - `Group`: a card of rows with an `Eyebrow` title and a footnote. `leadingSize={36}` when a row starts with a
+      picture; `accessibilityRole="radiogroup"` around choices.
+    - `ListRow`: `icon` or `leading` (an `Avatar`, an `InstanceIcon` with `inRow`), title, description, `value`,
+      `trailing`, `chevron` when it opens a screen, `tone` action / strong / destructive. `ChoiceRow`: a check at the
+      end of the chosen one. `SwitchRow`: the whole row toggles. Rows draw their own hairlines.
+    - `Sheet` with `grouped`: a handle and groups on the background; `leading` puts a photo by the title.
+    - `IconButton`: a 24 px icon in a 48 px target (44 where several share a row).
+    - See them all in a development build: `adb shell am start -a android.intent.action.VIEW -d openlive://debug/kit`
+      (`src/screens/KitGalleryScreen.tsx`).
   - `Screen` (`components/ui.tsx`) wraps `PageHeader` and the scroll area; pass `backLabel` = the parent's name.
 
 ## Audio

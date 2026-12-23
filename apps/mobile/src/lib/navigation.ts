@@ -11,6 +11,7 @@ export type Route =
   | { name: 'add'; origin?: string; invite?: string }
   | { name: 'scan' }
   | { name: 'voice-debug' }
+  | { name: 'kit-gallery' }
   /** The settings of the app, with the profile on `origin` when opened from a server. */
   | { name: 'settings'; origin?: string }
   | { name: 'instance'; origin: string; invite?: string; expired?: true }
@@ -77,9 +78,7 @@ export const reset = (route: Route): Stack => [HOME, route];
 
 /** The origin a route belongs to, when it belongs to one. */
 export function originOf(route: Route): string | undefined {
-  if (route.name === 'home' || route.name === 'scan' || route.name === 'voice-debug')
-    return undefined;
-  return route.origin;
+  return 'origin' in route ? route.origin : undefined;
 }
 
 /**

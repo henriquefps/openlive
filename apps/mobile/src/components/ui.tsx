@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createContext, type ReactNode, useContext, useMemo, useState } from 'react';
-import { Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { avatarSource } from '../lib/avatar.ts';
@@ -9,12 +9,15 @@ import { Badge } from './ui/Badge.tsx';
 import { Button } from './ui/Button.tsx';
 import { Card } from './ui/Card.tsx';
 import { EmptyState } from './ui/EmptyState.tsx';
+import { Eyebrow } from './ui/Eyebrow.tsx';
+import { Group } from './ui/Group.tsx';
+import { refreshControl } from './ui/GroupedPage.tsx';
 import { Field } from './ui/Input.tsx';
 import { PageHeader } from './ui/PageHeader.tsx';
 import { Switch } from './ui/Switch.tsx';
 
 // Kept for the screens (and the voice UI) that import them from here; the kit is in ./ui/.
-export { Badge, Button, Card, Field };
+export { Badge, Button, Card, Field, Group };
 
 // The screens' shell and smaller blocks, on the hfps tokens. The reusable kit (Button, Card, Badge,
 // Input, SectionSelect, PageHeader...) is in ./ui/.
@@ -60,17 +63,7 @@ export function Screen({
         <ScrollView
           contentContainerStyle={styles.scroll}
           keyboardShouldPersistTaps="handled"
-          refreshControl={
-            onRefresh ? (
-              <RefreshControl
-                refreshing={refreshing ?? false}
-                onRefresh={onRefresh}
-                tintColor={colors.primary}
-                colors={[colors.primary]}
-                progressBackgroundColor={colors.card}
-              />
-            ) : undefined
-          }
+          refreshControl={refreshControl(colors, onRefresh, refreshing)}
         >
           {body}
         </ScrollView>
@@ -101,22 +94,43 @@ export function Heading({ children }: { children: ReactNode }) {
 }
 
 /** The instance's icon, or its first letter while there is none (or it fails to load). */
-export function InstanceIcon({ name, iconUrl }: { name: string; iconUrl?: string | undefined }) {
+export function InstanceIcon({
+  name,
+  iconUrl,
+  inRow = false,
+}: {
+  name: string;
+  iconUrl?: string | undefined;
+  /** 36 px, the letter on a neutral tile: the `leading` of a ListRow. */
+  inRow?: boolean;
+}) {
   const { colors } = useTheme();
   const [failed, setFailed] = useState(false);
   if (iconUrl && !failed) {
     return (
       <Image
         source={{ uri: iconUrl }}
-        style={styles.icon}
+        style={[styles.icon, inRow && styles.iconInRow]}
         onError={() => setFailed(true)}
         accessibilityIgnoresInvertColors
       />
     );
   }
   return (
-    <View style={[styles.icon, { backgroundColor: colors.primary }]}>
-      <Text style={[styles.iconLetter, { color: colors.primaryForeground }]}>
+    <View
+      style={[
+        styles.icon,
+        inRow && styles.iconInRow,
+        { backgroundColor: inRow ? colors.muted : colors.primary },
+      ]}
+    >
+      <Text
+        style={[
+          styles.iconLetter,
+          inRow && styles.iconLetterInRow,
+          { color: inRow ? colors.foreground : colors.primaryForeground },
+        ]}
+      >
         {name.slice(0, 1).toUpperCase()}
       </Text>
     </View>
@@ -199,13 +213,12 @@ export function Avatar({
   );
 }
 
-/** A section label above a group (the web's eyebrow: the only small uppercase text). */
+/** An Eyebrow with room above it, for the screens that are not a GroupedPage yet. */
 export function SectionLabel({ children }: { children: ReactNode }) {
-  const { colors } = useTheme();
   return (
-    <Text accessibilityRole="header" style={[styles.eyebrow, { color: colors.mutedForeground }]}>
-      {children}
-    </Text>
+    <View style={styles.sectionLabel}>
+      <Eyebrow>{children}</Eyebrow>
+    </View>
   );
 }
 
@@ -240,18 +253,8 @@ export function Empty({ title, hint }: { title: string; hint?: string | undefine
   return <EmptyState title={title} description={hint} />;
 }
 
-/** A card of settings rows, separated by hairlines. */
-export function Group({ children }: { children: ReactNode }) {
-  const { colors } = useTheme();
-  return (
-    <View style={[styles.group, { backgroundColor: colors.card, borderColor: colors.border }]}>
-      {children}
-    </View>
-  );
-}
-
 /**
- * One row of a Group: a label (with a small line under it), what is set at the right, and
+ * The previous row of a Group (new screens use ListRow, ChoiceRow and SwitchRow): a label (with a small line under it), what is set at the right, and
  * optionally a control under them (`below`, for the choices that need the width).
  */
 export function SettingRow({
@@ -372,7 +375,6 @@ export function Row({ children }: { children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  group: { borderWidth: 1, borderRadius: radius.card, overflow: 'hidden' },
   settingRow: { minHeight: 56, paddingHorizontal: 14, paddingVertical: 10, gap: 10 },
   settingRowLine: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   rowText: { flex: 1, gap: 2 },
@@ -431,14 +433,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   iconLetter: { fontFamily: font.semibold, fontSize: 18 },
+  iconInRow: { width: 36, height: 36, borderRadius: 10 },
+  iconLetterInRow: { fontSize: 15 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  eyebrow: {
-    fontFamily: font.medium,
-    fontSize: 12,
-    letterSpacing: 0.96,
-    textTransform: 'uppercase',
-    marginTop: 6,
-  },
+  sectionLabel: { marginTop: 6 },
   liveDot: { width: 8, height: 8, borderRadius: 4 },
   badge: {
     minWidth: 22,

@@ -91,6 +91,7 @@ const TEXT = [
   ['mutedForeground', 'muted'],
   ['secondaryForeground', 'secondary'],
   ['accentForeground', 'accent'],
+  ['primary', 'card'],
   ['primaryForeground', 'primary'],
   ['liveForeground', 'live'],
   ['destructive', 'card'],

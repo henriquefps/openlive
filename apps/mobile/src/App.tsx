@@ -32,6 +32,7 @@ import {
 import { AddInstanceScreen } from './screens/AddInstanceScreen.tsx';
 import { HomeScreen } from './screens/HomeScreen.tsx';
 import { InstanceScreen } from './screens/InstanceScreen.tsx';
+import { KitGalleryScreen } from './screens/KitGalleryScreen.tsx';
 import { RoomScreen } from './screens/RoomScreen.tsx';
 import { ScanScreen } from './screens/ScanScreen.tsx';
 import { SettingsScreen } from './screens/SettingsScreen.tsx';
@@ -69,6 +70,9 @@ export default function App() {
 const ADD: Route = { name: 'add' };
 const SCAN: Route = { name: 'scan' };
 const VOICE_DEBUG: Route = { name: 'voice-debug' };
+/** The kit's pieces on a phone, in development builds. */
+const KIT_GALLERY: Route = { name: 'kit-gallery' };
+const KIT_GALLERY_URL = 'openlive://debug/kit';
 
 function Navigator() {
   const { dark, colors } = useTheme();
@@ -159,6 +163,7 @@ function Navigator() {
   useEffect(() => {
     if (!ready) return;
     const handle = (url: string | null | undefined) => {
+      if (__DEV__ && url === KIT_GALLERY_URL) return setStack(resetStack(KIT_GALLERY));
       const link = url ? parseAppLink(url) : null;
       if (link?.kind === 'join') followRef.current(link);
     };
@@ -220,6 +225,9 @@ function Navigator() {
       break;
     case 'voice-debug':
       screen = <VoiceDebugScreen onBack={pop} />;
+      break;
+    case 'kit-gallery':
+      screen = <KitGalleryScreen onBack={pop} />;
       break;
     case 'settings':
       screen = (
