@@ -240,9 +240,12 @@ export function PhoneTile({
 /** Everyone in voice in one row. Whoever speaks out of sight waits at the right edge. */
 export function PeopleStrip({
   people,
+  compact = false,
   onOpen,
 }: {
   people: readonly PhonePerson[];
+  /** A short screen: a face made large is not as large. */
+  compact?: boolean;
   onOpen: (person: PhonePerson) => void;
 }) {
   const { t } = useTranslation();
@@ -283,7 +286,9 @@ export function PeopleStrip({
           <PhoneTile
             key={p.participant.userId}
             person={p}
-            className={p.enlarged ? 'h-38 w-[16.875rem]' : 'h-15 w-20'}
+            className={
+              !p.enlarged ? 'h-15 w-20' : compact ? 'h-24 w-[10.625rem]' : 'h-38 w-[16.875rem]'
+            }
             onOpen={() => onOpen(p)}
           />
         ))}

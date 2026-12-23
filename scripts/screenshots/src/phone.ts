@@ -253,7 +253,7 @@ const STATES: State[] = [
     },
   },
   // 5. Faces.
-  { name: 'faces', run: (c) => c.open('hangout', { voice: true, edit: caps({ text: true }) }) },
+  { name: 'faces', run: (c) => c.open('movie-night', { voice: true, edit: noStreams }) },
   {
     name: 'faces-chat',
     sizes: upright,
@@ -392,7 +392,6 @@ const STATES: State[] = [
       await watching(c);
       viewers(c, 6, kind === 'queue' ? 3 : 0);
       const streamId = c.stream();
-      c.send('slot.released', { streamId, slotId: 'any', reason: 'expired' });
       if (kind === 'queue') c.send('queue.position', { streamId, position: 2, length: 3 });
       if (kind === 'offer') {
         c.send('queue.offer', { streamId, offerId: 'of_1', expiresAt: Date.now() + 26_000 });
@@ -645,23 +644,11 @@ export async function phoneStudio({ out, assets }: { out: string; assets: Assets
     await say(others.eva, 'Much better, thanks');
   }
 
-  let moved = false;
   async function take(what: { only: string; sizes: Size[]; themes: Theme[] }) {
     const only = new RegExp(what.only);
     const { sizes, themes } = what;
     const states = STATES.filter((s) => only.test(s.name));
-    const inTurn = [
-      ...states.filter((s) => s.name !== 'faces'),
-      ...states.filter((s) => s.name === 'faces'),
-    ];
-    for (const state of inTurn) {
-      if (state.name === 'faces' && !moved) {
-        moved = true;
-        for (const user of ['bruno', 'diego', 'eva', 'felipe', 'ana'] as const) {
-          await inVoice(others[user], 'hangout', user !== 'ana');
-        }
-        await speak(others.diego, true);
-      }
+    for (const state of states) {
       for (const size of (state.sizes ?? (['360x800', '360x640', '800x360'] as Size[])).filter(
         (s) => sizes.includes(s),
       )) {

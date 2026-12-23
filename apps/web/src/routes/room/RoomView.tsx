@@ -381,7 +381,8 @@ export function RoomView({ roomId, space }: { roomId: string; space: Space | nul
         : // Out of voice, who is in it is in the row at the bottom.
           !inVoiceHere && !cameraOn
           ? 'none'
-          : short(STRIP_MIN_REM)
+          : // A face made large stays, in a lower strip.
+            short(STRIP_MIN_REM) && camera.state.enlarged === null
             ? 'photos'
             : 'strip';
   const watched = streams.find((s) => s.id === watch);
@@ -398,7 +399,9 @@ export function RoomView({ roomId, space }: { roomId: string; space: Space | nul
     else openStream(null);
   };
   const leaveByArrow = () => stopWatching('leave');
-  const moreStreams = others > 0 && (
+  // An offered slot has the line to itself: it is held for 30 s.
+  const offered = watch !== undefined && state.access[watch]?.kind === 'offer';
+  const moreStreams = others > 0 && !offered && (
     <Button
       variant="outline"
       className={cn(
@@ -411,8 +414,28 @@ export function RoomView({ roomId, space }: { roomId: string; space: Space | nul
       data-testid="more-streams"
     >
       <BroadcastIcon aria-hidden />
-      {t('room.phone.more', { count: others })}
+      {/* With larger letters the number alone, so the streamer's name keeps its place. */}
+      {rootFontSize() > 18 ? others : t('room.phone.more', { count: others })}
     </Button>
+  );
+  // Sideways the chat opens beside the stage, from the video or from the header.
+  const chatButton = wide && sideChat && !phoneChat && (
+    <VideoButton
+      onClick={() => showChat(true)}
+      aria-label={
+        chat.state.unread > 0
+          ? `${t('chat.open')} (${t('chat.unread', { count: chat.state.unread })})`
+          : t('chat.open')
+      }
+      data-testid="chat-toggle"
+    >
+      <ChatCircleIcon />
+      {chat.state.unread > 0 && (
+        <Badge variant="secondary" className="absolute top-0.5 -right-1 h-5 px-1.5">
+          {unreadLabel(chat.state.unread)}
+        </Badge>
+      )}
+    </VideoButton>
   );
   const phoneMenu = <MenuButton onClick={open.menu} />;
   const voiceDock = inVoiceHere && voice.client && (
@@ -453,24 +476,7 @@ export function RoomView({ roomId, space }: { roomId: string; space: Space | nul
         actions: typing ? null : (
           <>
             {moreStreams}
-            {sideChat && !phoneChat && (
-              <VideoButton
-                onClick={() => showChat(true)}
-                aria-label={
-                  chat.state.unread > 0
-                    ? `${t('chat.open')} (${t('chat.unread', { count: chat.state.unread })})`
-                    : t('chat.open')
-                }
-                data-testid="chat-toggle"
-              >
-                <ChatCircleIcon />
-                {chat.state.unread > 0 && (
-                  <Badge variant="secondary" className="absolute top-0.5 -right-1 h-5 px-1.5">
-                    {unreadLabel(chat.state.unread)}
-                  </Badge>
-                )}
-              </VideoButton>
-            )}
+            {chatButton}
           </>
         ),
         // With the chat open they sit under the video, beside the people.
@@ -513,6 +519,7 @@ export function RoomView({ roomId, space }: { roomId: string; space: Space | nul
       }
       parent={parent}
       here={state.members.length}
+      actions={chatButton}
       onPeople={open.people}
       onMenu={open.menu}
     />

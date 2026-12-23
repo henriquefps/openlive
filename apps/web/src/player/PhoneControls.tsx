@@ -32,7 +32,7 @@ export function VideoButton({ className, ...props }: ComponentProps<'button'>) {
     <button
       type="button"
       className={cn(
-        'relative flex size-12 shrink-0 items-center justify-center rounded-full outline-none hover:bg-player-foreground/15 focus-visible:ring-3 focus-visible:ring-ring disabled:opacity-55 aria-pressed:bg-player-foreground/20 [&_svg]:size-6',
+        'relative flex size-[48px] shrink-0 items-center justify-center rounded-full outline-none hover:bg-player-foreground/15 focus-visible:ring-3 focus-visible:ring-ring disabled:opacity-55 aria-pressed:bg-player-foreground/20 [&_svg]:size-[24px]',
         className,
       )}
       {...props}

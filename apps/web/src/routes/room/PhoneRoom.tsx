@@ -26,6 +26,7 @@ export function PhoneHeader({
   subtitle,
   parent,
   here = null,
+  actions,
   onPeople,
   onMenu,
 }: {
@@ -35,6 +36,8 @@ export function PhoneHeader({
   parent: Crumb | undefined;
   /** People in the room; null while it loads. */
   here?: number | null;
+  /** Before the count (the chat, sideways). */
+  actions?: ReactNode;
   onPeople?: () => void;
   onMenu?: () => void;
 }) {
@@ -45,7 +48,7 @@ export function PhoneHeader({
         <Button
           variant="ghost"
           size="icon"
-          className="size-12 rounded-full [&_svg]:size-6!"
+          className="size-[48px] rounded-full [&_svg]:size-[24px]!"
           asChild
         >
           <Link
@@ -66,6 +69,7 @@ export function PhoneHeader({
           <p className="truncate text-[0.8125rem] leading-snug text-muted-foreground">{subtitle}</p>
         )}
       </div>
+      {actions}
       {here !== null && (
         <Button
           variant="ghost"
@@ -90,7 +94,7 @@ export function MenuButton({ onClick }: { onClick: () => void }) {
     <Button
       variant="ghost"
       size="icon"
-      className="size-12 rounded-full [&_svg]:size-6!"
+      className="size-[48px] rounded-full [&_svg]:size-[24px]!"
       onClick={onClick}
       aria-label={t('room.phone.menu')}
       aria-haspopup="dialog"

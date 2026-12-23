@@ -322,6 +322,7 @@ export function RoomStage({
           <div className={cn('flex shrink-0 items-center', phone.wide && 'pt-1')}>
             <div {...listProps} className="min-w-0 flex-1">
               <PeopleStrip
+                compact={phone.compact}
                 people={stripOrder(persons.map(phonePerson))}
                 onOpen={(p) =>
                   p.enlarged ? cameras?.client?.enlarge(null) : phone.onPerson(p.participant.userId)

@@ -187,7 +187,7 @@ export function WatchPanel({
     : viewers
       ? t('room.phone.slots', viewers)
       : null;
-  const where = [phone?.room, slots].filter(Boolean).join(' · ');
+  const where = offered ? slots : [phone?.room, slots].filter(Boolean).join(' · ');
 
   return (
     <section

@@ -59,7 +59,8 @@ function RoundButton({
       // The keyboard stays open while typing: the field keeps the focus.
       onMouseDown={(event) => event.preventDefault()}
       className={cn(
-        'flex size-12 shrink-0 items-center justify-center rounded-full border outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-55 [&_svg]:size-6',
+        // In px: they hold no words, and five must fit 360 px whatever the letters' size.
+        'flex size-[48px] shrink-0 items-center justify-center rounded-full border outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-55 [&_svg]:size-[24px]',
         surface === 'dock' ? 'bg-card' : 'border-transparent hover:bg-player-foreground/15',
         off && 'border-transparent bg-foreground text-background hover:bg-foreground',
         className,
@@ -253,7 +254,7 @@ export function VoiceDock({
       <div
         role="toolbar"
         aria-label={t('voice.controls')}
-        className="flex min-h-16 items-center justify-between gap-1.5 px-3.5"
+        className="flex min-h-16 items-center justify-between gap-1.5 px-[14px]"
       >
         <MicButton client={client} state={state} wide />
         <DeafenButton client={client} state={state} />
