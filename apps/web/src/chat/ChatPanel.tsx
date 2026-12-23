@@ -964,7 +964,7 @@ function Composer({
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate">{person.name}</span>
                 {person.twin && (
-                  <span className="truncate text-[0.8125rem] text-muted-foreground">
+                  <span className="text-[0.8125rem] text-muted-foreground">
                     {t('chat.mentionTwin', {
                       role: t(`roles.${person.twin.role}`),
                       date: formatDate(person.twin.since, i18n.language, {
