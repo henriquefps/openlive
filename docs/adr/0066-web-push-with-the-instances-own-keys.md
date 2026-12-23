@@ -1,6 +1,6 @@
 # 0066. Web Push for the web app, with the instance's own keys
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-23
 - Source: Henrique's request on 2026-12-23; extends ADR 0063, amends ADR 0022, builds on ADRs 0044, 0047 and 0058
 
