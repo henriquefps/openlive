@@ -6,10 +6,11 @@ import { AppState, PermissionsAndroid, Platform } from 'react-native';
 import { useApi } from '../hooks.ts';
 import i18n from '../i18n/index.ts';
 import { base64url } from '../lib/base64url.ts';
+import { customIcon, serverLabel } from '../lib/host.ts';
 import type { SavedInstance } from '../lib/storage.ts';
 import { useInstances } from '../state.tsx';
 import { androidPermissions } from '../voice-native/native.ts';
-import { type NativePush, type PushChoice, PushRegistry } from './registry.ts';
+import { type NativePush, type PushChoice, type PushLook, PushRegistry } from './registry.ts';
 
 export const push = new PushRegistry({
   native:
@@ -48,31 +49,43 @@ export function PushRegistration() {
     .map((i) => <ServerPush key={`${i.origin}/${i.user?.userId}`} server={i} />);
 }
 
-function ServerPush({ server: { origin, name } }: { server: SavedInstance }) {
+function usePushLook(server: SavedInstance): PushLook {
+  const { instances } = useInstances();
+  return {
+    name: serverLabel(server, instances),
+    iconUrl: customIcon(server.origin, server.iconUrl),
+  };
+}
+
+function ServerPush({ server }: { server: SavedInstance }) {
+  const { origin } = server;
+  const { name, iconUrl } = usePushLook(server);
   const api = useApi(origin);
   useEffect(() => {
     if (!api) return;
-    void push.sync(origin, name, api);
+    void push.sync(origin, { name, iconUrl }, api);
     // Back from Android's settings, or with a network again.
     const subscription = AppState.addEventListener('change', (state) => {
       const { status } = push.view(origin);
       if (state === 'active' && (status === 'blocked' || status === 'error')) {
-        void push.sync(origin, name, api);
+        void push.sync(origin, { name, iconUrl }, api);
       }
     });
     return () => subscription.remove();
-  }, [api, origin, name]);
+  }, [api, origin, name, iconUrl]);
   return null;
 }
 
 /** One server's notifications for the settings: their state, and the switches. */
-export function usePush({ origin, name }: SavedInstance) {
+export function usePush(server: SavedInstance) {
+  const { origin } = server;
+  const look = usePushLook(server);
   const api = useApi(origin);
   const view = useSyncExternalStore(push.subscribe, () => push.view(origin));
   return {
     ...view,
     choose: (patch: Partial<PushChoice>) => {
-      if (api) void push.choose(origin, name, api, patch);
+      if (api) void push.choose(origin, look, api, patch);
     },
   };
 }

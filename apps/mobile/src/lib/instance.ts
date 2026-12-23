@@ -58,14 +58,18 @@ function isVersion(value: unknown): value is ProtocolVersion {
   );
 }
 
+/** Marks that hide in a text or turn it around, to pass for another name. */
+// eslint-disable-next-line no-control-regex
+const INVISIBLE = /[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
+
 /** The body of /.well-known/openlive.json when it has every field the app reads, else null. */
 export function parseInstanceInfo(body: unknown): InstanceInfo | null {
   if (typeof body !== 'object' || body === null) return null;
   const b = body as Record<string, unknown>;
+  const name = typeof b.name === 'string' ? b.name.replace(INVISIBLE, ' ').trim() : '';
   const protocol = b.protocol as Record<string, unknown> | undefined;
   if (
-    typeof b.name !== 'string' ||
-    b.name.trim() === '' ||
+    name === '' ||
     typeof b.version !== 'string' ||
     typeof b.commit !== 'string' ||
     typeof protocol !== 'object' ||
@@ -78,7 +82,7 @@ export function parseInstanceInfo(body: unknown): InstanceInfo | null {
     return null;
   }
   const info: InstanceInfo = {
-    name: b.name.trim(),
+    name,
     version: b.version,
     commit: b.commit,
     protocol: { min: protocol.min, max: protocol.max },

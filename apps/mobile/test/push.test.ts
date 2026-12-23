@@ -72,7 +72,8 @@ const start = () =>
     newKey: () => `olp_${'k'.repeat(43)}`,
   });
 
-const sync = (push: PushRegistry, server: FakeServer) => push.sync(server.origin, 'S', server.api);
+const sync = (push: PushRegistry, server: FakeServer) =>
+  push.sync(server.origin, { name: 'S' }, server.api);
 
 describe('push registration', () => {
   it('registers with every server through its own project, once', async () => {
@@ -105,15 +106,15 @@ describe('push registration', () => {
     const a = new FakeServer(A, project('pa'));
     const push = start();
     await sync(push, a);
-    await push.choose(A, 'S', a.api, { streams: false });
+    await push.choose(A, { name: 'S' }, a.api, { streams: false });
     expect(a.device).toMatchObject({ mentions: true, streams: false });
-    await push.choose(A, 'S', a.api, { on: false });
+    await push.choose(A, { name: 'S' }, a.api, { on: false });
     expect(a.device).toBeNull();
     const next = start();
     await sync(next, a);
     expect(a.device).toBeNull();
     expect(next.view(A).status).toBe('off');
-    await next.choose(A, 'S', a.api, { on: true });
+    await next.choose(A, { name: 'S' }, a.api, { on: true });
     expect(a.device).toMatchObject({ mentions: true, streams: false });
   });
 
@@ -122,7 +123,7 @@ describe('push registration', () => {
     const push = start();
     await sync(push, a);
     a.down = true;
-    await push.choose(A, 'S', a.api, { on: false });
+    await push.choose(A, { name: 'S' }, a.api, { on: false });
     a.down = false;
     await sync(start(), a);
     expect(a.device).toBeNull();

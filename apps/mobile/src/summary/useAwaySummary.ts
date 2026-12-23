@@ -3,6 +3,7 @@ import { chatActivity, listRooms, listSpaces, recentStreams } from '@openlive/cl
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
+import { serverLabel } from '../lib/host.ts';
 import { useInstances } from '../state.tsx';
 import { loadServerSummary } from './load.ts';
 import { nonEmpty, type ServerSummary, wasAway } from './model.ts';
@@ -47,7 +48,7 @@ export function useAwaySummary(): { summary: ServerSummary[]; dismiss: () => voi
         if (!api) return null;
         return loadServerSummary(
           instance.origin,
-          instance.name,
+          serverLabel(instance, latest.current.instances),
           {
             spaces: () => listSpaces(api),
             rooms: (spaceId) => listRooms(api, spaceId),

@@ -22,7 +22,10 @@ one screen (below).
   the code at `POST /api/app/token` for an **app token** (docs/PROTOCOL.md, section 11.6). The
   consent page names the phone by its model.
 - **Several instances**, each with its own token in the Android Keystore (expo-secure-store).
-  Tap an instance on the list to switch to it; its screen shows who is signed in and their spaces.
+  Tap an instance on the list to switch to it; its screen shows their spaces. Signing out and
+  removing it are at the end of the settings that its avatar opens, or behind the dots when signed out.
+- **Name and icon** come from the instance (ADR 0064) and are read again whenever the app opens
+  (`src/server-info.tsx`). A name proves nothing: the address is shown with it (`src/lib/host.ts`).
 - **Sign out** revokes the token on the instance (`DELETE /api/app/token`) and forgets it. A token
   that was revoked in Settings → Sessions or expired (`401`) asks you to sign in again.
 - **Invites**: after a join link, the instance screen shows the invite and accepts it.
@@ -56,7 +59,7 @@ one screen (below).
   `openlive.language`, and the push-to-talk default (the shared
   voice prefs, `openlive.voice`). They live in `voicePrefsStore` (`src/voice/store.ts`), so other
   personal prefs (the notices) can use the same store.
-- **Sign out**, alone at the end, asks first, as signing out and **Remove this server** do on the server's screen.
+- **Sign out** and **Remove this server**, at the end, ask first (`screens/ServerActions.tsx`).
 
 ## Spaces list, join by code and room menu
 

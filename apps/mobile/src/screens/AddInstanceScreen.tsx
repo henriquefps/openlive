@@ -128,7 +128,7 @@ export function AddInstanceScreen({
             footnote={check.compat.ok && known ? t('add.alreadyAdded') : undefined}
           >
             <ListRow
-              leading={<InstanceIcon inRow name={check.info.name} iconUrl={check.info.iconUrl} />}
+              leading={<InstanceIcon origin={check.origin} iconUrl={check.info.iconUrl} />}
               title={check.info.name}
               description={[
                 hostOf(check.origin),

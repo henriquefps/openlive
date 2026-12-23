@@ -400,7 +400,7 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 253,
-          "description": "The instance's name: its host name until instances can be named."
+          "description": "The name the admin gave the instance, or its host name. Clients show the host next to it: two instances can carry the same name."
         },
         "iconUrl": {
           "type": "string",

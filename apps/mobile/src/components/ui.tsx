@@ -3,6 +3,8 @@ import { createContext, type ReactNode, useContext, useMemo, useState } from 're
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
+import logo from '../../assets/icon.png';
+import { customIcon } from '../lib/host.ts';
 import { avatarSource } from '../lib/avatar.ts';
 import { font, radius, useTheme } from '../theme.ts';
 import { Badge } from './ui/Badge.tsx';
@@ -93,47 +95,31 @@ export function Heading({ children }: { children: ReactNode }) {
   return <Text style={[styles.heading, { color: colors.foreground }]}>{children}</Text>;
 }
 
-/** The instance's icon, or its first letter while there is none (or it fails to load). */
+const RESIZE = 'resize';
+
+/** The server's own icon, or the Openlive logo from the app (also when the icon does not load). */
 export function InstanceIcon({
-  name,
+  origin,
   iconUrl,
-  inRow = false,
+  size = 36,
 }: {
-  name: string;
+  origin: string;
   iconUrl?: string | undefined;
-  /** 36 px, the letter on a neutral tile: the `leading` of a ListRow. */
-  inRow?: boolean;
+  /** 36 as the `leading` of a ListRow. */
+  size?: number;
 }) {
-  const { colors } = useTheme();
-  const [failed, setFailed] = useState(false);
-  if (iconUrl && !failed) {
-    return (
-      <Image
-        source={{ uri: iconUrl }}
-        style={[styles.icon, inRow && styles.iconInRow]}
-        onError={() => setFailed(true)}
-        accessibilityIgnoresInvertColors
-      />
-    );
-  }
+  const uri = customIcon(origin, iconUrl);
+  // The address that failed: a new icon has a new one, and gets its own try.
+  const [failed, setFailed] = useState<string>();
   return (
-    <View
-      style={[
-        styles.icon,
-        inRow && styles.iconInRow,
-        { backgroundColor: inRow ? colors.muted : colors.primary },
-      ]}
-    >
-      <Text
-        style={[
-          styles.iconLetter,
-          inRow && styles.iconLetterInRow,
-          { color: inRow ? colors.foreground : colors.primaryForeground },
-        ]}
-      >
-        {name.slice(0, 1).toUpperCase()}
-      </Text>
-    </View>
+    <Image
+      source={uri && uri !== failed ? { uri } : logo}
+      // Decoded at the size it is drawn, whatever the server sent.
+      resizeMethod={RESIZE}
+      style={{ width: size, height: size, borderRadius: size * 0.28 }}
+      onError={() => setFailed(uri)}
+      accessibilityIgnoresInvertColors
+    />
   );
 }
 
@@ -361,16 +347,6 @@ const styles = StyleSheet.create({
   },
   text: { fontFamily: font.regular, fontSize: 15, lineHeight: 21 },
   heading: { fontFamily: font.semibold, fontSize: 18 },
-  icon: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.control,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  iconLetter: { fontFamily: font.semibold, fontSize: 18 },
-  iconInRow: { width: 36, height: 36, borderRadius: 10 },
-  iconLetterInRow: { fontSize: 15 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   sectionLabel: { marginTop: 6 },
   liveDot: { width: 8, height: 8, borderRadius: 4 },

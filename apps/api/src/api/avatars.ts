@@ -6,6 +6,7 @@ import { avatarKey, avatarPath, avatarState, shareSpace } from '../db/avatars';
 import { getUser } from '../db/users';
 import { ApiError } from '../errors';
 import { type AppEnv, requireUser } from './context';
+import { imageBody } from './image-upload';
 import { id } from './schemas';
 
 // Profile photos (Settings -> Profile; migrations/0012_avatars.sql). The browser crops and
@@ -17,25 +18,8 @@ import { id } from './schemas';
 
 export const avatars = new Hono<AppEnv>();
 
-/** The largest photo the API stores. The web sends about 10 to 40 KB. */
-export const MAX_AVATAR_BYTES = 512 * 1024;
-
 /** Photo changes per person per hour (uploads only; removing one costs nothing). */
 export const AVATAR_UPLOADS_PER_HOUR = 10;
-
-const TYPES = {
-  'image/webp': (b: Uint8Array) => ascii(b, 0, 4) === 'RIFF' && ascii(b, 8, 12) === 'WEBP',
-  'image/png': (b: Uint8Array) =>
-    [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every((v, i) => b[i] === v),
-  'image/jpeg': (b: Uint8Array) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff,
-} as const;
-
-type ImageType = keyof typeof TYPES;
-
-const ascii = (b: Uint8Array, from: number, to: number) =>
-  String.fromCharCode(...b.subarray(from, to));
-
-const isImageType = (value: string): value is ImageType => Object.hasOwn(TYPES, value);
 
 const VERSION = /^[a-z0-9]{1,16}$/;
 
@@ -47,24 +31,12 @@ async function profile(db: D1Database, userId: string) {
 
 /**
  * PUT /api/me/avatar: the body is the photo itself (Content-Type image/webp, image/png or
- * image/jpeg, at most MAX_AVATAR_BYTES), checked against its first bytes. 413 when too large,
+ * image/jpeg, at most MAX_IMAGE_BYTES), checked against its first bytes. 413 when too large,
  * 415 for anything else, 429 past AVATAR_UPLOADS_PER_HOUR.
  */
 avatars.put('/me/avatar', async (c) => {
   const user = await requireUser(c);
-  const type = (c.req.header('Content-Type') ?? '').split(';')[0]?.trim().toLowerCase() ?? '';
-  if (!isImageType(type)) throw new ApiError(415, 'invalid_message', { path: '' });
-  const declared = Number(c.req.header('Content-Length') ?? 'NaN');
-  if (Number.isFinite(declared) && declared > MAX_AVATAR_BYTES) {
-    throw new ApiError(413, 'invalid_message', { path: '', limit: MAX_AVATAR_BYTES });
-  }
-  const bytes = new Uint8Array(await c.req.arrayBuffer());
-  if (bytes.byteLength > MAX_AVATAR_BYTES) {
-    throw new ApiError(413, 'invalid_message', { path: '', limit: MAX_AVATAR_BYTES });
-  }
-  if (bytes.byteLength < 12 || !TYPES[type](bytes)) {
-    throw new ApiError(415, 'invalid_message', { path: '' });
-  }
+  const { type, bytes } = await imageBody(c);
   const now = Date.now();
   const wait = await consume(
     c.env.DB,

@@ -35,6 +35,7 @@ export const PLATFORM_LEGACY: Readonly<Record<string, PlatformScreen>> = {
 export const PLATFORM_UNATTACHED_ANCHOR = 'admin-unattached';
 
 export const ADMIN_SETTINGS_SCREENS = [
+  'identity',
   'streams',
   'av1',
   'voice',

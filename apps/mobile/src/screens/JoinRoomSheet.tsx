@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { JoinForm } from '../components/JoinForm.tsx';
 import { ChoiceRow, Group, Sheet } from '../components/ui/index.ts';
+import { InstanceIcon } from '../components/ui.tsx';
+import { hostLine } from '../lib/host.ts';
 import { useInstances } from '../state.tsx';
 
 /**
@@ -39,14 +41,16 @@ export function JoinRoomSheet({
       description={onInvite ? undefined : t('join.intro')}
     >
       {origins.length > 1 ? (
-        <Group title={t('mobile.join.server')} accessibilityRole="radiogroup">
+        <Group title={t('mobile.join.server')} leadingSize={36} accessibilityRole="radiogroup">
           {instances
             .filter((i) => origins.includes(i.origin))
             .map((i) => (
               <ChoiceRow
                 key={i.origin}
+                leading={<InstanceIcon origin={i.origin} iconUrl={i.iconUrl} />}
                 title={i.name}
-                truncate="title"
+                description={hostLine(i)}
+                truncate="all"
                 selected={i.origin === origin}
                 onSelect={() => setPicked(i.origin)}
               />

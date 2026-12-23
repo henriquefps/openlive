@@ -918,6 +918,7 @@
       "description": "What every space and room on this instance may use, the monthly bandwidth limit, who can join, and the Cloudflare plan. Changes that affect cost wait for Save.",
       "listLabel": "Platform settings sections",
       "groups": {
+        "instance": "This instance",
         "quality": "Live quality",
         "protection": "Cost protection",
         "access": "Access and notifications",
@@ -964,6 +965,10 @@
         "notifications": {
           "title": "Android notifications",
           "description": "Push notifications in the Android app: someone mentions you in a chat, or a stream starts in a room you can enter. Google delivers them through a free Firebase project of your own, and sees only ids: no message, no name."
+        },
+        "identity": {
+          "title": "Name and icon",
+          "description": "How the Openlive app shows this instance: in its list of servers, on its screen and in notifications. The address stays beside the name in the list of servers."
         }
       },
       "values": {
@@ -1599,6 +1604,18 @@
       },
       "removeTitle": "Remove the Firebase project?",
       "removeBody": "Phones stop getting notifications from this server. The key cannot be shown again: to turn them back on you need both files."
+    },
+    "identity": {
+      "name": "Name",
+      "nameHint": "What people see in the app. Without one it is the address, {{host}}.",
+      "useAddress": "Use the address",
+      "icon": "Icon",
+      "iconHint": "A PNG, JPEG or WebP image, cropped to a square. Without one it is the Openlive logo.",
+      "iconAlt": "The icon of this instance",
+      "defaultAlt": "The Openlive logo",
+      "chooseIcon": "Choose image",
+      "changeIcon": "Change image",
+      "useLogo": "Use the Openlive logo"
     }
   },
   "download": {

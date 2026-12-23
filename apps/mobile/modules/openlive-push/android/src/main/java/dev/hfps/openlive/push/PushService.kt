@@ -115,6 +115,8 @@ class Server(
   val device: String,
   val key: String,
   val senderId: String,
+  /** The icon its admin uploaded; null for the Openlive logo, which the small icon already is. */
+  val iconUrl: String?,
 ) {
   companion object {
     fun find(state: JSONObject, device: String): Server? {
@@ -129,6 +131,7 @@ class Server(
           device = device,
           key = registered.optString("key"),
           senderId = registered.optString("senderId"),
+          iconUrl = server.optString("iconUrl").ifEmpty { null },
         )
       }
       return null

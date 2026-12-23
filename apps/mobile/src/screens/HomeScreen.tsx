@@ -18,7 +18,7 @@ import { useAppUpdate } from '../app-update.tsx';
 import { InstanceIcon } from '../components/ui.tsx';
 import { EmptyState, Group, GroupedPage, IconButton, ListRow } from '../components/ui/index.ts';
 import { sizeInMb } from '../lib/app-update.ts';
-import { hostOf } from '../lib/host.ts';
+import { hostLine } from '../lib/host.ts';
 import { useInstances } from '../state.tsx';
 import { useTheme } from '../theme.ts';
 import { JoinRoomSheet } from './JoinRoomSheet.tsx';
@@ -91,14 +91,16 @@ export function HomeScreen({
           {instances.map((instance) => (
             <ListRow
               key={instance.origin}
-              leading={<InstanceIcon inRow name={instance.name} iconUrl={instance.iconUrl} />}
+              leading={<InstanceIcon origin={instance.origin} iconUrl={instance.iconUrl} />}
               title={instance.name}
               description={[
-                ...(instance.name === hostOf(instance.origin) ? [] : [hostOf(instance.origin)]),
+                hostLine(instance),
                 instance.user
                   ? t('home.signedInAs', { name: instance.user.displayName })
                   : t('home.signedOut'),
-              ].join('\n')}
+              ]
+                .filter(Boolean)
+                .join('\n')}
               truncate="all"
               chevron
               onPress={() => onOpen(instance.origin)}

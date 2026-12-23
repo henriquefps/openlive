@@ -69,6 +69,7 @@ object Notices {
       .setAutoCancel(true)
       .setShowWhen(true)
       .setContentIntent(open(context, server, push, names.getValue("room")))
+    server.iconUrl?.let { ServerIcon.load(context, server.origin, it, reachable = notice != null) }?.let(builder::setLargeIcon)
     // Which server, when the title does not already say it.
     if (title != server.name) builder.setSubText(server.name)
     manager(context).notify(tag(server.origin, push.kind, push.room), ID, builder.build())

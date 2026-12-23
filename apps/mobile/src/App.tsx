@@ -54,6 +54,7 @@ import { watchHost } from './player/host.ts';
 import { SwitchDialog } from './voice/ui/SwitchDialog.tsx';
 import { useVoiceNotice } from './voice/notice.ts';
 import { PushRegistration } from './push/index.tsx';
+import { ServerInfoRefresh } from './server-info.tsx';
 
 wireQueryEnvironment();
 
@@ -256,6 +257,7 @@ function Navigator() {
           onVoiceDebug={() => push(VOICE_DEBUG)}
           // Signing out on purpose: back to the server's screen before its session ends.
           onSignedOut={(origin) => reset(instanceRoute(origin))}
+          onRemoved={removed}
         />
       );
       break;
@@ -267,7 +269,7 @@ function Navigator() {
           invite={route.invite}
           expired={route.expired === true}
           onBack={pop}
-          onRemoved={() => removed(route.origin)}
+          onRemoved={removed}
           onInviteDone={() => reset(instanceRoute(route.origin))}
           onOpenSpace={(space) => push(spaceRoute(route.origin, space.id, space.name))}
           onOpenRoom={(joined) => openJoined(route.origin, joined)}
@@ -321,6 +323,7 @@ function Navigator() {
       <SwitchDialog />
       <Notices />
       <PushRegistration />
+      <ServerInfoRefresh />
       <ToastHost />
       <SummarySheet
         summary={summary}

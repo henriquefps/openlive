@@ -928,7 +928,7 @@ type ProtocolRange struct {
 
 // InstanceInfo: GET /.well-known/openlive.json (public, cacheable, no personal data): what the mobile app checks before connecting to an instance.
 type InstanceInfo struct {
-	// The instance's name: its host name until instances can be named.
+	// The name the admin gave the instance, or its host name. Clients show the host next to it: two instances can carry the same name.
 	Name     string        `json:"name"`
 	IconURL  *string       `json:"iconUrl,omitempty"`
 	Version  string        `json:"version"`

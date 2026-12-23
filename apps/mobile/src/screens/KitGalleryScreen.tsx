@@ -81,7 +81,7 @@ export function KitGalleryScreen({ onBack }: { onBack: () => void }) {
           {SERVERS.map(([name, description]) => (
             <ListRow
               key={name}
-              leading={<InstanceIcon inRow name={name} />}
+              leading={<InstanceIcon origin="" />}
               title={name}
               description={description}
               chevron

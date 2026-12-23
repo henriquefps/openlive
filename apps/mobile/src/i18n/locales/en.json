@@ -66,7 +66,8 @@
     "signOutHint": "The server stays on the list, so you can sign in again.",
     "removeHint": "Takes it off this phone, with your sign-in and everything saved from it. Your account on the server stays.",
     "removeConfirm": "Remove {{server}}?",
-    "removeAction": "Remove"
+    "removeAction": "Remove",
+    "more": "Server options"
   },
   "invite": {
     "title": "Invite to {{space}}",
@@ -384,7 +385,6 @@
       "notices_one": "{{count}} on",
       "notices_other": "{{count}} on"
     },
-    "signOutHint": "Signs this phone out of {{server}}. Your other servers stay.",
     "player": {
       "title": "Picture in picture",
       "on": "Opens by itself",

@@ -59,7 +59,15 @@ export function createAppClient(
 }
 
 const anonymous = (origin: string, fetchFn: Fetch) =>
-  createAppClient(origin, () => null, appFetch(undefined, fetchFn));
+  createAppClient(
+    origin,
+    () => null,
+    // What the server says now, not the answer Android keeps for five minutes. As a header, because
+    // Expo's fetch ignores the `cache` option.
+    appFetch(undefined, (input, init) =>
+      fetchFn(input, { ...init, headers: { ...init?.headers, 'cache-control': 'no-cache' } }),
+    ),
+  );
 
 /** GET /.well-known/openlive.json; `invalid_instance` when the answer is not an Openlive one. */
 export async function fetchInstanceInfo(

@@ -11,7 +11,7 @@ import {
   type QuotaMode,
 } from '@openlive/usage';
 import { ME_KEY } from './auth.ts';
-import { apiGet, apiSend } from './client.ts';
+import { apiGet, apiSend, apiUpload } from './client.ts';
 import { queryClient } from './query-client.ts';
 
 // The platform admin (PLANO 6.4.3, 15, 15.1): the install-code claim, the month's usage, the
@@ -351,3 +351,30 @@ export async function firstRun(input: {
   await queryClient.invalidateQueries({ queryKey: ME_KEY, exact: true });
   await queryClient.invalidateQueries({ queryKey: ['auth', 'policy'] });
 }
+
+/** How the app shows this instance (ADR 0064); null is the default: the address, the logo. */
+export interface Identity {
+  name: string | null;
+  iconUrl: string | null;
+}
+
+export const INSTANCE_NAME_MAX = 60;
+
+export const identityQuery = queryOptions({
+  queryKey: ['admin', 'identity'],
+  queryFn: () => apiGet<Identity>('/api/admin/identity'),
+});
+
+const keepIdentity = async (answer: Promise<Identity>): Promise<void> => {
+  queryClient.setQueryData(identityQuery.queryKey, await answer);
+};
+
+export const saveInstanceName = (name: string | null) =>
+  keepIdentity(apiSend<Identity>('PUT', '/api/admin/identity', { name }));
+
+/** The square picture made by lib/avatar-image.ts. */
+export const uploadInstanceIcon = (icon: Blob) =>
+  keepIdentity(apiUpload<Identity>('PUT', '/api/admin/identity/icon', icon));
+
+export const removeInstanceIcon = () =>
+  keepIdentity(apiSend<Identity>('DELETE', '/api/admin/identity/icon'));
