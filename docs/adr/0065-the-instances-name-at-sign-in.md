@@ -1,6 +1,6 @@
 # 0065. The web's sign-in says which server it is
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-23
 - Source: Henrique's request on 2026-12-23; refines ADR 0064
 
