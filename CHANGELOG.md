@@ -3,7 +3,9 @@
 All notable changes to Openlive. The server (Worker and web app) and the helper share one version.
 The wire protocol has its own version, in [docs/PROTOCOL.md](docs/PROTOCOL.md).
 
-## Unreleased
+## 0.2.1 (2026-12-23)
+
+No helper release: the helper has nothing new and stays at 0.2.0.
 
 **Added**
 
@@ -18,6 +20,12 @@ The wire protocol has its own version, in [docs/PROTOCOL.md](docs/PROTOCOL.md).
   keeps the stream and your slot: a row at the bottom on a phone and with the sidebar folded, a card
   in the open sidebar. A tap goes back to the room; only X stops it. "Still watching?", your place in
   line and a slot offered to you are answered there.
+
+- Anyone who may enter a room can be mentioned in its chat, connected or not, even if they never
+  opened it. The list shows who is in the room first, then the others marked "Away"; two people with
+  the same name show their role and when they joined. A message without a mention reads nothing
+  more from the database (protocol 1.28,
+  [ADR 0068](docs/adr/0068-mention-anyone-who-may-enter-the-room.md)).
 
 **Changed**
 
@@ -35,6 +43,20 @@ The wire protocol has its own version, in [docs/PROTOCOL.md](docs/PROTOCOL.md).
   controls.
 - With a larger browser font, a window between the phone and the desktop widths had neither the
   sidebar nor the voice controls.
+
+**Android app (beta)**
+
+- A tap on a notification opens its room. When Android had ended the app, it opened the server list.
+- With the app away, the cameras of your voice room are no longer received, only the voices; they
+  come back about 3 seconds after you return.
+- The mention list offers everyone who may enter the room, with the people who are away marked.
+- "Not now" to the microphone question joins the room to listen, and Android's own question no
+  longer follows it.
+- Turning the camera on for the first time takes one tap; the permission question cancelled it.
+- At the largest text size, names in the room are no longer cut short or over the faces, and in a
+  full room nobody stays hidden under the person who is speaking.
+- The microphone questions, the room's features, who sees a room and the QR scanner have the new
+  look. There is no gap above the mini player.
 
 ## 0.2.0 (2026-12-23)
 
