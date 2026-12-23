@@ -1,6 +1,6 @@
 # Openlive protocol
 
-Protocol version: **1.25**
+Protocol version: **1.26**
 
 This document is the contract between the web app, the Worker and its Durable Objects (`RoomDO`,
 `UserHubDO`, `SpaceDO`) and the native helper. Change this document first, then the schema in
@@ -12,7 +12,7 @@ Go test suites, so both sides read the schema the same way.
 
 ## 1. Versioning
 
-- A version is `major.minor`. This document describes **1.25**.
+- A version is `major.minor`. This document describes **1.26**.
 - 1.1 adds the REST bodies of device pairing and the SFU proxy (`packages/protocol/schema/rest.json`,
   section 11) and their error codes; no message changed.
 - 1.2 adds the optional `encoder` and `layers[]` (per simulcast layer) to `helper.stats`.
@@ -123,6 +123,9 @@ Go test suites, so both sides read the schema the same way.
   optional `firstRun` of `GET /api/auth/policy`, `POST /api/admin/first-run`, the provider routes
   `GET` and `PUT /api/admin/credentials`, and the error codes `credentials_key_missing` and
   `install_code_too_short`. Web and Worker only; no message changed.
+- 1.26 adds push notifications in the Android app (docs/adr/0063, section 11.8): the message
+  `room.viewing` (app → room), the routes `GET /api/push`, `PUT` and `DELETE /api/push/device`,
+  `GET /api/push/notice` and `POST /api/admin/push/test`, and `push` in the provider credentials.
 - Within a major version, changes are **additive only**: new message types, new optional fields,
   new enum values, new error codes. Nothing is removed, renamed, made required or given a new
   meaning. Each addition bumps the minor version and is marked "since 1.x" here.
@@ -873,6 +876,7 @@ S→C DO to client, W→H web to helper relayed by the hub, H→W helper to web 
 | `room.expiring`         | 1     | S→C                          | `expiresAt`                                                                                                                                 |                                             |
 | `room.closed`           | 1     | S→C                          | `reason`; then close 4005                                                                                                                   |                                             |
 | `room.updated`          | 1     | S→C                          | `settings` (since 1.9)                                                                                                                      |                                             |
+| `room.viewing`          | 1     | C→S (web: the mobile app)    | `viewing` (since 1.26, 11.8)                                                                                                                |                                             |
 | `viewers`               | 1     | S→C                          | `streamId`, `viewerUserIds[]`, `used`, `limit`, `queueLength`                                                                               |                                             |
 | `slot.request`          | 1     | C→S (web)                    | `streamId`                                                                                                                                  | `slot.granted` / `error`                    |
 | `slot.granted`          | 1     | S→C (web)                    | `slotId`, `streamId`, `expiresAt`, `leaseMs`                                                                                                |                                             |
@@ -1048,14 +1052,15 @@ invalid_message` with `path` pointing at the first offending field (`/settings/m
 - Provider credentials (since 1.25, docs/adr/0058), platform admin only (`403 forbidden`):
   `GET /api/admin/credentials` answers `{ state, items, origin, discordRedirect }`: `state` is
   `empty`, `ok`, `key_missing` (no `CREDENTIALS_KEY`) or `unreadable`, and `items` maps `sfu`,
-  `turn`, `turnstile`, `analytics`, `email` and `discord` to `env`, `stored` or `none`; never a
+  `turn`, `turnstile`, `analytics`, `email`, `discord` and `push` (since 1.26) to `env`, `stored` or `none`; never a
   value. `PUT /api/admin/credentials { cloudflare?: { token, accountId? }, analytics?: { token,
 accountId? } | null, resend?: { apiKey, from } | null, discord?: { clientId, clientSecret } |
-null }` creates what is missing of the Realtime app, the TURN key and the Turnstile widget with
+null, firebase?: { serviceAccount, googleServices } | null }` creates what is missing of the Realtime app, the TURN key and the Turnstile widget with
   the `cloudflare` token (never stored), stores the rest, and answers `{ results: [{ id, outcome,
 code? }] }` with `outcome` `created`, `kept` (set by a Worker secret, or already there), `saved`,
   `removed` or `failed` (`code`: `auth_failed`, `unreachable`, `unexpected_response`,
-  `account_ambiguous`). Without `CREDENTIALS_KEY`: `503 credentials_key_missing`.
+  `account_ambiguous`; for `push`, whose two values are the contents of the files from the Firebase
+  console, also `service_account_invalid`, `google_services_invalid` and `project_mismatch`). Without `CREDENTIALS_KEY`: `503 credentials_key_missing`.
 - Space creation policy (platform setting `spaceCreation`: `admin_only`, the default, or
   `members`). `POST /api/spaces` answers `403 space_creation_restricted` to anyone else;
   `GET /api/me` carries `canCreateSpace`.
@@ -1423,7 +1428,7 @@ unauthenticated`. At most 20 unused tickets per token (`429 rate_limited`). Tick
 
 ### 11.7 What happened while the app was away (additive, no protocol bump)
 
-The mobile app has no push (PLANO-APP-MOBILE.md §4), so when it opens after some time it asks what it missed:
+Not every instance sends push notifications (11.8), so when the mobile app opens after some time it asks what it missed:
 
 1. **Unread and mentions.** `GET /api/spaces/:spaceId/chat/unread` (7.6) also answers `mentions: {
 [roomId]: number }`: how many of the unread messages mention the caller (capped at 100, rooms
@@ -1435,6 +1440,32 @@ streamId, roomId, userId, userName, startedAt }] }`, newest first, at most 20, t
    `400 invalid_message` (`/since`) for a bad `since`, `404` outside the space. The room writes a
    `stream_starts` row in D1 when a stream is announced (migration 0015) and deletes week-old rows
    as new ones arrive; it keeps no title, viewers or media. One D1 read per call.
+
+### 11.8 Push notifications in the Android app (since 1.26, docs/adr/0063)
+
+Each instance sends through its own Firebase project, whose public settings the app learns here. The
+`/api/push` routes below take the app token (`403 forbidden` to a browser session or a helper).
+
+1. **What the instance has.** `GET /api/push` → `{ firebase: { projectId, appId, apiKey, senderId } |
+null, device: { id } | null }`: the project to register with (`null`: no notifications here), and
+   the registration of this app token.
+2. **Registering.** `PUT /api/push/device { projectId, token, key, mentions, streams }` → `{ id }`.
+   `token` is Firebase's; `key` is `olp_` + 43 base64url characters made by the phone, stored only as
+   a hash; the switches say what to send. The same call changes any of them. `DELETE
+/api/push/device` → `204`; revoking the app token does the same.
+3. **The message.** Its `data` holds ids only: `device` (the registration, which tells the phone which
+   of its servers speaks), `kind` (`mention`, `stream` or `test`), `space`, `room` and `ref` (the chat
+   message or the stream). An unknown `kind` is ignored.
+4. **The words.** `GET /api/push/notice?kind=&roomId=&ref=` with `Authorization: Bearer <key>` →
+   `{ notice: { kind, userName, roomName, spaceName, text? } | null }` (`text` for a mention; only
+   `kind` for a test). `null`: nothing to show any more (the stream ended, the message is gone or no
+   longer mentions the person, or they cannot enter the room). `401`: the key opens nothing any more.
+5. **A room on screen.** The app sends `room.viewing { viewing }` on the room's socket after the
+   welcome and whenever that changes. While it is true and the socket pinged within 45 s, the room
+   sends that app token nothing.
+6. **Test.** `POST /api/admin/push/test` (platform admin, `429 rate_limited` past 10 in 10 min) sends
+   one to the caller's own phones → `{ devices, sent, code? }`, `code` being `not_configured`,
+   `auth_failed` or `unreachable`.
 
 ## 12. Changing the protocol
 

@@ -42,6 +42,8 @@ export interface Attachment {
   permissions: Permissions;
   /** Set once the client's hello was accepted; before that only hello is allowed. */
   hello?: { client: ClientKind; deviceId?: string; tabId?: string };
+  /** The app has the room on screen since this time (room.viewing, PROTOCOL.md 11.8). */
+  viewingSince?: number;
   /** Set when the server started closing this socket; it no longer counts as present. */
   closing?: true;
 }

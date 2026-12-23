@@ -1,0 +1,13 @@
+<!-- The app's mark in one color: the screen and the live dot. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="24dp"
+  android:height="24dp"
+  android:viewportWidth="128"
+  android:viewportHeight="128">
+  <path
+    android:fillColor="#B3FFFFFF"
+    android:pathData="M25,21L90,21C96,21 100.500,25.500 100.500,31.500L100.500,57.500C98,56.900 96,56.700 93.500,56.600C83,56 74.500,63 70,71.500C68.600,74 68.200,77 68,80L25,80C19,80 14.500,75.500 14.500,69.500L14.500,31.500C14.500,25.500 19,21 25,21Z" />
+  <path
+    android:fillColor="#FFFFFFFF"
+    android:pathData="M72,86a21.500,21.500 0,1 1,43 0a21.500,21.500 0,1 1,-43 0z" />
+</vector>

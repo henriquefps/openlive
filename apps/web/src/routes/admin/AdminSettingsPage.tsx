@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
   ArrowRightIcon,
+  BellIcon,
   BroadcastIcon,
   CalculatorIcon,
   CalendarDotsIcon,
@@ -70,6 +71,7 @@ import {
   settingsQuery,
 } from '../../api/admin.ts';
 import { errorBodyOf } from '../../api/client.ts';
+import { credentialsQuery } from '../../api/onboarding.ts';
 import {
   brakeQuery,
   limitsQuery,
@@ -97,6 +99,7 @@ import {
   useSettingsDraft,
   ViewerBrakeFields,
 } from '../../components/admin/SettingsFields.tsx';
+import { PushSettings } from '../../components/admin/PushSettings.tsx';
 import { platformTrail } from '../../components/breadcrumbs.ts';
 import { CapabilityFields } from '../../components/capabilities/CapabilityFields.tsx';
 import { Page } from '../../components/Page.tsx';
@@ -210,6 +213,7 @@ function SettingsForm({
   const limits = useQuery(limitsQuery);
   const brake = useQuery(brakeQuery);
   const overview = useQuery(overviewQuery);
+  const credentials = useQuery(credentialsQuery);
   const cycleDates = useCycleDates();
   const [saved, setSaved] = useState(initial);
   const savedPlan = limits.data?.plan.setting ?? null;
@@ -340,6 +344,12 @@ function SettingsForm({
     cycle: formScreen('cycle', <CycleFields {...fields} cycle={overview.data?.cycle} />),
     viewers: formScreen('viewers', <ViewerBrakeFields draft={draft} set={set} />),
     access: formScreen('access', <AccessFields draft={draft} set={set} />),
+    // Saved by its own button: a key is stored at once, never part of the draft.
+    notifications: {
+      title: t('admin.settings.screens.notifications.title'),
+      description: t('admin.settings.screens.notifications.description'),
+      render: () => <PushSettings />,
+    },
     cloudflare: formScreen(
       'cloudflare',
       <WorkersPlanField
@@ -527,6 +537,20 @@ function SettingsForm({
             )}
           >
             {t('admin.settings.screens.access.title')}
+          </SettingsRow>
+          <SettingsRow
+            icon={<BellIcon />}
+            {...rows.notifications}
+            value={
+              credentials.data &&
+              t(
+                credentials.data.items.push === 'none'
+                  ? 'admin.platform.value.off'
+                  : 'admin.platform.value.on',
+              )
+            }
+          >
+            {t('admin.settings.screens.notifications.title')}
           </SettingsRow>
         </SettingsGroup>
 

@@ -23,6 +23,7 @@ export const CREDENTIAL_GROUPS = [
   ['RESEND_API_KEY', 'EMAIL_FROM'],
   ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID'],
   ['APP_ORIGIN'],
+  ['FIREBASE_SERVICE_ACCOUNT', 'FIREBASE_GOOGLE_SERVICES'],
 ] as const;
 
 export type CredentialName = (typeof CREDENTIAL_GROUPS)[number][number];

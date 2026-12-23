@@ -415,5 +415,39 @@
         "description": "It may come back in a moment."
       }
     }
+  },
+  "push": {
+    "channels": {
+      "mentions": "Mentions",
+      "streams": "Streams"
+    },
+    "mention": {
+      "title": "{{name}} in {{room}}",
+      "plain": "Someone mentioned you in a chat"
+    },
+    "stream": {
+      "title": "{{name}} is live",
+      "body": "{{room}}, {{space}}",
+      "plain": "A stream started"
+    },
+    "test": "Test notification. This phone hears from the server.",
+    "settings": {
+      "on": "Notifications on this phone",
+      "onHint": "They arrive with the app closed.",
+      "mentions": "Someone mentions you",
+      "mentionsHint": "In a room's chat.",
+      "streams": "A stream starts",
+      "streamsHint": "In any room you can enter.",
+      "footnote": "They come through a Firebase (Google) project of this server's admin. Google sees no names and no messages. A room you have open does not notify.",
+      "none": "No notifications on this server",
+      "noneHint": "Its admin has not set them up.",
+      "unavailable": "No notifications on this phone",
+      "unavailableHint": "They need Google Play services, which this phone does not have.",
+      "blocked": "Android is blocking them",
+      "blockedHint": "Allow notifications for Openlive in the phone's settings.",
+      "error": "Could not turn them on",
+      "errorHint": "Check your connection and tap to try again.",
+      "open": "With the app open"
+    }
   }
 }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ChatActivity, RecentStream } from '@openlive/client';
 
-// "What happened" when the app opens after some time away (PLANO-APP-MOBILE.md §4, no push): per
+// "What happened" when the app opens after some time away (PLANO-APP-MOBILE.md §4): per
 // server, the streams that started, the mentions and the unread messages, each leading to its
 // room. Pure, so the rules are tested without a phone.
 

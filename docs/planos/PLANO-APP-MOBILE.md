@@ -1,6 +1,6 @@
 # Plano complementar: app móvel (React Native) para qualquer instância
 
-Complemento do [PLANO.md](PLANO.md), escrito em 2026-10-29 a pedido do Henrique. Detalha a decisão do [ADR 0036](../adr/0036-native-mobile-app-react-native.md) (React Native com `react-native-webrtc`). **Sem push na primeira versão** (decisão de 2026-10-29).
+Complemento do [PLANO.md](PLANO.md), escrito em 2026-10-29 a pedido do Henrique. Detalha a decisão do [ADR 0036](../adr/0036-native-mobile-app-react-native.md) (React Native com `react-native-webrtc`). O push no Android passa pelo projeto Firebase de cada instância ([ADR 0063](../adr/0063-android-push-through-each-instances-firebase.md)).
 
 ---
 
@@ -16,7 +16,7 @@ Assistir transmissões, chat e câmera já funcionam no navegador do celular (PW
 
 ### Fora da v1
 
-- **Notificações push** (seção 6).
+- **Notificações push no iOS** (seção 6).
 - **Transmitir a tela do celular.** O celular assiste, fala e usa câmera; quem transmite continua sendo o helper no computador.
 - Controle remoto ([PLANO-CONTROLE-REMOTO.md](PLANO-CONTROLE-REMOTO.md)).
 
@@ -106,11 +106,11 @@ Assistir não esconde o chat nem o próprio microfone.
   Configurações ([ADR 0062](../adr/0062-picture-in-picture-and-background-clock.md)). Sem a janela, o vídeo para em
   10 s e a vaga volta em 1 min.
 
-### Sem push: como não deixar ninguém perdido
+### Como não deixar ninguém perdido
 
 - Com o app aberto, tudo chega na hora, como no web.
 - **Ao abrir o app**, um resumo do que aconteceu: "Fulano transmitiu às 20h", "3 menções em #geral". As não lidas já existem no servidor (T1).
-- Se o push fizer falta depois, as portas continuam abertas: um relay de push mantido pelo Henrique (a instância avisa o relay, o relay fala com a Apple e o Google, como o Element/Matrix faz) ou o UnifiedPush no Android.
+- **Com o app fechado, no Android:** notificação de menção e de transmissão que começa, nas instâncias que têm um projeto Firebase (seção 6).
 
 ---
 
@@ -125,9 +125,10 @@ Assistir não esconde o chat nem o próprio microfone.
 
 ---
 
-## 6. Por que sem push
+## 6. Push
 
-As chaves do APNs (Apple) e do FCM (Google) pertencem a **quem publica o app**, não a cada instância. Uma instância de outra pessoa não consegue mandar push para o app sem um intermediário. As opções eram: um relay mantido pelo Henrique (servidor, custo e uma peça central num projeto que se vende como "sem servidor de terceiros"), o UnifiedPush (só Android) ou nada. A v1 fica sem push; revisitar depois de uso real.
+- **Android:** cada instância manda pelo projeto Firebase do próprio administrador, que o app conhece ao entrar nela. O Google recebe só ids; o texto vem da instância ([ADR 0063](../adr/0063-android-push-through-each-instances-firebase.md), [passo a passo](../push-notifications.md)).
+- **iOS:** a chave do APNs pertence a **quem publica o app**. Uma instância de outra pessoa não consegue mandar push para o app sem um intermediário. Decidir quando houver app no iOS.
 
 ---
 

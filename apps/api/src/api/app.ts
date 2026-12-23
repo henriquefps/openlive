@@ -61,13 +61,13 @@ const tokenRequest = z.object({
   redirectUri: z.string().min(1).max(256),
 });
 
-async function limit(c: Ctx, bucket: string, l: { max: number; windowMs: number }) {
+export async function limit(c: Ctx, bucket: string, l: { max: number; windowMs: number }) {
   const wait = await consume(c.env.DB, [{ bucket, ...l }], Date.now());
   if (wait > 0) throw new ApiError(429, 'rate_limited', { retryAfterMs: wait });
 }
 
 /** The caller's app token id, refused (403) for a browser session or a device. */
-async function requireApp(c: Ctx): Promise<{ userId: string; appTokenId: string }> {
+export async function requireApp(c: Ctx): Promise<{ userId: string; appTokenId: string }> {
   const { user, appTokenId } = await authenticate(c);
   if (!appTokenId) throw new ApiError(403, 'forbidden');
   return { userId: user.id, appTokenId };

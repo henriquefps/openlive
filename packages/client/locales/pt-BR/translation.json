@@ -920,7 +920,7 @@
       "groups": {
         "quality": "Qualidade ao vivo",
         "protection": "Proteção de custo",
-        "access": "Acesso",
+        "access": "Acesso e notificações",
         "cloudflare": "Cloudflare",
         "estimate": "Estimativa"
       },
@@ -960,6 +960,10 @@
         "estimate": {
           "title": "Estimativa mensal",
           "description": "Quanto um mês típico usaria e custaria com as configurações como estão nestas telas, incluindo mudanças não salvas. Edite o cenário para testar os hábitos do seu grupo; nada aqui é salvo."
+        },
+        "notifications": {
+          "title": "Notificações no Android",
+          "description": "Notificações push no app Android: alguém menciona você em um chat, ou uma transmissão começa em uma sala em que você pode entrar. O Google as entrega por um projeto Firebase gratuito seu, e vê apenas ids: nenhuma mensagem, nenhum nome."
         }
       },
       "values": {
@@ -1156,7 +1160,8 @@
           "turnstile": "Desafio do login (Turnstile)",
           "analytics": "Analytics de uso",
           "email": "Login por e-mail (Resend)",
-          "discord": "Login com Discord"
+          "discord": "Login com Discord",
+          "push": "Notificações no Android (Firebase)"
         },
         "outcome": {
           "created": "Criado",
@@ -1169,7 +1174,10 @@
           "auth_failed": "A Cloudflare recusou o token: confira as permissões e a conta.",
           "unreachable": "A Cloudflare não respondeu. Tente de novo daqui a pouco.",
           "unexpected_response": "A Cloudflare deu uma resposta inesperada.",
-          "account_ambiguous": "O token alcança várias contas: digite o ID da conta."
+          "account_ambiguous": "O token alcança várias contas: digite o ID da conta.",
+          "service_account_invalid": "Isso não é uma chave de conta de serviço: precisa ser o arquivo JSON com uma chave privada.",
+          "google_services_invalid": "Isso não é o google-services.json de um app Android chamado dev.hfps.openlive.",
+          "project_mismatch": "Os dois arquivos são de projetos Firebase diferentes."
         },
         "sections": {
           "cloudflare": "Realtime e Turnstile",
@@ -1558,6 +1566,39 @@
         "saved": "Freio salvo.",
         "discard": "Descartar"
       }
+    },
+    "push": {
+      "source": {
+        "env": "Ativadas, por secrets do Worker",
+        "stored": "Ativadas",
+        "none": "Não configuradas"
+      },
+      "guide": "Como criar o projeto Firebase, passo a passo",
+      "test": "Enviar uma notificação de teste para mim",
+      "remove": "Remover o projeto",
+      "noDevice": "Nenhum celular seu está registrado. Abra o app Openlive, entre aqui com esta conta e confira Configurações, Notificações.",
+      "sent_one": "O Google aceitou para {{sent}} de {{count}} celular.",
+      "sent_other": "O Google aceitou para {{sent}} de {{count}} celulares.",
+      "secretsOnly": "Esta instância guarda as chaves como secrets do Worker, então nada pode ser salvo aqui. Defina FIREBASE_SERVICE_ACCOUNT e FIREBASE_GOOGLE_SERVICES com o conteúdo dos dois arquivos.",
+      "googleServices": "google-services.json",
+      "googleServicesHint": "Cole o arquivo que aparece depois de adicionar o app Android dev.hfps.openlive ao projeto. O app se registra com ele; nada nele é secreto.",
+      "serviceAccount": "Chave da conta de serviço",
+      "serviceAccountHint": "Cole o arquivo de chave privada de Configurações do projeto, Contas de serviço. Ele é guardado criptografado e nunca mais é mostrado.",
+      "choose": "Escolher arquivo",
+      "save": "Salvar",
+      "replace": "Substituir",
+      "codes": {
+        "not_configured": "As notificações não estão configuradas.",
+        "auth_failed": "O Google recusou a chave da conta de serviço. Crie uma nova no console do Firebase.",
+        "unreachable": "O Google não respondeu. Tente de novo em instantes.",
+        "unexpected_response": "O Google deu uma resposta inesperada.",
+        "account_ambiguous": "O Google deu uma resposta inesperada.",
+        "service_account_invalid": "Isso não é uma chave de conta de serviço: precisa ser o arquivo JSON com uma chave privada.",
+        "google_services_invalid": "Isso não é o google-services.json de um app Android chamado dev.hfps.openlive.",
+        "project_mismatch": "Os dois arquivos são de projetos Firebase diferentes."
+      },
+      "removeTitle": "Remover o projeto Firebase?",
+      "removeBody": "Os celulares param de receber notificações deste servidor. A chave não pode ser mostrada de novo: para reativar, você precisa dos dois arquivos."
     }
   },
   "download": {

@@ -73,7 +73,7 @@ export function roomRoute(
   spaceId: string,
   roomId: string,
   roomName: string,
-): Route {
+): Extract<Route, { name: 'room' }> {
   return { name: 'room', origin, spaceId, roomId, roomName };
 }
 
@@ -109,6 +109,13 @@ export function back(stack: Stack): Stack {
 
 /** The home screen with `route` above it (a deep link, an instance picked from the list). */
 export const reset = (route: Route): Stack => [HOME, route];
+
+/** A tapped notification: its room over its server, or as it is when already on screen. */
+export function openRoom(stack: Stack, room: Extract<Route, { name: 'room' }>): Stack {
+  const now = top(stack);
+  if (now.name === 'room' && now.origin === room.origin && now.roomId === room.roomId) return stack;
+  return [HOME, instanceRoute(room.origin), room];
+}
 
 /** The origin a route belongs to, when it belongs to one. */
 export function originOf(route: Route): string | undefined {

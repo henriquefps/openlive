@@ -1,0 +1,15 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <!-- Nothing registers with Google until a server with a Firebase project of its own asks. -->
+    <meta-data
+      android:name="firebase_messaging_auto_init_enabled"
+      android:value="false" />
+    <service
+      android:name="dev.hfps.openlive.push.PushService"
+      android:exported="false">
+      <intent-filter>
+        <action android:name="com.google.firebase.MESSAGING_EVENT" />
+      </intent-filter>
+    </service>
+  </application>
+</manifest>

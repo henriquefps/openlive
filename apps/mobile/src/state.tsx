@@ -28,6 +28,7 @@ import {
   type PkceCrypto,
 } from './lib/pkce.ts';
 import { InstanceStore, type SavedInstance } from './lib/storage.ts';
+import { push } from './push/index.tsx';
 
 // The instances on this phone and their tokens, for every screen. Each instance has its own
 // token in secure storage; switching instances only changes which one a screen reads.
@@ -155,12 +156,14 @@ export function InstancesProvider({ children }: { children: ReactNode }) {
     }
     setInstances(await store.signOut(origin));
     setLost((set) => without(set, origin));
+    void push.forget(origin);
     await wipeServerCache(origin);
   }, []);
 
   const expired = useCallback(async (origin: string) => {
     setLost((set) => new Set(set).add(origin));
     setInstances(await store.signOut(origin));
+    void push.forget(origin);
     await wipeServerCache(origin);
   }, []);
 
@@ -168,6 +171,7 @@ export function InstancesProvider({ children }: { children: ReactNode }) {
     async (origin: string) => {
       await signOut(origin);
       setInstances(await store.remove(origin));
+      void push.forget(origin, true);
       await wipeServerCache(origin);
     },
     [signOut],

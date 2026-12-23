@@ -199,6 +199,8 @@ export class RoomConnection extends SocketSession<RoomState> {
   private voiceJoinId: string | null = null;
   /** Mute and deafen to join with (again, after a reconnect). */
   private voiceJoinState: VoiceOutgoing['voice.join'] = {};
+  /** The app has the room on screen (`setViewing`). */
+  private viewing = false;
   /** Every message, after the connection handled it (chat/client.ts). */
   private readonly messageListeners = new Set<(message: Message) => void>();
   private readonly now: () => number;
@@ -240,6 +242,16 @@ export class RoomConnection extends SocketSession<RoomState> {
     if (this.active) return;
     this.set({ ended: null, error: null });
     this.connect();
+  }
+
+  /**
+   * The app shows the room, or stopped: while it does, the room sends this phone no push
+   * (PROTOCOL 11.8). Told again after a reconnect.
+   */
+  setViewing(viewing: boolean): void {
+    if (viewing === this.viewing) return;
+    this.viewing = viewing;
+    this.send('room.viewing', { viewing });
   }
 
   /** Asks for a viewer slot (PROTOCOL 7.3); kept across reconnects until `unwatch`. */
@@ -474,6 +486,7 @@ export class RoomConnection extends SocketSession<RoomState> {
           error: null,
         });
         this.pending.clear();
+        if (this.viewing) this.send('room.viewing', { viewing: true });
         // Who is in voice (the socket closing took this tab out): join again if it was in.
         const inVoice = message.payload.voice;
         this.voiceJoinId = null;

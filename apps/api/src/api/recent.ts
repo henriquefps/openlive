@@ -5,7 +5,7 @@ import { listRoomsForActor, roomRef } from '../db/rooms';
 import { ApiError } from '../errors';
 import { allowed, type AppEnv, authorize, loadSpace, requireUser, spaceRef } from './context';
 
-// What the mobile app (no push) tells you when it opens (docs/PROTOCOL.md 11.7): the streams that
+// What the mobile app tells you when it opens (docs/PROTOCOL.md 11.7): the streams that
 // started in the space while you were away.
 
 export const recent = new Hono<AppEnv>();

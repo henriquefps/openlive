@@ -105,7 +105,7 @@ describe('RoomConnection', () => {
       type: 'hello',
       id: '1',
       payload: {
-        protocol: { major: 1, minor: 25 },
+        protocol: { major: 1, minor: 26 },
         client: 'web',
         clientVersion: expect.any(String),
         tabId: 't_tab',
@@ -117,6 +117,28 @@ describe('RoomConnection', () => {
     expect(state.room?.name).toBe('Game night');
     expect(state.you?.role).toBe('owner');
     expect(state.members).toEqual([ana]);
+  });
+
+  it('tells the room that it is on screen, again after a reconnect (no push meanwhile)', () => {
+    vi.useFakeTimers();
+    const connection = connect();
+    const told = () =>
+      last()
+        .sent.map((frame) => JSON.parse(frame))
+        .filter((m) => m.type === 'room.viewing')
+        .map((m) => m.payload);
+    connection.setViewing(true);
+    last().open();
+    last().receive('welcome', welcome());
+    expect(told()).toEqual([{ viewing: true }]);
+    last().serverClose(1006);
+    vi.advanceTimersByTime(60_000);
+    last().open();
+    last().receive('welcome', welcome());
+    expect(told()).toEqual([{ viewing: true }]);
+    connection.setViewing(false);
+    expect(told()).toEqual([{ viewing: true }, { viewing: false }]);
+    vi.useRealTimers();
   });
 
   it('follows member.joined, member.updated, member.left and permissions.changed', () => {

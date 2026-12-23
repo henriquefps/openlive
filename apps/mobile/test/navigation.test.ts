@@ -5,6 +5,7 @@ import {
   INITIAL_STACK,
   instanceRemoved,
   instanceRoute,
+  openRoom,
   pop,
   push,
   reset,
@@ -19,7 +20,13 @@ import {
 const A = 'https://a.example.com';
 const B = 'https://b.example.com';
 const space: Route = { name: 'space', origin: A, spaceId: 's1', spaceName: 'Friends' };
-const room: Route = { name: 'room', origin: A, spaceId: 's1', roomId: 'r1', roomName: 'Lounge' };
+const room: Extract<Route, { name: 'room' }> = {
+  name: 'room',
+  origin: A,
+  spaceId: 's1',
+  roomId: 'r1',
+  roomName: 'Lounge',
+};
 
 describe('navigation', () => {
   it('pushes and pops, and never pops the bottom screen', () => {
@@ -82,5 +89,15 @@ describe('space sections', () => {
   it('changes nothing when the top screen is not a space', () => {
     const stack = push(push(reset(instanceRoute(A)), space), room);
     expect(withSection(stack, 'members')).toBe(stack);
+  });
+});
+
+describe('a tapped notification', () => {
+  it('opens its room over its server, and leaves a room already on screen alone', () => {
+    const opened = openRoom([{ name: 'home' }, { name: 'settings' }], room);
+    expect(opened.map((r) => r.name)).toEqual(['home', 'instance', 'room']);
+    expect(openRoom(opened, { ...room, roomName: 'renamed' })).toBe(opened);
+    // The same room id on another server is another room.
+    expect(top(openRoom(opened, { ...room, origin: B }))).toMatchObject({ origin: B });
   });
 });

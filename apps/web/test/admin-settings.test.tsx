@@ -121,7 +121,13 @@ describe('/admin/settings layout', () => {
       within(nav)
         .getAllByRole('heading', { level: 2 })
         .map((h) => h.textContent),
-    ).toEqual(['Live quality', 'Cost protection', 'Access', 'Cloudflare', 'Estimate']);
+    ).toEqual([
+      'Live quality',
+      'Cost protection',
+      'Access and notifications',
+      'Cloudflare',
+      'Estimate',
+    ]);
     const screens = [
       'streams',
       'av1',
@@ -130,6 +136,7 @@ describe('/admin/settings layout', () => {
       'cycle',
       'viewers',
       'access',
+      'notifications',
       'cloudflare',
       'estimate',
     ];
@@ -551,5 +558,56 @@ describe('/admin/settings: the billing cycle and what the monthly limit covers',
       'href',
       '/admin/limits-brake',
     );
+  });
+});
+
+describe('Android notifications', () => {
+  const credentials = (state: string, push: string) => () =>
+    Response.json({ state, items: { push }, origin: null, discordRedirect: null });
+
+  it('stores the two files of the Firebase project and says what is wrong with them', async () => {
+    let stored = 'none';
+    const sent: unknown[] = [];
+    const { user } = setup(
+      {
+        'GET /api/admin/credentials': () => credentials('empty', stored)(),
+        'PUT /api/admin/credentials': ({ body }) => {
+          sent.push(body);
+          if (sent.length === 1) {
+            const failed = { id: 'push', outcome: 'failed', code: 'project_mismatch' };
+            return Response.json({ results: [failed] });
+          }
+          stored = 'stored';
+          return Response.json({ results: [{ id: 'push', outcome: 'saved' }] });
+        },
+        'POST /api/admin/push/test': () => Response.json({ devices: 0, sent: 0 }),
+      },
+      '/admin/settings/notifications',
+    );
+    await user.click(await screen.findByLabelText('google-services.json'));
+    await user.paste('{"a":1}');
+    expect(screen.queryByRole('button', { name: 'Send me a test notification' })).toBeNull();
+    await user.click(screen.getByLabelText('Service account key'));
+    await user.paste('{"b":2}');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByText('The two files are from different Firebase projects.');
+    // What was pasted is still there to correct.
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    const test = await screen.findByRole('button', { name: 'Send me a test notification' });
+    expect(sent[1]).toEqual({
+      firebase: { googleServices: '{"a":1}', serviceAccount: '{"b":2}' },
+    });
+    expect(screen.getByLabelText('Service account key')).toHaveProperty('value', '');
+    await user.click(test);
+    await screen.findByText(/None of your phones is registered/);
+  });
+
+  it('names the Worker secrets on an instance that stores no keys', async () => {
+    setup(
+      { 'GET /api/admin/credentials': credentials('key_missing', 'none') },
+      '/admin/settings/notifications',
+    );
+    await screen.findByText(/FIREBASE_SERVICE_ACCOUNT/);
+    expect(screen.queryByLabelText('Service account key')).toBeNull();
   });
 });

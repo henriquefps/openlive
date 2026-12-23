@@ -1,0 +1,20 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'dev.hfps.openlive.push'
+version = '0.1.0'
+
+android {
+  namespace "dev.hfps.openlive.push"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+  }
+}
+
+dependencies {
+  // No google-services plugin or google-services.json: the project comes from each instance (ADR 0063).
+  implementation 'com.google.firebase:firebase-messaging:26.0.3'
+}

@@ -1,0 +1,6 @@
+{
+  "platforms": ["android"],
+  "android": {
+    "modules": ["dev.hfps.openlive.push.OpenlivePushModule"]
+  }
+}

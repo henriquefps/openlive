@@ -57,7 +57,8 @@ export async function saveOnboarding(step: number, state: OnboardingState): Prom
 // The provider credentials the onboarding stores on a Deploy to Cloudflare button instance
 // (apps/api/src/api/credentials.ts, ADR 0058).
 
-export type CredentialItem = 'sfu' | 'turn' | 'turnstile' | 'analytics' | 'email' | 'discord';
+export type CredentialItem =
+  'sfu' | 'turn' | 'turnstile' | 'analytics' | 'email' | 'discord' | 'push';
 export const CREDENTIAL_ITEMS: readonly CredentialItem[] = [
   'sfu',
   'turn',
@@ -65,6 +66,7 @@ export const CREDENTIAL_ITEMS: readonly CredentialItem[] = [
   'analytics',
   'email',
   'discord',
+  'push',
 ];
 
 export interface CredentialsStatus {
@@ -80,12 +82,21 @@ export interface CredentialsInput {
   analytics?: { token: string; accountId?: string } | null;
   resend?: { apiKey: string; from: string } | null;
   discord?: { clientId: string; clientSecret: string } | null;
+  /** The contents of the two files from the Firebase console. */
+  firebase?: { serviceAccount: string; googleServices: string } | null;
 }
 
 export interface CredentialResult {
   id: CredentialItem;
   outcome: 'created' | 'kept' | 'saved' | 'removed' | 'failed';
-  code?: 'auth_failed' | 'unreachable' | 'unexpected_response' | 'account_ambiguous';
+  code?:
+    | 'auth_failed'
+    | 'unreachable'
+    | 'unexpected_response'
+    | 'account_ambiguous'
+    | 'service_account_invalid'
+    | 'google_services_invalid'
+    | 'project_mismatch';
 }
 
 export const credentialsQuery = queryOptions({
@@ -106,3 +117,14 @@ export async function saveCredentials(input: CredentialsInput): Promise<Credenti
   ]);
   return results;
 }
+
+/** What became of a test notification to the admin's own phones (apps/api/src/api/push.ts). */
+export interface TestPush {
+  /** The caller's phones with notifications on. */
+  devices: number;
+  /** Those Google took the message for. */
+  sent: number;
+  code?: 'not_configured' | 'auth_failed' | 'unreachable';
+}
+
+export const sendTestPush = () => apiSend<TestPush>('POST', '/api/admin/push/test');

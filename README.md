@@ -27,16 +27,17 @@ voice channel with cameras and a text chat.
   allows), about 100 ms behind the streamer's screen, for everyone in the group. Discord's
   public Go Live tiers list HD streaming as a [Nitro](https://discord.com/nitro) perk.
 
-|                               | Openlive                                                           | Discord                                   |
-| ----------------------------- | ------------------------------------------------------------------ | ----------------------------------------- |
-| Screen streams                | Up to 4K60, 120 fps up to 1440p (opt-in), ~100 ms, no subscription | HD streaming is a Nitro perk              |
-| Voice                         | Per room: mute, deafen, push-to-talk, per-person volume            | Yes                                       |
-| Text                          | Per room: mentions, unread, retention you choose (none to 90 d)    | Yes                                       |
-| Cameras                       | In voice, 360p and 180p layers, 6 per room by default              | Yes                                       |
-| Who holds the data            | Your group, in your Cloudflare account                             | Discord                                   |
-| Who sets the rules            | Your group's admins                                                | Discord's terms, then the server's admins |
-| Cost                          | Free within Cloudflare's 1,000 GB a month; brakes at your limit    | Free, with paid Nitro tiers               |
-| DMs, bots, push notifications | Not yet                                                            | Yes                                       |
+|                    | Openlive                                                           | Discord                                   |
+| ------------------ | ------------------------------------------------------------------ | ----------------------------------------- |
+| Screen streams     | Up to 4K60, 120 fps up to 1440p (opt-in), ~100 ms, no subscription | HD streaming is a Nitro perk              |
+| Voice              | Per room: mute, deafen, push-to-talk, per-person volume            | Yes                                       |
+| Text               | Per room: mentions, unread, retention you choose (none to 90 d)    | Yes                                       |
+| Cameras            | In voice, 360p and 180p layers, 6 per room by default              | Yes                                       |
+| Who holds the data | Your group, in your Cloudflare account                             | Discord                                   |
+| Who sets the rules | Your group's admins                                                | Discord's terms, then the server's admins |
+| Cost               | Free within Cloudflare's 1,000 GB a month; brakes at your limit    | Free, with paid Nitro tiers               |
+| DMs, bots          | Not yet                                                            | Yes                                       |
+| Push notifications | Android app, through your own free Firebase project                | Yes                                       |
 
 Openlive's numbers are measured on one machine (see [Numbers](#numbers)); there is no measured
 side-by-side test against Discord ([ADR 0035](docs/adr/0035-no-discord-side-by-side-comparison.md)).
@@ -47,7 +48,7 @@ side-by-side test against Discord ([ADR 0035](docs/adr/0035-no-discord-side-by-s
   bills US$ 0.05 per GB, and the app warns and brakes at the monthly limit the admin picks ([ADR 0037](docs/adr/0037-monthly-budget-tiers.md)).
 - It depends on Cloudflare as infrastructure. That is a much smaller dependency than a social
   network: the account, the code and the data are yours, and the code is portable.
-- Not there yet: direct messages, bots and integrations, push notifications, a native mobile app
+- Not there yet: direct messages, bots and integrations, a native mobile app
   (the installable web app covers phones). Openlive is for private groups, not large public
   communities.
 

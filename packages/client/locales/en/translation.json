@@ -920,7 +920,7 @@
       "groups": {
         "quality": "Live quality",
         "protection": "Cost protection",
-        "access": "Access",
+        "access": "Access and notifications",
         "cloudflare": "Cloudflare",
         "estimate": "Estimate"
       },
@@ -960,6 +960,10 @@
         "estimate": {
           "title": "Monthly estimate",
           "description": "What a typical month would use and cost with the settings as they are on these screens, unsaved changes included. Edit the scenario to try your group's habits; nothing here is saved."
+        },
+        "notifications": {
+          "title": "Android notifications",
+          "description": "Push notifications in the Android app: someone mentions you in a chat, or a stream starts in a room you can enter. Google delivers them through a free Firebase project of your own, and sees only ids: no message, no name."
         }
       },
       "values": {
@@ -1156,7 +1160,8 @@
           "turnstile": "Login challenge (Turnstile)",
           "analytics": "Usage analytics",
           "email": "E-mail login (Resend)",
-          "discord": "Discord login"
+          "discord": "Discord login",
+          "push": "Android notifications (Firebase)"
         },
         "outcome": {
           "created": "Created",
@@ -1169,7 +1174,10 @@
           "auth_failed": "Cloudflare refused the token: check its permissions and account.",
           "unreachable": "Cloudflare did not answer. Try again in a moment.",
           "unexpected_response": "Cloudflare gave an unexpected answer.",
-          "account_ambiguous": "The token reaches several accounts: enter the account ID."
+          "account_ambiguous": "The token reaches several accounts: enter the account ID.",
+          "service_account_invalid": "That is not a service account key: it must be the JSON file with a private key.",
+          "google_services_invalid": "That is not the google-services.json of an Android app named dev.hfps.openlive.",
+          "project_mismatch": "The two files are from different Firebase projects."
         },
         "sections": {
           "cloudflare": "Realtime and Turnstile",
@@ -1558,6 +1566,39 @@
         "saved": "Brake saved.",
         "discard": "Discard"
       }
+    },
+    "push": {
+      "source": {
+        "env": "On, from Worker secrets",
+        "stored": "On",
+        "none": "Not set up"
+      },
+      "guide": "How to create the Firebase project, step by step",
+      "test": "Send me a test notification",
+      "remove": "Remove the project",
+      "noDevice": "None of your phones is registered. Open the Openlive app, sign in here with this account and check Settings, Notifications.",
+      "sent_one": "Google accepted it for {{sent}} of {{count}} phone.",
+      "sent_other": "Google accepted it for {{sent}} of {{count}} phones.",
+      "secretsOnly": "This instance keeps its keys as Worker secrets, so nothing can be stored here. Set FIREBASE_SERVICE_ACCOUNT and FIREBASE_GOOGLE_SERVICES with the contents of the two files.",
+      "googleServices": "google-services.json",
+      "googleServicesHint": "Paste the file you get after adding the Android app dev.hfps.openlive to the project. The app registers with it; nothing in it is secret.",
+      "serviceAccount": "Service account key",
+      "serviceAccountHint": "Paste the private key file from Project settings, Service accounts. It is stored encrypted and never shown again.",
+      "choose": "Choose file",
+      "save": "Save",
+      "replace": "Replace",
+      "codes": {
+        "not_configured": "Notifications are not set up.",
+        "auth_failed": "Google refused the service account key. Create a new one in the Firebase console.",
+        "unreachable": "Google did not answer. Try again in a moment.",
+        "unexpected_response": "Google gave an unexpected answer.",
+        "account_ambiguous": "Google gave an unexpected answer.",
+        "service_account_invalid": "That is not a service account key: it must be the JSON file with a private key.",
+        "google_services_invalid": "That is not the google-services.json of an Android app named dev.hfps.openlive.",
+        "project_mismatch": "The two files are from different Firebase projects."
+      },
+      "removeTitle": "Remove the Firebase project?",
+      "removeBody": "Phones stop getting notifications from this server. The key cannot be shown again: to turn them back on you need both files."
     }
   },
   "download": {

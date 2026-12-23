@@ -38,6 +38,12 @@ interface AuthEnv {
    * stored in D1, and only Worker secrets count.
    */
   CREDENTIALS_KEY?: string | undefined;
+  /**
+   * The instance's own Firebase project, for the Android app's push notifications (ADR 0063): the
+   * contents of a service account key file and of google-services.json. No push without both.
+   */
+  FIREBASE_SERVICE_ACCOUNT?: string | undefined;
+  FIREBASE_GOOGLE_SERVICES?: string | undefined;
   /** "1" logs every Analytics Engine data point as it is written (metrics/points.ts). */
   METRICS_LOG?: string | undefined;
   /**

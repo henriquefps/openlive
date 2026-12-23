@@ -27,6 +27,7 @@ import { setChatOpen } from '../notices/notify.ts';
 import { useRoomNotices } from '../notices/watchers.tsx';
 import { VIDEO } from '../player/colors.ts';
 import type { WatchSnapshot } from '../player/controller.ts';
+import { push } from '../push/index.tsx';
 import { roomKey, useWatchSession, useWatchSnapshot, watchHost } from '../player/host.ts';
 import { QualitySheet } from '../player/QualitySheet.tsx';
 import { StopSheet } from '../player/StopSheet.tsx';
@@ -211,6 +212,12 @@ export function RoomScreen({
     setChatOpen(roomId);
     return () => setChatOpen(null);
   }, [roomId, reading]);
+
+  // On screen: the server sends this phone no notification about the room, and those it sent go.
+  useEffect(() => {
+    if (foreground) push.roomSeen(origin, roomId);
+    connection?.setViewing(foreground);
+  }, [connection, foreground, origin, roomId]);
 
   // The room's cues and toasts (streams, viewers, slots) from this screen's socket; a room with
   // voice has its voice socket's watcher already.

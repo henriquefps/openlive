@@ -110,6 +110,7 @@ import type {
 import { SessionQueue } from '../rtc/queue';
 import { chunks, Realtime, realtimeConfig, SfuError, type SfuTrack } from '../rtc/realtime';
 import { withStoredCredentials } from '../credentials/store';
+import { type PushEvent, pushEvent } from '../push/notify';
 import { mediaKindOfMid, sendRidsOfMid } from '../rtc/sdp';
 import type { RoomPresenceUpdate } from '../space/types';
 import { streamRowStatements } from '../usage/live-streams';
@@ -141,6 +142,8 @@ export const OFFER_MS = 30_000;
 export const HELPER_GRACE_MS = 15_000;
 /** How long a stream's start is kept for the app's summary (PROTOCOL.md 11.7). */
 export const STREAM_STARTS_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
+/** Apps ping every 30 s while they run (packages/client socket/session.ts): past this, it is gone. */
+const VIEWING_TTL_MS = 45_000;
 
 /** Time between POST .../publish and stream.announce before the publication is closed. */
 export const ANNOUNCE_MS = 60_000;
@@ -325,6 +328,8 @@ export class RoomDO extends DurableObject<Env> {
       },
       recordAuthor: (userId) => this.recordChatAuthor(userId),
       notifyMention: (userId, authorId) => this.notifyMention(userId, authorId),
+      pushMentions: (userIds, actorId, ref) =>
+        this.push({ kind: 'mention', ref, actorId, userIds }),
     });
     // Answered by the runtime without waking the object.
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(PING_FRAME, PONG_FRAME));
@@ -514,6 +519,9 @@ export class RoomDO extends DurableObject<Env> {
         break;
       case 'pointer.ping':
         this.onPointerPing(ws, me, msg.payload, msg.id);
+        break;
+      case 'room.viewing':
+        this.onViewing(ws, me, msg.payload.viewing);
         break;
       case 'hello':
         // Only the first message may be hello.
@@ -840,6 +848,14 @@ export class RoomDO extends DurableObject<Env> {
   /** Unread messages and the ones among them that mention the user (PROTOCOL.md 7.6). */
   async chatCounts(userId: string): Promise<{ unread: number; mentions: number }> {
     return this.textCapability() ? this.chat.counts(userId) : { unread: 0, mentions: 0 };
+  }
+
+  /** The words of a mention's push notification (docs/PROTOCOL.md 11.8). */
+  async chatMention(
+    messageId: string,
+    userId: string,
+  ): Promise<{ userName: string; text: string } | null> {
+    return this.textCapability() ? this.chat.mention(messageId, userId) : null;
   }
 
   /**
@@ -2372,7 +2388,11 @@ export class RoomDO extends DurableObject<Env> {
       grace_until: null,
     });
     this.store.announcePublication(pub.sfu_session_id, streamId);
-    this.ctx.waitUntil(this.recordStreamStart(stream));
+    this.ctx.waitUntil(
+      this.recordStreamStart(stream).then(() =>
+        this.push({ kind: 'stream', ref: stream.streamId, actorId: stream.userId }),
+      ),
+    );
     const info = this.streamInfo(stream);
     send(ws, 'stream.started', { stream: info }, id);
     this.broadcast('stream.started', { stream: info }, ws);
@@ -2491,6 +2511,38 @@ export class RoomDO extends DurableObject<Env> {
     this.store.upsertStream(next);
     if (id) send(ws, 'ack', {}, id);
     this.broadcast('stream.updated', { stream: this.streamInfo(next) });
+  }
+
+  /** The app shows the room, or stopped. Kept on the socket: no Durable Object write. */
+  private onViewing(ws: WebSocket, me: Attachment, viewing: boolean): void {
+    if (!me.appTokenId) return;
+    const next = { ...me };
+    if (viewing) next.viewingSince = Date.now();
+    else delete next.viewingSince;
+    ws.serializeAttachment(next);
+  }
+
+  /**
+   * The app tokens whose phone has the room on screen. A phone that lost its network says nothing
+   * when it leaves the room, so one that also stopped pinging no longer counts.
+   */
+  private viewing(now: number): string[] {
+    return this.ctx.getWebSockets().flatMap((ws) => {
+      const { appTokenId, viewingSince, closing } = attachmentOf(ws);
+      if (!appTokenId || viewingSince === undefined || closing) return [];
+      const ping = this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() ?? 0;
+      return now - Math.max(viewingSince, ping) < VIEWING_TTL_MS ? [appTokenId] : [];
+    });
+  }
+
+  /** Push notifications about something in this room (ADR 0063), in the background. */
+  private push(event: Pick<PushEvent, 'kind' | 'ref' | 'actorId' | 'userIds'>): void {
+    const room = this.store.room();
+    if (!room) return;
+    const { roomId, spaceId } = room;
+    this.ctx.waitUntil(
+      pushEvent(this.env, { ...event, roomId, spaceId, viewing: this.viewing(Date.now()) }),
+    );
   }
 
   /** A viewer's ping, forwarded only to the publishing helper. */
@@ -3502,6 +3554,7 @@ guardRpc(RoomDO, [
   'flushUsage',
   'chatUnread',
   'chatCounts',
+  'chatMention',
   'eraseChatAuthor',
   'liveStreamIds',
   'putThumbnail',

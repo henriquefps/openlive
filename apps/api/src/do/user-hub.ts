@@ -31,6 +31,7 @@ import {
   metricsDataset,
   writeHelper,
 } from '../metrics/points';
+import { type PushBatch, sendBatch } from '../push/notify';
 import { CONNECT_PATH, decodeConnectContext } from '../room/connect';
 import { brakeUntil, closeForBrake } from './limits-brake';
 
@@ -309,6 +310,14 @@ export class UserHubDO extends DurableObject<Env> {
   /** A user notice (docs/PROTOCOL.md 8.3), e.g. a chat mention from a RoomDO, to every web tab. */
   async notice(payload: NoticePayload): Promise<void> {
     this.broadcastToTabs('notice', payload);
+  }
+
+  /**
+   * Sends a batch of push notifications (push/notify.ts). They may be other people's too: the hub
+   * only lends the invocation, with its own limit of requests to the outside.
+   */
+  async sendPush(batch: PushBatch): Promise<number> {
+    return sendBatch(this.env.DB, batch);
   }
 
   /**
@@ -734,6 +743,7 @@ guardRpc(UserHubDO, [
   'appJoined',
   'revokeApp',
   'notice',
+  'sendPush',
   'revokeDevice',
   'revokeAll',
 ]);

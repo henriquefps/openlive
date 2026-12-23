@@ -629,6 +629,9 @@ mobile app" (`/settings/mobile-app`), or by opening an invite on their phone ("O
 Settings → Sessions (`/settings/sessions`) as "Openlive app · <device>", where they can revoke it. App tokens never get
 the platform admin's powers: administer the instance from a browser.
 
+The app can notify people while it is closed, through a free Firebase project of yours:
+[push-notifications.md](push-notifications.md) has the steps. It is optional.
+
 ### Change the address
 
 Run the setup with the new `--domain` or `--workers-dev <same Worker name>`. It notes the change:

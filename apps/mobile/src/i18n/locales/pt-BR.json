@@ -415,5 +415,39 @@
         "description": "Pode voltar em instantes."
       }
     }
+  },
+  "push": {
+    "channels": {
+      "mentions": "Menções",
+      "streams": "Transmissões"
+    },
+    "mention": {
+      "title": "{{name}} em {{room}}",
+      "plain": "Alguém mencionou você em um chat"
+    },
+    "stream": {
+      "title": "{{name}} está ao vivo",
+      "body": "{{room}}, {{space}}",
+      "plain": "Uma transmissão começou"
+    },
+    "test": "Notificação de teste. Este celular recebe avisos do servidor.",
+    "settings": {
+      "on": "Notificações neste celular",
+      "onHint": "Chegam com o app fechado.",
+      "mentions": "Alguém menciona você",
+      "mentionsHint": "No chat de uma sala.",
+      "streams": "Uma transmissão começa",
+      "streamsHint": "Em qualquer sala em que você pode entrar.",
+      "footnote": "Elas passam por um projeto Firebase (Google) do administrador deste servidor. O Google não vê nomes nem mensagens. Uma sala que está aberta não notifica.",
+      "none": "Sem notificações neste servidor",
+      "noneHint": "O administrador não as configurou.",
+      "unavailable": "Sem notificações neste celular",
+      "unavailableHint": "Elas precisam do Google Play Services, que este celular não tem.",
+      "blocked": "O Android está bloqueando",
+      "blockedHint": "Permita as notificações do Openlive nas configurações do celular.",
+      "error": "Não foi possível ativar",
+      "errorHint": "Verifique a conexão e toque para tentar de novo.",
+      "open": "Com o app aberto"
+    }
   }
 }
