@@ -48,7 +48,9 @@ import { useAwaySummary } from './summary/useAwaySummary.ts';
 import { InstancesProvider, useInstances } from './state.tsx';
 import { settingsReady } from './settings.ts';
 import { useTheme } from './theme.ts';
-import { SwitchDialog, VoiceBar } from './voice/ui/VoiceBar.tsx';
+import { MiniPlayer } from './player/MiniPlayer.tsx';
+import { watchHost } from './player/host.ts';
+import { SwitchDialog } from './voice/ui/SwitchDialog.tsx';
 import { useVoiceNotice } from './voice/notice.ts';
 
 wireQueryEnvironment();
@@ -106,6 +108,12 @@ function Navigator() {
       instances.flatMap((i) => (i.user ? [{ origin: i.origin, userId: i.user.userId }] : [])),
     );
   }, [restoring, ready, instances]);
+
+  // Signed out of its server, or the server removed: the stream goes with it.
+  useEffect(() => {
+    const origin = watchHost.getSession()?.target.origin;
+    if (origin && !instances.some((i) => i.origin === origin && i.user)) watchHost.close();
+  }, [instances]);
 
   const push = useCallback((next: Route) => setStack((s) => pushStack(s, next)), []);
   const pop = useCallback(() => {
@@ -291,9 +299,9 @@ function Navigator() {
     <>
       <StatusBar style={dark ? 'light' : 'dark'} />
       <View style={{ flex: 1, backgroundColor: colors.background }}>{screen}</View>
-      <VoiceBar
-        onOpenRoom={(roomId, link) =>
-          push(roomRoute(link.origin, link.spaceId, roomId, link.roomName))
+      <MiniPlayer
+        onOpenRoom={(room) =>
+          push(roomRoute(room.origin, room.spaceId, room.roomId, room.roomName))
         }
       />
       <SwitchDialog />

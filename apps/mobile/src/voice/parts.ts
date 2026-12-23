@@ -27,6 +27,7 @@ import {
 import * as Crypto from 'expo-crypto';
 import Constants from 'expo-constants';
 import { mediaDevices, type MediaStreamTrack } from 'react-native-webrtc';
+import { screenTimers } from '../background/index.ts';
 import { helloClientVersion } from '../lib/client-version.ts';
 import { createSession, type RnSession } from '../player/rtc.ts';
 import { StatsLevelHub } from './levels.ts';
@@ -74,7 +75,8 @@ export function createPhoneRoomSession(
   });
   const signal = roomVoiceSignal(connection);
   const rtc = createSession(api, roomId);
-  const hub = new StatsLevelHub(rtc);
+  // Who is speaking only matters on screen: with the app away nothing is measured.
+  const hub = new StatsLevelHub(rtc, screenTimers);
   const client = new VoiceClient<MediaStreamTrack>({
     signal,
     media: sessionVoiceMedia(rtc, createVoiceApi(api, roomId)),
@@ -87,6 +89,7 @@ export function createPhoneRoomSession(
       new SampledLevelMonitor<MediaStreamTrack>({
         onChange,
         open: (track) => hub.open(track.id),
+        timers: screenTimers,
       }),
     keys: null,
     prefs: loadPrefs(voicePrefsStore),

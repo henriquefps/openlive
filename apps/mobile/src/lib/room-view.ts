@@ -20,6 +20,8 @@ export interface StreamCard {
   hasAudio: boolean;
   viewers: number;
   viewerLimit: number;
+  /** People in line for a slot. */
+  waiting: number;
   startedAt: number;
   /** Streamed from a browser tab, not the helper (StreamInfo.origin, protocol 1.22). */
   browser: boolean;
@@ -29,7 +31,7 @@ export interface StreamCard {
 export function streamCards(
   streams: readonly StreamInfo[],
   members: readonly Member[],
-  viewers: Readonly<Record<string, { used: number }>> = {},
+  viewers: Readonly<Record<string, { used: number; queueLength?: number }>> = {},
 ): StreamCard[] {
   return [...streams]
     .sort((a, b) => a.startedAt - b.startedAt || a.streamId.localeCompare(b.streamId))
@@ -45,10 +47,16 @@ export function streamCards(
       hasAudio: s.hasAudio,
       viewers: viewers[s.streamId]?.used ?? s.viewerCount,
       viewerLimit: s.viewerLimit,
+      waiting: viewers[s.streamId]?.queueLength ?? 0,
       startedAt: s.startedAt,
       browser: s.origin === 'browser',
     }));
 }
+
+/** Every slot is taken, or the free ones are for the people already in line. */
+export const streamFull = (
+  card: Pick<StreamCard, 'viewers' | 'viewerLimit' | 'waiting'>,
+): boolean => card.viewers >= card.viewerLimit || card.waiting > 0;
 
 /** Members in arrival order with the reader first, the rest by name. */
 export function sortedMembers(members: readonly Member[], selfId: string | null): Member[] {

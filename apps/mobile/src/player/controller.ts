@@ -21,7 +21,7 @@ import {
   type StatsSample,
   type WatchAccess,
 } from '@openlive/client';
-import type { StreamInfo, VideoCodec } from '@openlive/protocol';
+import type { StreamEndReason, StreamInfo, VideoCodec } from '@openlive/protocol';
 
 // Watching one stream from the phone, without React or react-native-webrtc so the tests can drive
 // it: the viewer slot over the room socket (take, renew and release are RoomConnection's, PROTOCOL
@@ -67,6 +67,8 @@ export interface WatchOptions<S extends WatchSource> {
   cellular?: () => boolean;
   /** Overrides the stream's own `qualityCap` (economy mode); tests use it. */
   economy?: boolean;
+  /** The viewer already said they would wait in line: a full stream's queue is joined at once. */
+  joinQueue?: boolean;
   /** Brake 6 ("Still watching?"); on unless the server turned it off. */
   idleCheck?: boolean;
   idleMs?: number;
@@ -172,8 +174,11 @@ export interface WatchSnapshot<S extends WatchSource> {
   screen: ScreenKind;
   /** The stream as the room lists it; null once it left. */
   stream: StreamInfo | null;
-  /** The streamer's display name, when the room lists them. */
+  /** The streamer's display name, when the room lists them; kept after the stream ends. */
   ownerName: string | null;
+  ownerAvatar: string | null;
+  /** Why the stream ended, when the room said so. */
+  endedReason: StreamEndReason | null;
   access: WatchAccess | null;
   /** used/limit/queueLength of the stream's viewer slots, from the room's `viewers`. */
   viewers: { used: number; limit: number; queueLength: number } | null;
@@ -221,6 +226,8 @@ export class WatchController<S extends WatchSource> {
   private lastActivity = Number.NEGATIVE_INFINITY;
   private reporter: MetricsReporter | null = null;
   private lastSourceKind: string | null = null;
+  private owner: { name: string | null; avatar: string | null } = { name: null, avatar: null };
+  private joinWhenFull: boolean;
 
   constructor(private readonly options: WatchOptions<S>) {
     this.room = options.room;
@@ -228,6 +235,7 @@ export class WatchController<S extends WatchSource> {
     this.now = options.now ?? (() => Date.now());
     this.intervalMs = options.intervalMs ?? 1000;
     this.idleEnabled = options.idleCheck ?? true;
+    this.joinWhenFull = options.joinQueue ?? false;
     this.suspendBrake = new BackgroundPause(
       {
         suspend: () => this.onSuspend(),
@@ -293,7 +301,7 @@ export class WatchController<S extends WatchSource> {
     });
   }
 
-  /** The viewer touched the player: brake 6 counts from here (it does not answer the question). */
+  /** The viewer touched or typed: brake 6 counts from here (it does not answer the question). */
   activity(): void {
     if (!this.idleCheck) return;
     const at = this.now();
@@ -417,8 +425,11 @@ export class WatchController<S extends WatchSource> {
 
   private onResume(): void {
     if (this.snapshot.presence === 'released') return;
+    const { source } = this.snapshot;
+    // The time away is not a stall: the old count would pull a second time at once.
+    if (source) this.policy = new PlaybackPolicy(source, this.now(), PHONE_AUTO);
     this.update({ presence: 'foreground' });
-    this.snapshot.source?.resume();
+    source?.resume();
   }
 
   private onRelease(): void {
@@ -461,6 +472,11 @@ export class WatchController<S extends WatchSource> {
       this.snapshot = { ...this.snapshot, source: null, sample: null, firstFrame: false };
     }
     this.update({});
+    // Once: leaving the queue afterwards must not join it again.
+    if (this.joinWhenFull && access && access.kind !== 'requesting') {
+      this.joinWhenFull = false;
+      if (access.kind === 'full' && access.queue === null) this.joinQueue();
+    }
   }
 
   private startReporter(stream: StreamInfo): void {
@@ -538,10 +554,16 @@ export class WatchController<S extends WatchSource> {
     const stream = state.streams.find((s) => s.streamId === this.streamId) ?? null;
     const access = state.access[this.streamId] ?? null;
     const { source } = base;
+    if (stream) {
+      const member = state.members.find((m) => m.userId === stream.userId);
+      // They may leave the room moments before their stream ends: the last name known stays.
+      if (member) this.owner = { name: member.displayName, avatar: member.avatarUrl ?? null };
+    }
+    const endedReason = state.endedStreams[this.streamId] ?? null;
     const screen = screenFor({
       room: { status: state.status, ended: state.ended },
       stream,
-      endedReason: state.endedStreams[this.streamId] ?? null,
+      endedReason,
       access,
       source: source?.state ?? null,
       trackMuted: this.trackMuted,
@@ -553,13 +575,16 @@ export class WatchController<S extends WatchSource> {
       ...base,
       screen,
       stream,
-      ownerName: stream
-        ? (state.members.find((m) => m.userId === stream.userId)?.displayName ?? null)
-        : null,
+      ownerName: this.owner.name,
+      ownerAvatar: this.owner.avatar,
+      endedReason,
       access,
+      // The broadcast comes with the next change; until then, what the stream itself says.
       viewers: viewers
         ? { used: viewers.used, limit: viewers.limit, queueLength: viewers.queueLength }
-        : null,
+        : stream
+          ? { used: stream.viewerCount, limit: stream.viewerLimit, queueLength: 0 }
+          : null,
       sourceState: source?.state ?? null,
       layers: source?.layers ?? [],
       layer: source?.layer ?? null,

@@ -55,18 +55,22 @@ export function retentionLine(
 export interface Person {
   userId: string;
   name: string;
+  /** Their photo, while they are in the room. */
+  avatarUrl?: string | null | undefined;
 }
 
 /** Present members, then everyone who wrote, once each by user id. */
 export function chatPeople(members: readonly Member[], messages: readonly ChatEntry[]): Person[] {
-  const seen = new Map<string, string>();
-  for (const m of members) seen.set(m.userId, m.displayName);
+  const seen = new Map<string, Person>();
+  for (const m of members) {
+    seen.set(m.userId, { userId: m.userId, name: m.displayName, avatarUrl: m.avatarUrl });
+  }
   for (const m of messages) {
     if (m.userId !== undefined && !seen.has(m.userId) && m.authorName !== '') {
-      seen.set(m.userId, m.authorName);
+      seen.set(m.userId, { userId: m.userId, name: m.authorName });
     }
   }
-  return [...seen].map(([userId, name]) => ({ userId, name }));
+  return [...seen.values()];
 }
 
 /** The people a message mentions, with the names the reader knows them by. */

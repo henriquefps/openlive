@@ -242,6 +242,32 @@ describe('the queue and a full stream', () => {
     expect(sources).toHaveLength(1);
   });
 
+  it('joins the queue by itself, once, for a viewer who already agreed to wait', () => {
+    const c = controller({ joinQueue: true });
+    c.start();
+    room.set({ access: { st_1: { kind: 'requesting' } } });
+    expect(room.calls).not.toContain('join st_1');
+    room.set({ access: { st_1: { kind: 'full', queue: null } } });
+    room.set({ access: { st_1: { kind: 'full', queue: { position: 1, length: 1 } } } });
+    // Leaving the queue is respected.
+    room.set({ access: { st_1: { kind: 'full', queue: null } } });
+    expect(room.calls.filter((call) => call === 'join st_1')).toHaveLength(1);
+  });
+
+  it('still says whose stream it was, and why it stopped, after it ended', () => {
+    const c = controller();
+    c.start();
+    room.grant();
+    // They leave the room first.
+    room.set({ members: [] });
+    room.set({ streams: [], endedStreams: { st_1: 'ended_by_moderator' } });
+    expect(c.getSnapshot()).toMatchObject({
+      screen: 'ended',
+      ownerName: 'Ana',
+      endedReason: 'ended_by_moderator',
+    });
+  });
+
   it('reports the viewers of the stream', () => {
     const c = controller();
     c.start();

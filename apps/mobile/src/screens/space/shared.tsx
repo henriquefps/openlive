@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Space } from '@openlive/client';
-import type { TFunction } from 'i18next';
 import { ArrowClockwise, WarningCircle } from 'phosphor-react-native';
 import { type ComponentProps, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { Group, type GroupedPage, ListRow } from '../../components/ui/index.ts';
 import { errorText } from '../../i18n/errors.ts';
 import { isUnauthenticated } from '../../lib/api.ts';
@@ -39,27 +38,6 @@ export function QueryFailure({ error, onRetry }: { error: unknown; onRetry: () =
 export function useErrorToast(): (error: unknown) => void {
   const { t } = useTranslation();
   return useCallback((error: unknown) => toast(errorText(t, error), { kind: 'warning' }), [t]);
-}
-
-/** A native confirm dialog, still used by the room's menu; new code uses ConfirmSheet. */
-export function confirmAction(
-  t: TFunction,
-  options: {
-    title: string;
-    message: string;
-    action: string;
-    destructive?: boolean;
-    onConfirm: () => void;
-  },
-): void {
-  Alert.alert(options.title, options.message, [
-    { text: t('common.cancel'), style: 'cancel' },
-    {
-      text: options.action,
-      style: options.destructive === false ? 'default' : 'destructive',
-      onPress: options.onConfirm,
-    },
-  ]);
 }
 
 /** The time now, read again every `every` ms (countdowns). */

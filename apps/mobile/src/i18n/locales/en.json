@@ -121,68 +121,96 @@
       "limits": "Limits"
     },
     "room": {
-      "tabLive": "Live",
       "paused": "Paused",
-      "viewers": "{{count}}/{{limit}} watching",
       "replaced": "This room was opened in another place with your account.",
       "menu": "Room menu",
-      "shareCode": "Code",
-      "shareLink": "Link",
       "shareCodeA11y": "Share code",
       "shareLinkA11y": "Share link",
       "endDone": "Room ended.",
-      "archiveDone": "Room archived."
+      "archiveDone": "Room archived.",
+      "people": "People",
+      "peopleCount_one": "{{count}} here, {{voice}} in voice",
+      "peopleCount_other": "{{count}} here, {{voice}} in voice",
+      "othersHere": "Also here",
+      "status": {
+        "speaking": "Speaking",
+        "streaming": "Streaming"
+      },
+      "access": "Who sees this room",
+      "archiveAction": "Archive room",
+      "endAction": "End room",
+      "slots": "{{used}} of {{limit}}",
+      "slotHeld": "1 slot held for you",
+      "moreLive_one": "{{count}} more",
+      "moreLive_other": "{{count}} more",
+      "moreLiveA11y_one": "{{count}} more live stream",
+      "moreLiveA11y_other": "{{count}} more live streams",
+      "liveIn": "Live in {{room}}",
+      "switchHint": "Switching gives up your slot on the stream you leave.",
+      "watching": "Watching",
+      "queue": "Queue",
+      "full": "Full",
+      "fullWaiting_one": "Full, {{count}} waiting",
+      "fullWaiting_other": "Full, {{count}} waiting",
+      "queueTitle": "Wait for {{name}}'s stream?",
+      "queueBody": "It is full, so you would join its queue. You stop watching {{name}} and give up your slot there.",
+      "stopTitle": "Stop watching?",
+      "stopFull": "This stream is full. To come back you would join the queue.",
+      "stopWaiting_one": "{{count}} person is waiting for a slot. To come back you would join the end of the queue.",
+      "stopWaiting_other": "{{count}} people are waiting for a slot. To come back you would join the end of the queue."
     },
     "chat": {
-      "off": "The chat is off in this room."
+      "yourMessage": "Your message",
+      "copy": "Copy text",
+      "deleteForAll": "Delete for everyone",
+      "open": "Open the chat",
+      "fold": "Fold the chat"
     },
     "player": {
-      "title": "Watch",
-      "soon": "The player is coming soon",
-      "soonHint": "Watching streams in the app is the next step."
+      "landscape": "Full screen",
+      "portrait": "Back to portrait",
+      "quality": "Quality",
+      "qualityAndStats": "Quality and stats",
+      "cellularHint": "On mobile data, Automatic starts on the middle quality to save data.",
+      "autoNow": "Now {{layer}}. Follows your connection.",
+      "autoHint": "Follows your connection.",
+      "mute": "Mute the stream",
+      "unmute": "Unmute the stream",
+      "unstable": "Unstable network",
+      "slots": "{{used}} of {{limit}} slots taken",
+      "stillWatching": "Watching stops in {{seconds}} s to free your slot for someone else.",
+      "background": {
+        "title": "Paused while the app was away",
+        "description": "Your slot went back to the room. Asking for it again."
+      },
+      "stopsIn": "Stops in {{seconds}} s",
+      "keep": "Keep",
+      "inLine": "Number {{position}} of {{length}} in line",
+      "slotFree": "Slot free, {{seconds}} s"
     },
     "offline": {
       "saved": "Offline. Showing saved data."
     },
     "voice": {
-      "title": "Voice",
-      "join": "Join voice",
       "nobody": "Nobody in voice",
-      "preparing": "Starting the call…",
       "startFailed": "The phone could not start the call. Try again.",
       "unsupported": "This build cannot keep a call alive in the background (Android only).",
-      "micBlocked": "The microphone is blocked for Openlive. You are in voice, listening only. Turn it on in the app's settings to talk.",
-      "openSettings": "Open settings",
+      "micBlocked": "Microphone blocked. You can only listen.",
       "micError": {
-        "denied": "The microphone was not allowed. You are in voice, listening only.",
-        "no_device": "No microphone found. You are in voice, listening only.",
-        "device_lost": "The microphone was taken away (a call, or it was unplugged). You are listening only.",
+        "denied": "Microphone not allowed. You can only listen.",
+        "no_device": "No microphone found. You can only listen.",
+        "device_lost": "Another app took the microphone. You can only listen.",
         "unsupported": "This phone cannot use the microphone here.",
-        "failed": "The microphone could not start. You are in voice, listening only."
-      },
-      "status": {
-        "sending": "Mic on",
-        "muted": "Muted",
-        "deafened": "Deafened",
-        "serverMuted": "Muted by a moderator",
-        "pushToTalk": "Hold to talk",
-        "listening": "Listening only",
-        "connecting": "Connecting…"
+        "failed": "The microphone did not start. You can only listen."
       },
       "talk": "Hold to talk",
       "talking": "Talking…",
       "mode": {
         "title": "Microphone",
         "open": "Open mic",
-        "ptt": "Push to talk",
-        "hint": "Push to talk keeps the microphone closed until you hold the big button."
+        "ptt": "Push to talk"
       },
-      "settings": "Voice settings",
-      "close": "Close",
-      "camera": "Camera",
-      "cameraOn": "Camera on",
-      "flip": "Flip",
-      "routeTitle": "Audio output",
+      "routeTitle": "Sound comes from",
       "route": {
         "auto": "Automatic",
         "autoHint": "Headset when there is one, else the speaker",
@@ -192,19 +220,30 @@
         "bluetooth": "Bluetooth",
         "playingThrough": "Playing through {{route}}"
       },
-      "pin": "Pin {{name}}",
-      "unpin": "Unpin",
       "you": "You",
       "someone": "Someone",
       "voiceOnly": "In voice",
       "barRoom": "Back to {{room}}",
       "kickConfirm": "Remove {{name}} from voice?",
       "cancel": "Cancel",
-      "volumeLess": "Lower the volume",
-      "volumeMore": "Raise the volume",
       "reset": "Reset to 100 %",
       "ended": "The voice call ended.",
-      "networkWeak": "Weak connection: voice comes first, cameras are paused."
+      "networkWeak": "Weak connection: voice comes first, cameras are paused.",
+      "settingsAction": "Settings",
+      "options": "Voice options",
+      "optionsLandscape": "Voice options, deafen and leave",
+      "leaveVoice": "Leave voice",
+      "hold": "Hold",
+      "countInVoice_one": "{{count}} in voice",
+      "countInVoice_other": "{{count}} in voice",
+      "showSpeaker": "{{name}} is speaking. Show",
+      "flipCamera": "Flip camera",
+      "cameraLarge": "Show camera large",
+      "cameraSmall": "Make camera small",
+      "volumeForYou": "Volume for you",
+      "volumeHint": "Only changes what you hear. Up to 200 %.",
+      "kickAgain": "Tap again to remove",
+      "youAreIn": "You are in voice"
     },
     "nav": {
       "backTo": "Back to {{name}}"
@@ -275,6 +314,12 @@
       "granted": "granted",
       "denied": "denied",
       "blocked": "blocked"
+    },
+    "camera": {
+      "error": {
+        "denied": "The camera was not allowed. Turn it on in the app's settings.",
+        "unsupported": "This phone cannot use a camera here."
+      }
     }
   },
   "summary": {
@@ -339,11 +384,36 @@
       "notices_one": "{{count}} on",
       "notices_other": "{{count}} on"
     },
-    "signOutHint": "Signs this phone out of {{server}}. Your other servers stay."
+    "signOutHint": "Signs this phone out of {{server}}. Your other servers stay.",
+    "player": {
+      "title": "Picture in picture",
+      "on": "Opens by itself",
+      "off": "Off",
+      "intro": "The small window Android keeps over other apps.",
+      "opens": "Open when you leave the app",
+      "opensHint": "Only while a stream is playing.",
+      "footnote": "Off, the video stops 10 seconds after you leave the app, and your slot goes back after a minute. Voice goes on either way. Your camera turns off whenever you leave the app."
+    }
   },
   "notices": {
     "settings": {
       "description": "Short sounds in the app, each with a message on screen. They play while the app is open."
+    }
+  },
+  "chat": {
+    "placeholder": "Message the room",
+    "readOnly": "You can read this chat, but not write in it.",
+    "retention": {
+      "days_one": "Kept {{count}} day",
+      "days_other": "Kept {{count}} days",
+      "none": "No history"
+    }
+  },
+  "player": {
+    "screen": {
+      "helperOffline": {
+        "description": "It may come back in a moment."
+      }
     }
   }
 }

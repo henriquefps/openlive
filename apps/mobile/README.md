@@ -2,8 +2,8 @@
 
 The Openlive app for Android (iOS later): it connects to **any** Openlive instance, like a
 Mastodon or Jellyfin app. This first version adds instances, signs in to them and lists your
-spaces, their rooms with live presence, each room's chat and live-stream list, and the stream
-player (below); voice comes next.
+spaces, their rooms with live presence, and the room: the stream player, voice, cameras and chat on
+one screen (below).
 
 - Expo (SDK 58) with **development builds** (`expo prebuild`, no Expo Go): the native modules the
   app needs later (WebRTC, background audio) do not run in Expo Go.
@@ -69,7 +69,8 @@ player (below); voice comes next.
 - **A space** (`screens/SpaceScreen.tsx`): its rooms, live ones first, the open quick rooms, and a row
   per section the role may open (members, invites, requests, status, settings), each a page of its
   own. The plus opens a permanent room or a quick one.
-- **Room menu** (the dots in the room's header, `src/screens/room/RoomMenu.tsx`): the quick room's
+- **Room menu** (the dots in the room's header and under the video,
+  `src/screens/room/RoomMenu.tsx`): the quick room's
   code and link to share (the system share sheet; no clipboard module yet), features, access of a
   restricted room, archive or end. Permissions from `canManageRoom` and `isManager` of
   `@openlive/client` (`src/lib/room-menu.ts`). It never touches the player or the voice session.
@@ -142,6 +143,24 @@ Bluetooth headset profile.)
   stream's gain (`focusGain` in `src/audio/mode.ts`): another app's music or a phone call mutes the
   stream (the video keeps going); a notification ducks it to 30 %; it comes back at full when focus
   returns, and the app asks for focus again when it comes to the foreground after a permanent loss.
+
+## With the app away
+
+React Native stops its timers and its screen when the activity pauses: in the background, with the
+screen off, and in Android's picture-in-picture window
+([ADR 0062](../../docs/adr/0062-picture-in-picture-and-background-clock.md)).
+
+- **Clock** (`src/background/`, `OpenliveClockModule`): the first import of the app replaces
+  `setTimeout` and `setInterval`. In front they are React Native's; away, while a stream is watched or
+  a voice call is on (`holdTimers`), a native alarm runs them. `screenTimers` are the originals, for
+  what only matters on screen (who is speaking).
+- **Network** (`LeavingJobService`): Android 15 takes the network from an app about 10 s after it
+  leaves the screen, and battery saver takes it at once. A job of at most about a minute keeps it, so
+  the video can be stopped (10 s) and the slot returned (60 s). A voice call has its foreground
+  service.
+- **Window** (`src/player/pip.ts`, `OpenlivePipModule`, Android 12+): leaving the app while a stream
+  plays opens it, unless a sheet is open or Settings > Picture in picture is off. `pipContent`
+  (`view.ts`) decides its words and buttons, `host.ts` sends them. Its X stops watching.
 
 ## Voice on the phone (A3-M)
 
@@ -243,8 +262,8 @@ last notification event, a **microphone level meter** and the two permission req
 
 ## Voice in rooms (A3-V)
 
-A room that has voice shows a **Voice** section on its screen: Join voice, then the call stage and
-the controls.
+A room that has voice shows a bar at the bottom of its screen: who is in voice and Join voice, then
+the call's controls.
 
 - **Parts.** `src/voice/host.ts` holds the app's one `VoiceSessions` (packages/client), so the call
   outlives the room screen; `parts.ts` builds a room's session: its own room socket (a second "tab"
@@ -256,16 +275,19 @@ the controls.
   service killed) ends the call and returns the audio to media.
 - **Speaking ring.** react-native-webrtc has no AnalyserNode: `levels.ts` reads `audioLevel` from the
   session's stats (one `getStats()` every 200 ms for all tracks) into the shared level monitor.
-- **Controls.** Mute, deafen, camera and flip, push-to-talk (a setting: open mic or push-to-talk;
-  push-to-talk shows a big hold-to-talk button), per-person volume 0-200 %, audio route
-  (automatic, speaker, earpiece; a headset shows when present and automatic uses it), leave. A
-  moderator muting you shows "A moderator muted you".
-- **Moderation** (person menu: long press a tile or its menu button): mute / unmute for everyone,
-  remove from voice, turn their camera off, by `personMenuAbilities` (packages/client), the web's
-  PersonMenu rule: `canModerate` and `canActOn`.
-- **Cameras.** The web's call layout (`stage-layout.ts` moved to packages/client; the web imports it
-  from there): gallery that fills the stage, voice-only people in a strip, your own picture-in-picture
-  in a 1:1 call, tap to pin (spotlight), high simulcast layer by tile size.
+- **Controls** (`ui/VoiceDock.tsx`). Microphone (mute, or hold to talk), deafen, camera, options and
+  leave, icons only; a line above them only when something is wrong or connecting (`voiceNote`). The
+  options sheet has the audio route (automatic, speaker, earpiece; automatic uses a headset), open
+  mic or push-to-talk, and flip camera. While typing, the microphone sits beside the message field;
+  in landscape the microphone, camera and options are over the video, and the options also have
+  deafen and leave.
+- **Moderation** (tap a person): mute / unmute for everyone, remove from voice, turn their camera off,
+  by `personMenuAbilities` (packages/client), the web's PersonMenu rule. The same sheet has their
+  volume (0-200 %) and shows their camera large.
+- **Cameras.** While nobody streams, faces first: the web's call layout (`stage-layout.ts` in
+  packages/client, `ui/CallStage.tsx`) and the chat folded to one line. With a stream, or the chat
+  open, a strip (`ui/PeopleStrip.tsx`): you, cameras, photos; whoever speaks out of sight waits at its
+  right edge.
 - **Background** (`rules.ts`): voice keeps the room socket and SFU sessions with the screen locked
   or another app in front; only the player's watch slot is released. The camera is closed when the
   app leaves the front (Android takes it away anyway). Coming back, or a Wi-Fi / cellular change,
@@ -273,8 +295,9 @@ the controls.
   again.
 - **Watching while in voice.** The audio mode stays `communication` (echo cancellation) and the
   stream plays through the same output; leaving voice puts the player back on media audio.
-- **Bar.** Out of the room screen, a bar at the bottom shows "Voice connected", Mute, Leave and the
-  way back.
+- **Mini player** (`src/player/MiniPlayer.tsx`). Out of the room's screen, a row at the bottom names the
+  room, with the microphone and Leave, and goes back to it. A stream being watched has its own row, or
+  shares this one when it is in the same room.
 
 Limits: Android only. A speaker/earpiece/headset choice is a preference; with two headsets the
 system picks. If the stats' `trackIdentifier` does not match the track id on a device, the speaking
@@ -348,12 +371,12 @@ What is stored, and what is not:
 
 ## Watching a stream
 
-`src/player/` has `StreamView` (props `{ instance, roomId, streamId, onClose }`), which the room
-screen renders for a stream. It uses the shared watch path in `@openlive/client` (the same code
+`src/player/host.ts` holds the one stream the app watches (`watchHost.open`, `close`), and the room
+screen shows it with `WatchStage`. It uses the shared watch path in `@openlive/client` (the same code
 the web runs) with `react-native-webrtc` (an Expo config plugin, so a development or release build,
 never Expo Go):
 
-- **Slot and queue**: the view opens its own room socket (like a second browser tab), asks for a
+- **Slot and queue**: the watch opens its own room socket (like a second browser tab), asks for a
   viewer slot (`slot.request`), keeps it alive (`slot.renew`) and gives it back when the view
   closes. A full stream shows its queue: join, position, the 30 s offer to accept (docs/PROTOCOL.md
   7.3).
@@ -376,15 +399,17 @@ never Expo Go):
 - **Cellular**: on a cellular connection (`expo-network`) Automatic starts on the middle layer,
   like the web's `navigator.connection` rule and like economy mode (a stream with a `qualityCap`);
   a layer picked by hand always wins.
-- **"Still watching?"** (brake 6): after 2 hours without touching the player a dialog asks, and
-  without an answer in 60 s watching stops and the slot goes back (the player closes). The
-  server can turn it off for everyone (`viewerBrakes.idleCheck` in `/api/me`).
+- **"Still watching?"** (brake 6): after 2 hours without touching the room or typing in it, the video
+  area asks, and without an answer in 60 s watching stops and the slot goes back. The server can turn
+  it off for everyone (`viewerBrakes.idleCheck` in `/api/me`).
 - **Metrics**: the same playback windows the web posts (first frame, freezes, dropped frames, layer,
   reconnects, ...) go to `POST /api/metrics/viewer` every 30 s and when the watch ends. They come
   from `MetricsReporter` in `@openlive/client`.
-- **Controls**: volume and mute (the audio track's own gain), full screen (forces landscape),
-  stats overlay (resolution, fps, bitrate, loss, jitter buffer, round trip, codec, layer, decode
-  time, time to first frame), back button.
+- **Controls**: back and stop in the top corners; sound, volume (the audio track's own gain, remembered
+  per streamer), quality with the stats, and full screen below. What each way out does is
+  [ADR 0060](../../docs/adr/0060-app-room-one-column-and-leaving-a-stream.md).
+- **States** (`StateOverlay.tsx`) are drawn inside the video area, so the chat and the voice go on:
+  connecting, full, the queue and its offer, paused, ended, still watching, helper offline.
 - **Phone rules**: the screen stays on while a stream plays (`expo-keep-awake`). In the background
   the media stops after 10 s (the slot is kept) and the slot is given back after a minute; coming
   back asks for a slot again.
@@ -394,8 +419,8 @@ never Expo Go):
 
 `controller.ts` is the state machine (no React, no WebRTC, tested in `test/player-controller.test.ts`;
 rotation and cellular are in `test/player-rotation.test.ts`);
-`rtc.ts` binds the shared session and source to react-native-webrtc; `useWatch.ts` wires the room
-socket, the session and the controller to React; `StreamView.tsx` is the screen.
+`rtc.ts` binds the shared session and source to react-native-webrtc; `host.ts` wires the room socket,
+the session, the volume and the controller; `WatchStage.tsx` is the video with its controls.
 
 ### Try it on a phone
 
@@ -405,7 +430,7 @@ socket, the session and the controller to React; `StreamView.tsx` is the screen.
    "Stats" shows the time to first frame, codec and layer.
 3. **Quality**: tap the quality button, pick a lower layer. The video keeps playing (no black
    frame longer than a second) and the stats show the new resolution. Pick Automatic again.
-4. **Full-screen button**: tap "Landscape": the screen turns, the status and navigation bars hide,
+4. **Full-screen button**: tap the corners icon: the screen turns, the status and navigation bars hide,
    the video fills it. The Android back button leaves landscape first.
    4b. **Rotation** (system auto-rotate **on**): with the stream in portrait, turn the phone to
    landscape: it enters full screen by itself; turn it back: it leaves. Turn it to landscape in the
@@ -416,16 +441,16 @@ socket, the session and the controller to React; `StreamView.tsx` is the screen.
    4d. **Cellular**: turn Wi-Fi off and use mobile data, pick Automatic: it starts on the middle layer
    (720p), not the top one. Pick the top layer by hand: it stays there.
    4e. **Still watching?**: this takes 2 hours, so run a debug build with a shorter time or trust
-   `test/player-controller.test.ts`; when the dialog is up, "Keep watching" continues, and no
+   `test/player-controller.test.ts`; when the video asks, "Keep watching" continues, and no
    answer for 60 s closes the player and gives the slot back.
    4f. **Metrics**: after watching a minute, the space's status page (or Analytics Engine) shows the
    viewer windows with this phone's layer and first-frame time.
-5. **Volume**: mute, then step the volume up (unmutes).
-6. **Background**: press Home. After about 10 s the helper's viewer count for you stays, after a
-   minute it drops (the slot went back). Open the app again: the stream returns.
-7. **Back releases the slot**: tap Back. In the web room the viewer count drops at once, and
-   a second phone or tab can take the slot (set a viewer limit of 1 to see the "full" screen and
-   the queue on the second one).
+5. **Volume**: mute, then drag the volume (unmutes). It is remembered for that streamer.
+6. **Window and background**: press Home. The picture stays in Android's window; its X frees the slot
+   at once. With the window turned off in Settings, the video stops after 10 s and the viewer count
+   drops after a minute. Open the app again: the stream returns.
+7. **Back keeps the stream**: tap Back. It goes on in the row at the bottom, with the slot; X in the
+   row stops it. (Set a viewer limit of 1 to see the "full" screen and the queue on a second phone.)
 8. **Reconnect**: turn Wi-Fi off for 10 s and on again: "Reconnecting…", then the video returns.
 
 ## Icons
@@ -451,6 +476,7 @@ src/lib/                 pure TypeScript, tested with Vitest:
   navigation.ts          the stack of screens and what back or a lost session does
   presence.ts            a space's rooms with voice, live and unread
   room-view.ts           stream cards, the connection notice, why a room ended
+  room-layout.ts         who gets the height of the room, and what gives way
   chat-view.ts           who may edit or delete, mentions, retention line
   chat-text.ts           a message split into text, links and mentions
   cache.ts               cache keys, what may be saved, the wipe of a server's data
@@ -463,7 +489,7 @@ src/cache/client.ts      the QueryClient, AsyncStorage persistence, online / foc
 src/screens/             Home (the list), AddInstance, Scan, Instance (spaces), Space, Room
 src/components/          ui.tsx (building blocks), ChatPanel.tsx
 src/voice-native/        the phone side of voice: session state machine, native binding
-src/player/              StreamView: the stream player (controller, react-native-webrtc binding)
+src/player/              the stream being watched (host, controller, react-native-webrtc binding, stage)
 src/i18n/                i18next with en and pt-BR: the shared texts of @openlive/client with the
                          app's own on top
 src/theme.ts             the hfps palette (olive, Inter) for light and dark

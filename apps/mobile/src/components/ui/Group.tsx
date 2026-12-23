@@ -8,7 +8,7 @@ import { Eyebrow } from './Eyebrow.tsx';
 export const ROW_PADDING = 14;
 
 /** The width every row of the group gives to its icon or picture, so the texts line up. */
-export const LeadingSizeContext = createContext(20);
+export const LeadingSizeContext = createContext<number>(20);
 
 /**
  * A card of rows (ListRow, ChoiceRow, SwitchRow) on the page's or the sheet's background, with an
@@ -24,8 +24,11 @@ export function Group({
   title?: string | undefined;
   /** What does not fit in one line under a row: what the choice changes, what is removed. */
   footnote?: string | undefined;
-  /** 36 when a row starts with a picture (`leading`); its rows with an icon center it in the same width. */
-  leadingSize?: 20 | 36;
+  /**
+   * 36 when a row starts with a picture (`leading`), 80 for a stream's preview; its rows with an
+   * icon center it in the same width.
+   */
+  leadingSize?: 20 | 36 | 80;
   /** `radiogroup` for a group of ChoiceRow. */
   accessibilityRole?: 'radiogroup';
   children: ReactNode;

@@ -5,13 +5,23 @@ import {
   type ChatEntry,
   type ChatState,
   charCount,
+  unreadLabel,
 } from '@openlive/client';
 import type { Member, You } from '@openlive/protocol';
-import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  CaretUp,
+  Check,
+  Copy,
+  PaperPlaneRight,
+  PencilSimple,
+  Trash,
+  ArrowClockwise,
+} from 'phosphor-react-native';
+import { memo, type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
-  Alert,
+  Clipboard,
   FlatList,
   Linking,
   Pressable,
@@ -37,10 +47,26 @@ import {
   showCounter,
 } from '../lib/chat-view.ts';
 import { mentionQuery } from '../lib/chat-text.ts';
+import { withAlpha } from '../lib/color.ts';
 import { font, radius, useTheme } from '../theme.ts';
+import { Badge, Button, Group, IconButton, ListRow, Sheet } from './ui/index.ts';
 import { Avatar, Banner, Body } from './ui.tsx';
 
-/** The room's chat: history (older pages as you scroll up), send, edit and delete, mentions. */
+/** What is being written, kept by the room while the panel comes and goes. */
+export interface Draft {
+  get: () => string;
+  set: (text: string) => void;
+}
+
+export function createDraft(): Draft {
+  let text = '';
+  return { get: () => text, set: (next) => void (text = next) };
+}
+
+/**
+ * The room's chat, the one card of the room: history (older pages as you scroll up), send, edit
+ * and delete, mentions.
+ */
 export function ChatPanel({
   chat,
   state,
@@ -50,6 +76,12 @@ export function ChatPanel({
   quick,
   retentionDays,
   locale,
+  title,
+  titleAction,
+  side = false,
+  besideField,
+  draft,
+  onActivity,
 }: {
   chat: ChatClient;
   state: ChatState;
@@ -60,6 +92,17 @@ export function ChatPanel({
   quick: boolean;
   retentionDays: number | undefined;
   locale: string;
+  /** The line with "Chat"; the first thing to go when the height is short. */
+  title: boolean;
+  /** At the end of the title: collapse, or close in landscape. */
+  titleAction?: ReactNode;
+  /** A column at the side of the video, not a card. */
+  side?: boolean;
+  /** Before the message field: the microphone, while typing hides the voice bar. */
+  besideField?: ReactNode;
+  draft: Draft;
+  /** Typing counts as being there. */
+  onActivity: () => void;
 }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -70,42 +113,10 @@ export function ChatPanel({
   // "Today" for the times, fixed while the panel is open.
   const [now] = useState(Date.now);
 
-  const onAction = useCallback(
-    (message: ChatEntry) => {
-      const actions = messageActions(message, you);
-      if (actions.length === 0) return;
-      const buttons = actions.flatMap((action) => {
-        switch (action) {
-          case 'edit':
-            return [{ text: t('chat.edit'), onPress: () => setEditing(message) }];
-          case 'delete':
-            return [
-              {
-                text:
-                  message.userId === selfId ? t('chat.delete.action') : t('chat.delete.moderate'),
-                style: 'destructive' as const,
-                onPress: () => confirmDelete(message, selfId, chat, t),
-              },
-            ];
-          case 'retry':
-            return [{ text: t('chat.retry'), onPress: () => chat.retry(message.clientId ?? '') }];
-          case 'discard':
-            return [
-              {
-                text: t('chat.discard'),
-                style: 'destructive' as const,
-                onPress: () => chat.discard(message.clientId ?? ''),
-              },
-            ];
-        }
-      });
-      Alert.alert(t('chat.actions', { name: message.authorName }), undefined, [
-        ...buttons,
-        { text: t('common.cancel'), style: 'cancel' },
-      ]);
-    },
-    [chat, selfId, t, you],
-  );
+  const [acting, setActing] = useState<ChatEntry | null>(null);
+  const onAction = useCallback((message: ChatEntry) => {
+    if (!message.pending) setActing(message);
+  }, []);
 
   // A refused edit or delete: said once, then cleared.
   useEffect(() => {
@@ -117,16 +128,32 @@ export function ChatPanel({
   const canWrite = state.status === 'ready' && you?.permissions.canWriteChat !== false;
   const retention = retentionLine(retentionDays, quick);
   return (
-    <View style={styles.panel}>
-      <Text style={[styles.retention, { color: colors.mutedForeground }]} numberOfLines={1}>
-        {t(retention.key, retention.count === undefined ? {} : { count: retention.count })}
-      </Text>
-      {state.error ? <Banner tone="destructive">{errorText(t, state.error)}</Banner> : null}
-      {state.status === 'off' ? (
-        <View style={styles.center}>
-          <Body muted>{t('mobile.chat.off')}</Body>
+    <View
+      style={[
+        styles.panel,
+        side ? styles.side : styles.card,
+        { backgroundColor: colors.card, borderColor: colors.border },
+      ]}
+    >
+      {title ? (
+        <View style={[styles.title, { borderColor: colors.border }]}>
+          <Text accessibilityRole="header" style={[styles.titleText, { color: colors.foreground }]}>
+            {t('chat.title')}
+          </Text>
+          <Text style={[styles.retention, { color: colors.mutedForeground }]} numberOfLines={1}>
+            {side
+              ? ''
+              : t(retention.key, retention.count === undefined ? {} : { count: retention.count })}
+          </Text>
+          {titleAction}
         </View>
-      ) : state.status === 'loading' ? (
+      ) : null}
+      {state.error ? (
+        <View style={styles.inset}>
+          <Banner tone="destructive">{errorText(t, state.error)}</Banner>
+        </View>
+      ) : null}
+      {state.status !== 'ready' && state.messages.length === 0 ? (
         <View style={styles.center}>
           <ActivityIndicator color={colors.primary} />
         </View>
@@ -138,6 +165,7 @@ export function ChatPanel({
         <FlatList
           inverted
           style={styles.list}
+          contentContainerStyle={styles.messages}
           data={data}
           keyExtractor={(m) => m.id}
           keyboardShouldPersistTaps="handled"
@@ -162,8 +190,22 @@ export function ChatPanel({
           )}
         />
       )}
-      {!online && state.status !== 'off' ? <Banner tone="muted">{t('chat.offline')}</Banner> : null}
-      {state.status === 'ready' && !canWrite ? <Body muted>{t('chat.readOnly')}</Body> : null}
+      {!online && state.status !== 'off' ? (
+        <View style={styles.inset}>
+          <Banner tone="muted">{t('chat.offline')}</Banner>
+        </View>
+      ) : null}
+      {state.status === 'ready' && !canWrite ? (
+        <Text
+          style={[
+            styles.composer,
+            styles.readOnly,
+            { color: colors.mutedForeground, borderColor: colors.border },
+          ]}
+        >
+          {t('chat.readOnly')}
+        </Text>
+      ) : null}
       {canWrite ? (
         <Composer
           // Starting an edit starts a new box, with the message's text in it.
@@ -173,30 +215,176 @@ export function ChatPanel({
           selfId={selfId}
           online={online}
           editing={editing}
+          besideField={besideField}
+          draft={draft}
+          onActivity={onActivity}
           onDone={() => setEditing(null)}
+        />
+      ) : null}
+      {acting ? (
+        <MessageSheet
+          message={acting}
+          you={you}
+          chat={chat}
+          onEdit={() => setEditing(acting)}
+          onClose={() => setActing(null)}
         />
       ) : null}
     </View>
   );
 }
 
-function confirmDelete(
-  message: ChatEntry,
-  selfId: string | null,
-  chat: ChatClient,
-  t: (key: string) => string,
-) {
-  Alert.alert(
-    t('chat.delete.title'),
-    message.userId === selfId ? t('chat.delete.own') : t('chat.delete.other'),
-    [
-      { text: t('common.cancel'), style: 'cancel' },
-      {
-        text: t('chat.delete.action'),
-        style: 'destructive',
-        onPress: () => chat.delete(message.id),
-      },
-    ],
+/** A long press on a message: what this person may do with it. Deleting asks in the same sheet. */
+function MessageSheet({
+  message,
+  you,
+  chat,
+  onEdit,
+  onClose,
+}: {
+  message: ChatEntry;
+  you: You | null;
+  chat: ChatClient;
+  onEdit: () => void;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const [deleting, setDeleting] = useState(false);
+  const mine = message.userId !== undefined && message.userId === you?.userId;
+  const actions = messageActions(message, you);
+  const done = (action: () => void) => () => {
+    action();
+    onClose();
+  };
+  const text = message.text.replace(/\s+/g, ' ');
+  const quote = `"${text.length > 80 ? `${text.slice(0, 80)}…` : text}"`;
+  if (deleting) {
+    return (
+      <Sheet
+        open
+        grouped
+        onClose={onClose}
+        onBack={() => setDeleting(false)}
+        title={t('chat.delete.title')}
+        description={quote}
+      >
+        <Text style={[styles.body, { color: colors.foreground }]}>
+          {t(mine ? 'chat.delete.own' : 'chat.delete.other')}
+        </Text>
+        <View style={styles.confirm}>
+          <Button label={t('common.cancel')} variant="outline" onPress={onClose} />
+          <Button
+            label={t('chat.delete.action')}
+            variant="destructive"
+            onPress={done(() => chat.delete(message.id))}
+          />
+        </View>
+      </Sheet>
+    );
+  }
+  return (
+    <Sheet
+      open
+      grouped
+      onClose={onClose}
+      title={mine ? t('mobile.chat.yourMessage') : message.authorName || t('chat.accountRemoved')}
+      description={quote}
+    >
+      <Group>
+        {actions.includes('retry') ? (
+          <ListRow
+            icon={ArrowClockwise}
+            title={t('chat.retry')}
+            onPress={done(() => chat.retry(message.clientId ?? ''))}
+          />
+        ) : null}
+        {actions.includes('edit') ? (
+          <ListRow icon={PencilSimple} title={t('chat.edit')} onPress={done(onEdit)} />
+        ) : null}
+        <ListRow
+          icon={Copy}
+          title={t('mobile.chat.copy')}
+          // shortcut: React Native's own Clipboard, deprecated but still in it; expo-clipboard
+          // when the app next takes a native module.
+          onPress={done(() => Clipboard.setString(message.text))}
+        />
+      </Group>
+      {actions.includes('delete') || actions.includes('discard') ? (
+        <Group>
+          <ListRow
+            icon={Trash}
+            tone="destructive"
+            title={
+              actions.includes('discard')
+                ? t('chat.discard')
+                : t(mine ? 'mobile.chat.deleteForAll' : 'chat.delete.moderate')
+            }
+            onPress={
+              actions.includes('discard')
+                ? done(() => chat.discard(message.clientId ?? ''))
+                : () => setDeleting(true)
+            }
+          />
+        </Group>
+      ) : null}
+    </Sheet>
+  );
+}
+
+/** The chat as one line while the faces have the room: the last message and how many are unread. */
+export function ChatPeek({
+  state,
+  members,
+  onOpen,
+}: {
+  state: ChatState;
+  members: readonly Member[];
+  onOpen: () => void;
+}) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const last = state.messages.at(-1);
+  const author = last ? last.authorName || t('chat.accountRemoved') : '';
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={
+        state.unread > 0
+          ? `${t('mobile.chat.open')}, ${t('chat.unread', { count: state.unread })}`
+          : t('mobile.chat.open')
+      }
+      onPress={onOpen}
+      style={[
+        styles.card,
+        styles.peek,
+        { backgroundColor: colors.card, borderColor: colors.border },
+      ]}
+    >
+      {last ? (
+        <Avatar
+          name={author}
+          url={members.find((m) => m.userId === last.userId)?.avatarUrl}
+          size={28}
+        />
+      ) : null}
+      <View style={styles.grow}>
+        <Text style={[styles.peekLine, { color: colors.foreground }]} numberOfLines={1}>
+          {last ? (
+            <>
+              <Text style={{ fontFamily: font.semibold }}>{author}</Text> {last.text}
+            </>
+          ) : (
+            t('chat.empty')
+          )}
+        </Text>
+        <Text style={[styles.peekMeta, { color: colors.mutedForeground }]}>{t('chat.title')}</Text>
+      </View>
+      {state.unread > 0 ? <Badge label={unreadLabel(state.unread)} tone="muted" /> : null}
+      <View style={styles.caret}>
+        <CaretUp size={18} color={colors.foreground} />
+      </View>
+    </Pressable>
   );
 }
 
@@ -225,9 +413,9 @@ const MessageRow = memo(function MessageRow({
     () => segments(message.text, mentioned(message, people)),
     [message, people],
   );
-  const mine = message.userId !== undefined && message.userId === selfId;
   const toYou = mentionsYou(message, selfId);
   const name = message.authorName === '' ? t('chat.accountRemoved') : message.authorName;
+  const photo = people.find((p) => p.userId === message.userId)?.avatarUrl;
   return (
     <Pressable
       onLongPress={() => onLongPress(message)}
@@ -235,26 +423,22 @@ const MessageRow = memo(function MessageRow({
       accessibilityHint={t('chat.actions', { name })}
       style={[
         styles.message,
-        toYou && {
-          backgroundColor: colors.muted,
-          borderLeftColor: colors.primary,
-          borderLeftWidth: 3,
-        },
+        toYou && { backgroundColor: withAlpha(colors.primary, 0.08) },
         message.pending && { opacity: 0.6 },
       ]}
     >
-      <Avatar name={name} size={32} />
+      <Avatar name={name} url={photo} size={32} />
       <View style={styles.grow}>
         <View style={styles.head}>
           <Text style={[styles.author, { color: colors.foreground }]} numberOfLines={1}>
-            {mine ? `${name}` : name}
+            {name}
           </Text>
           <Text style={[styles.time, { color: colors.mutedForeground }]}>
             {messageTime(message.createdAt, now, locale)}
             {message.editedAt ? ` ${t('chat.edited')}` : ''}
           </Text>
         </View>
-        <Text selectable style={[styles.body, { color: colors.foreground }]}>
+        <Text style={[styles.body, { color: colors.foreground }]}>
           {pieces.map((piece, i) => {
             if (piece.kind === 'link') {
               return (
@@ -275,7 +459,7 @@ const MessageRow = memo(function MessageRow({
                   style={{
                     fontFamily: font.semibold,
                     color: colors.primary,
-                    backgroundColor: piece.userId === selfId ? colors.muted : undefined,
+                    backgroundColor: withAlpha(colors.primary, 0.12),
                   }}
                 >
                   {piece.text}
@@ -313,6 +497,9 @@ function Composer({
   selfId,
   online,
   editing,
+  besideField,
+  draft,
+  onActivity,
   onDone,
 }: {
   chat: ChatClient;
@@ -320,12 +507,20 @@ function Composer({
   selfId: string | null;
   online: boolean;
   editing: ChatEntry | null;
+  besideField: ReactNode;
+  draft: Draft;
+  onActivity: () => void;
   onDone: () => void;
 }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const [text, setText] = useState(editing?.text ?? '');
-  const [caret, setCaret] = useState(editing?.text.length ?? 0);
+  const [text, setText] = useState(() => editing?.text ?? draft.get());
+  const [caret, setCaret] = useState(text.length);
+  const [focused, setFocused] = useState(false);
+  // An edit is not a draft: closing it brings back what was being written.
+  useEffect(() => {
+    if (!editing) draft.set(text);
+  }, [draft, editing, text]);
 
   const query = mentionQuery(text, caret);
   const suggestions = query ? mentionSuggestions(people, query.query, selfId) : [];
@@ -353,7 +548,7 @@ function Composer({
   };
 
   return (
-    <View style={styles.composer}>
+    <View style={[styles.composer, { borderColor: colors.border }]}>
       {editing ? (
         <View style={styles.editing}>
           <Text style={[styles.meta, { color: colors.mutedForeground }]}>
@@ -367,7 +562,7 @@ function Composer({
       {suggestions.length > 0 ? (
         <View
           accessibilityLabel={t('chat.mentionSuggestions')}
-          style={[styles.suggestions, { backgroundColor: colors.card, borderColor: colors.border }]}
+          style={[styles.suggestions, { borderColor: colors.border }]}
         >
           {suggestions.map((p) => (
             <Pressable
@@ -376,7 +571,7 @@ function Composer({
               onPress={() => pick(p)}
               style={styles.suggestion}
             >
-              <Avatar name={p.name} size={24} />
+              <Avatar name={p.name} url={p.avatarUrl} size={24} />
               <Text style={[styles.body, { color: colors.foreground }]} numberOfLines={1}>
                 {p.name}
               </Text>
@@ -385,32 +580,41 @@ function Composer({
         </View>
       ) : null}
       <View style={styles.inputRow}>
+        {besideField}
         <TextInput
           autoFocus={editing !== null}
           value={text}
-          onChangeText={setText}
+          onChangeText={(next) => {
+            onActivity();
+            setText(next);
+          }}
           onSelectionChange={(e) => setCaret(e.nativeEvent.selection.end)}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           placeholder={t('chat.placeholder')}
           placeholderTextColor={colors.mutedForeground}
           accessibilityLabel={t('chat.inputLabel')}
           multiline
+          // Landscape: the keyboard does not cover the video with a field of its own.
+          disableFullscreenUI
           style={[
             styles.input,
-            { color: colors.foreground, backgroundColor: colors.card, borderColor: colors.border },
+            {
+              color: colors.foreground,
+              backgroundColor: colors.background,
+              borderColor: focused ? colors.primary : colors.input,
+            },
           ]}
         />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={editing ? t('common.save') : t('chat.send')}
-          accessibilityState={{ disabled: Boolean(blocked) }}
+        <IconButton
+          icon={editing ? Check : PaperPlaneRight}
+          weight={blocked ? 'regular' : 'fill'}
+          label={editing ? t('common.save') : t('chat.send')}
+          size={44}
+          color={blocked ? colors.mutedForeground : colors.primary}
           disabled={Boolean(blocked)}
           onPress={submit}
-          style={[styles.send, { backgroundColor: colors.primary }, blocked && { opacity: 0.4 }]}
-        >
-          <Text style={[styles.sendText, { color: colors.primaryForeground }]}>
-            {editing ? t('common.save') : t('chat.send')}
-          </Text>
-        </Pressable>
+        />
       </View>
       {showCounter(text) ? (
         <Text
@@ -427,29 +631,51 @@ function Composer({
 }
 
 const styles = StyleSheet.create({
-  panel: { flex: 1, gap: 8 },
-  retention: { fontFamily: font.regular, fontSize: 12 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  panel: { flex: 1, overflow: 'hidden' },
+  card: { marginHorizontal: 8, borderWidth: 1, borderRadius: radius.card },
+  side: { borderLeftWidth: 1 },
+  title: {
+    minHeight: 44,
+    paddingLeft: 14,
+    paddingRight: 2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderBottomWidth: 1,
+  },
+  titleText: { fontFamily: font.semibold, fontSize: 15 },
+  retention: { flexShrink: 1, flexGrow: 1, fontFamily: font.regular, fontSize: 13, lineHeight: 18 },
+  inset: { paddingHorizontal: 8, paddingVertical: 4 },
+  center: { flex: 1, padding: 14, alignItems: 'center', justifyContent: 'center' },
   list: { flex: 1 },
+  messages: { paddingHorizontal: 8, paddingVertical: 4 },
   older: { padding: 12 },
   message: {
     flexDirection: 'row',
     gap: 10,
-    paddingVertical: 6,
+    paddingVertical: 5,
     paddingHorizontal: 6,
     borderRadius: radius.control,
   },
-  grow: { flex: 1, gap: 2 },
+  grow: { flex: 1 },
   head: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
-  author: { fontFamily: font.semibold, fontSize: 14, flexShrink: 1 },
+  author: { fontFamily: font.semibold, fontSize: 14, lineHeight: 18, flexShrink: 1 },
   time: { fontFamily: font.regular, fontSize: 12 },
-  body: { fontFamily: font.regular, fontSize: 15, lineHeight: 21 },
+  body: { fontFamily: font.regular, fontSize: 15, lineHeight: 20 },
   meta: { fontFamily: font.regular, fontSize: 12, lineHeight: 17 },
   link: { fontFamily: font.medium, fontSize: 13 },
   failed: { gap: 4 },
   failedActions: { flexDirection: 'row', gap: 16 },
-  composer: { gap: 6 },
-  editing: { flexDirection: 'row', justifyContent: 'space-between' },
+  confirm: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8 },
+  composer: { gap: 6, borderTopWidth: 1, padding: 6, paddingLeft: 8 },
+  readOnly: {
+    paddingHorizontal: 14,
+    paddingVertical: 18,
+    fontFamily: font.regular,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  editing: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 6 },
   suggestions: { borderWidth: 1, borderRadius: radius.control, overflow: 'hidden' },
   suggestion: {
     flexDirection: 'row',
@@ -458,25 +684,20 @@ const styles = StyleSheet.create({
     minHeight: 40,
     paddingHorizontal: 10,
   },
-  inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
+  inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 4 },
   input: {
     flex: 1,
     minHeight: 44,
-    maxHeight: 140,
+    maxHeight: 104,
     borderWidth: 1,
-    borderRadius: radius.control,
-    paddingHorizontal: 12,
-    paddingTop: 10,
-    paddingBottom: 10,
+    borderRadius: 22,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     fontFamily: font.regular,
     fontSize: 16,
   },
-  send: {
-    minHeight: 44,
-    paddingHorizontal: 16,
-    borderRadius: radius.control,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sendText: { fontFamily: font.medium, fontSize: 15 },
+  peek: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 12 },
+  peekLine: { fontFamily: font.regular, fontSize: 14, lineHeight: 18 },
+  peekMeta: { fontFamily: font.regular, fontSize: 13, lineHeight: 18 },
+  caret: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 });

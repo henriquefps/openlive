@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { bearerToken, createApiClient, VoiceSessions } from '@openlive/client';
+import { VoiceSessions } from '@openlive/client';
 import * as Network from 'expo-network';
 import * as SecureStore from 'expo-secure-store';
 import { AppState } from 'react-native';
+import { holdTimers } from '../background/index.ts';
+import { createAppClient } from '../lib/api.ts';
 import { hostOf } from '../lib/host.ts';
 import { InstanceStore } from '../lib/storage.ts';
 import {
@@ -45,10 +47,7 @@ const links = new Map<string, RoomLink>();
 export const voiceSessions = new VoiceSessions<PhoneParts, RoomLink>((roomId) => {
   const link = links.get(roomId);
   if (!link) throw new Error(`no link registered for room ${roomId}`);
-  const api = createApiClient({
-    baseUrl: link.origin,
-    auth: bearerToken(() => store.getToken(link.origin)),
-  });
+  const api = createAppClient(link.origin, () => store.getToken(link.origin));
   const session = createPhoneRoomSession(api, roomId, phoneCall, () => {
     const now = session.link ?? link;
     return {
@@ -65,6 +64,9 @@ export const voiceSessions = new VoiceSessions<PhoneParts, RoomLink>((roomId) =>
 export function registerRoom(roomId: string, link: RoomLink): void {
   links.set(roomId, link);
 }
+
+// In voice, the pings and the reconnection go on with the app away.
+voiceSessions.subscribe(() => holdTimers('voice', voiceSessions.getState().active !== null));
 
 // Voice keeps its room socket and SFU sessions with the screen locked or another app in front
 // (the foreground service holds the process); coming back to the front asks a socket that gave up

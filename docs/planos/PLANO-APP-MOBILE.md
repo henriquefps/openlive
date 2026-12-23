@@ -18,7 +18,6 @@ Assistir transmissões, chat e câmera já funcionam no navegador do celular (PW
 
 - **Notificações push** (seção 6).
 - **Transmitir a tela do celular.** O celular assiste, fala e usa câmera; quem transmite continua sendo o helper no computador.
-- **Picture-in-Picture** de uma transmissão fora do app.
 - Controle remoto ([PLANO-CONTROLE-REMOTO.md](PLANO-CONTROLE-REMOTO.md)).
 
 ---
@@ -72,7 +71,7 @@ Uma lista de instâncias, como as contas do Mastodon: cada uma com nome, ícone 
 
 - **Com o app em segundo plano**, uma chamada que já está acontecendo continua: microfone, áudio dos outros e a conexão com o servidor (`RoomDO` e hub) ficam vivos enquanto a sessão de áudio está ativa.
 - **Com o app fechado**, tudo para. Como a voz do Openlive é um canal em que se **entra**, e não uma ligação que **toca**, ninguém precisa "chamar" o celular.
-- **A transmissão de vídeo para em segundo plano**; volta ao abrir o app.
+- **A transmissão de vídeo** segue na janela do Android, ou para em segundo plano e volta ao abrir o app.
 - **Revisão da Apple:** áudio em segundo plano com CallKit é aceito em apps de voz. Vale citar na descrição para a revisão.
 - A notificação fixa do Android é local, não é push: funciona sem servidor de push.
 
@@ -90,6 +89,22 @@ Uma lista de instâncias, como as contas do Mastodon: cada uma com nome, ícone 
 - Português e inglês, temas claro e escuro, tokens hfps.
 
 Fica no web: admin da plataforma, configurações do space, criar instância.
+
+### A sala e o player
+
+Uma ordem só em todos os estados ([ADR 0060](../adr/0060-app-room-one-column-and-leaving-a-stream.md)): o palco
+em cima (a transmissão ou os rostos), as pessoas da voz numa faixa, o chat e a barra de voz embaixo, sob o polegar.
+Assistir não esconde o chat nem o próprio microfone.
+
+- **Deitado,** o vídeo ocupa a tela e o chat abre ao lado, com os controles de voz junto.
+- **Digitando,** ficam o vídeo e o chat, com o microfone ao lado do campo.
+- **Telas pequenas e letras grandes:** cedem, nesta ordem, o título do chat, a faixa (vira uma linha de fotos), a
+  prévia antes de assistir e, com o teclado aberto, o vídeo, até 120 px.
+- **Sair da sala não para a transmissão** ([ADR 0061](../adr/0061-back-keeps-the-stream-in-a-mini-player.md)):
+  ela segue num mini player fixo embaixo, junto com a voz. Só o X para.
+- **Sair do app** abre a janela do Android (Picture-in-Picture, Android 12 ou mais novo), com um interruptor em
+  Configurações ([ADR 0062](../adr/0062-picture-in-picture-and-background-clock.md)). Sem a janela, o vídeo para em
+  10 s e a vaga volta em 1 min.
 
 ### Sem push: como não deixar ninguém perdido
 

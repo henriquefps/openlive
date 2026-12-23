@@ -14,6 +14,7 @@ import {
   RTCPeerConnection,
   RTCRtpReceiver,
 } from 'react-native-webrtc';
+import { streamOf } from '../lib/track-stream.ts';
 
 // react-native-webrtc under the shared RTC code (@openlive/client): the session is the room's one
 // SFU session (ADR 0025), a source is one watched stream on it, and the codec choice reads the
@@ -68,6 +69,12 @@ export function createSource(session: RnSession, stream: StreamInfo, slotId: str
     preferredCodec: () => codecPreference.preferred(),
     noteAv1Failure: () => codecPreference.noteAv1Failure(),
   });
+}
+
+/** What a view shows of the source: its video track now. */
+export function videoUrl(source: RnSource): string | null {
+  const track = source.stream.getVideoTracks()[0];
+  return track ? streamOf(track).toURL() : null;
 }
 
 /** The remote audio tracks' volume: 0 is silent, 1 the sent level (react-native-webrtc 0–10). */

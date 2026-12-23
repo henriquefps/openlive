@@ -245,6 +245,19 @@ describe('RtcSession and RtcSource', () => {
     expect(api.calls.filter((c) => c.startsWith('subscribe'))).toHaveLength(2);
   });
 
+  it('closes the pull again when the first request is lost, so the SFU stops sending', async () => {
+    const { api, source } = setup();
+    const unsubscribe = api.unsubscribe;
+    api.unsubscribe = () => {
+      api.unsubscribe = unsubscribe;
+      return Promise.reject(new Error('network'));
+    };
+    source.start();
+    await settle();
+    source.suspend();
+    await vi.waitFor(() => expect(api.calls).toContain('unsubscribe st_1'), 2_000);
+  });
+
   it('stop closes the session’s pull', async () => {
     const { api, source, session } = setup();
     source.start();
