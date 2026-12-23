@@ -29,6 +29,8 @@ The wire protocol has its own version, in [docs/PROTOCOL.md](docs/PROTOCOL.md).
 
 **Fixed**
 
+- On the desktop the player's control bar covered part of "Watch now" when a slot was offered, so a
+  click there did nothing.
 - On a phone turned sideways, watching a stream in one room while in voice in another hid the voice
   controls.
 - With a larger browser font, a window between the phone and the desktop widths had neither the

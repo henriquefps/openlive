@@ -91,7 +91,7 @@ async function person(browser, user, viewport, phone = false) {
   return { page, context, seen };
 }
 
-async function watch(p) {
+async function watch(p, room) {
   const { page } = p;
   await page.locator('[data-rtc="connected"]').waitFor({ timeout: 30_000 });
   await page
@@ -112,6 +112,9 @@ async function watch(p) {
     };
     video.requestVideoFrameCallback(frame);
   });
+  await sleep(500);
+  const { requests, releases, subscribes } = p.seen;
+  p.seen.start = { counts: [requests, releases, subscribes], room: room.seen.used.length };
 }
 
 const stats = (page) =>
@@ -158,15 +161,20 @@ async function unbroken(p, name, step) {
   check(after.peers === 1, `${name}: the video comes on one connection`);
 }
 
-/** One slot, asked for once, never given back; one subscription. `room`: someone else in it. */
+/**
+ * Since the first frame: nothing asked for again, nothing given back, and the count the others in
+ * the room see did not move. (Before it, a development build mounts twice: it may ask twice.)
+ */
 function oneSlot({ seen }, room, name) {
+  const { requests, releases, subscribes } = seen;
   check(
-    seen.requests === 1 && seen.releases === 0 && seen.subscribes === 1,
-    `${name}: 1 slot request, 0 releases, 1 subscribe`,
+    [requests, releases, subscribes].join() === seen.start.counts.join(),
+    `${name}: no slot asked for or given back since the first frame, no new subscription`,
   );
+  const counts = room.seen.used.slice(seen.start.room);
   check(
-    room.seen.used.join() === '1',
-    `${name}: for the others in the room, the count went to 1 and stayed (${room.seen.used})`,
+    room.seen.used.at(-1) === 1 && counts.every((used) => used === 1),
+    `${name}: for the others in the room it was 1 viewer the whole time`,
   );
 }
 
@@ -224,7 +232,7 @@ try {
   };
   await page.goto(`${WEB}/s/friends`);
   await sidebarRoom('Movie night').click();
-  await watch(ana);
+  await watch(ana, carla);
   await unbroken(ana, 'watching in the room', () => Promise.resolve());
 
   await unbroken(ana, 'the arrow', async () => {
@@ -279,7 +287,10 @@ try {
   await page.goForward();
   await home.waitFor();
   await page.getByRole('button', { name: /^Watch / }).waitFor();
-  check(ana.seen.requests === 1, 'going back to the room in the history does not watch again');
+  check(
+    ana.seen.requests === ana.seen.start.counts[0],
+    'going back to the room in the history does not watch again',
+  );
   await ana.context.close();
 
   // --- Phone ---
@@ -287,7 +298,7 @@ try {
   const row = phone.page.getByTestId('mini-player');
   await phone.page.goto(`${WEB}/s/friends`);
   await phone.page.getByRole('link', { name: 'Movie night' }).first().click();
-  await watch(phone);
+  await watch(phone, carla);
   await unbroken(phone, 'phone, the arrow on the video', async () => {
     await phone.page.getByTestId('leave-room').click();
     await row.waitFor();

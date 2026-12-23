@@ -885,7 +885,9 @@ export default function Player(props: PlayerProps) {
         <div
           className={cn(
             'absolute inset-x-0 bottom-0 flex items-center gap-1 bg-linear-to-t from-player/90 via-player/60 to-transparent px-2 pt-8 pb-2 transition-opacity sm:gap-2 sm:px-3',
-            controlsVisible ? 'opacity-100' : 'pointer-events-none opacity-0',
+            // Its empty part lies over the buttons of a state (a slot offered): clicks go through.
+            'pointer-events-none',
+            controlsVisible ? 'opacity-100 *:pointer-events-auto' : 'opacity-0',
           )}
           data-slot="player-controls"
         >
