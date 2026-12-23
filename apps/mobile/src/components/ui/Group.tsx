@@ -16,12 +16,15 @@ export const LeadingSizeContext = createContext<number>(20);
  */
 export function Group({
   title,
+  titleLeading,
   footnote,
   leadingSize = 20,
   accessibilityRole,
   children,
 }: {
   title?: string | undefined;
+  /** A 20 px picture before the title: the icon of the server the rows are about. */
+  titleLeading?: ReactNode;
   /** What does not fit in one line under a row: what the choice changes, what is removed. */
   footnote?: string | undefined;
   /**
@@ -47,7 +50,8 @@ export function Group({
   return (
     <View style={styles.group}>
       {title ? (
-        <View style={styles.aligned}>
+        <View style={[styles.aligned, styles.title]}>
+          {titleLeading}
           <Eyebrow>{title}</Eyebrow>
         </View>
       ) : null}
@@ -66,5 +70,6 @@ const styles = StyleSheet.create({
   // Clips the hairline of the first row (see ListRow).
   card: { borderWidth: 1, borderRadius: radius.card, overflow: 'hidden' },
   aligned: { paddingHorizontal: ROW_PADDING },
+  title: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   footnote: { fontFamily: font.regular, fontSize: 13, lineHeight: 18 },
 });

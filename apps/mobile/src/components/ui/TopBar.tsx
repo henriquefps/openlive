@@ -10,6 +10,7 @@ import { Skeleton } from './Skeleton.tsx';
 /** The 56 px header of a page: back, the title with an optional line under it, and IconButtons. */
 export function TopBar({
   title,
+  leading,
   subtitle,
   onBack,
   backTo,
@@ -17,6 +18,8 @@ export function TopBar({
 }: {
   /** Undefined while it loads: a skeleton. */
   title: string | undefined;
+  /** Before the title: the icon of the server the page is about. */
+  leading?: ReactNode;
   subtitle?: string | undefined;
   /** Absent on the top level (the server list). */
   onBack?: (() => void) | undefined;
@@ -35,7 +38,10 @@ export function TopBar({
           onPress={onBack}
         />
       ) : null}
-      <View style={[styles.text, !onBack && styles.first]}>
+      {leading}
+      <View
+        style={[styles.text, leading ? styles.afterLeading : undefined, !onBack && styles.first]}
+      >
         {title === undefined ? (
           <Skeleton width={160} height={22} />
         ) : (
@@ -61,6 +67,7 @@ export function TopBar({
 const styles = StyleSheet.create({
   bar: { minHeight: 56, paddingHorizontal: 4, flexDirection: 'row', alignItems: 'center' },
   text: { flex: 1 },
+  afterLeading: { paddingLeft: 10 },
   first: { paddingLeft: 16 },
   title: { fontFamily: font.semibold, fontSize: 18, lineHeight: 22 },
   subtitle: { fontFamily: font.regular, fontSize: 13, lineHeight: 18 },

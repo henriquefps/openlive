@@ -51,6 +51,8 @@ interface InstancesValue {
   ready: boolean;
   instances: SavedInstance[];
   add(origin: string, info: InstanceInfo): Promise<void>;
+  /** What the server says of itself now: a new name or icon replaces the saved one. */
+  refresh(origin: string, info: InstanceInfo): Promise<void>;
   signIn(origin: string, invite?: string): Promise<LoginOutcome>;
   signOut(origin: string): Promise<void>;
   /** The instance answered 401: the token is gone, keep the instance and ask to sign in. */
@@ -99,6 +101,17 @@ export function InstancesProvider({ children }: { children: ReactNode }) {
       addedAt: Date.now(),
     };
     if (current) next.addedAt = current.addedAt;
+    if (info.iconUrl) next.iconUrl = info.iconUrl;
+    else delete next.iconUrl;
+    setInstances(await store.upsert(next));
+  }, []);
+
+  const refresh = useCallback(async (origin: string, info: InstanceInfo) => {
+    const current = (await store.list()).find((i) => i.origin === origin);
+    // Removed meanwhile, or nothing new.
+    if (!current) return;
+    if (current.name === info.name && current.iconUrl === info.iconUrl) return;
+    const next: SavedInstance = { ...current, name: info.name, features: info.features };
     if (info.iconUrl) next.iconUrl = info.iconUrl;
     else delete next.iconUrl;
     setInstances(await store.upsert(next));
@@ -167,15 +180,17 @@ export function InstancesProvider({ children }: { children: ReactNode }) {
     await wipeServerCache(origin);
   }, []);
 
-  const remove = useCallback(
-    async (origin: string) => {
-      await signOut(origin);
-      setInstances(await store.remove(origin));
-      void push.forget(origin, true);
-      await wipeServerCache(origin);
-    },
-    [signOut],
-  );
+  const remove = useCallback(async (origin: string) => {
+    const token = await store.getToken(origin);
+    // Off the phone first: a server that does not answer must not hold it back.
+    setInstances(await store.remove(origin));
+    setLost((set) => without(set, origin));
+    void push.forget(origin, true);
+    await wipeServerCache(origin);
+    if (token) {
+      await revokeAppToken(createAppClient(origin, () => token)).catch(() => undefined);
+    }
+  }, []);
 
   // A call that comes back 401 means the token is gone: forget it, keep the instance. Every screen
   // sees the instance as signed out and asks to sign in again.
@@ -202,8 +217,20 @@ export function InstancesProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ ready, instances, add, signIn, signOut, expired, remove, lost, updateUser, client }),
-    [ready, instances, add, signIn, signOut, expired, remove, lost, updateUser, client],
+    () => ({
+      ready,
+      instances,
+      add,
+      refresh,
+      signIn,
+      signOut,
+      expired,
+      remove,
+      lost,
+      updateUser,
+      client,
+    }),
+    [ready, instances, add, refresh, signIn, signOut, expired, remove, lost, updateUser, client],
   );
   return <InstancesContext.Provider value={value}>{children}</InstancesContext.Provider>;
 }

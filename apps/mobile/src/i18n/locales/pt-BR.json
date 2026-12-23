@@ -66,7 +66,8 @@
     "signOutHint": "O servidor continua na lista, para você entrar de novo.",
     "removeHint": "Tira o servidor deste celular, com o seu login e tudo o que foi salvo dele. Sua conta no servidor continua.",
     "removeConfirm": "Remover {{server}}?",
-    "removeAction": "Remover"
+    "removeAction": "Remover",
+    "more": "Opções do servidor"
   },
   "invite": {
     "title": "Convite para {{space}}",
@@ -384,7 +385,6 @@
       "notices_one": "{{count}} ligada",
       "notices_other": "{{count}} ligadas"
     },
-    "signOutHint": "Encerra a sessão deste celular em {{server}}. Seus outros servidores continuam.",
     "player": {
       "title": "Picture-in-picture",
       "on": "Abre sozinho",

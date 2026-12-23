@@ -13,7 +13,6 @@ import {
   Microphone,
   Palette,
   PictureInPicture,
-  SignOut,
   Translate,
   Trash,
 } from 'phosphor-react-native';
@@ -45,6 +44,7 @@ import { setLanguage, setPalette, setTheme, useSettings } from '../settings.ts';
 import { useInstances } from '../state.tsx';
 import { useTheme } from '../theme.ts';
 import { voicePrefsStore } from '../voice/store.ts';
+import { ServerActions } from './ServerActions.tsx';
 import {
   DevicesSection,
   NoticesSection,
@@ -71,6 +71,7 @@ export function SettingsScreen({
   onBack,
   onVoiceDebug,
   onSignedOut,
+  onRemoved,
 }: {
   origin?: string | undefined;
   /** The page open over the list. */
@@ -81,9 +82,11 @@ export function SettingsScreen({
   onVoiceDebug: () => void;
   /** Called before the sign-out starts, so the screens above the server's go away first. */
   onSignedOut: (origin: string) => void;
+  /** The server left the phone. */
+  onRemoved: (origin: string) => void;
 }) {
   const { t } = useTranslation();
-  const { instances, signOut } = useInstances();
+  const { instances } = useInstances();
   const { theme, language } = useSettings();
   const instance = origin ? instances.find((i) => i.origin === origin) : undefined;
   const account = instance?.user ? { ...instance, user: instance.user } : undefined;
@@ -99,17 +102,6 @@ export function SettingsScreen({
     setPushToTalk(next);
     savePrefs({ ...loadPrefs(voicePrefsStore), pushToTalk: next }, voicePrefsStore);
   };
-
-  const askSignOut = (server: NonNullable<typeof account>) =>
-    setConfirmation({
-      title: t('settings.signOutConfirm', { server: server.name }),
-      message: t('settings.signOutHint', { server: server.name }),
-      action: t('settings.signOut'),
-      onConfirm: () => {
-        onSignedOut(server.origin);
-        void signOut(server.origin);
-      },
-    });
 
   const link = (to: SettingsPage, title: string) => ({
     title,
@@ -196,17 +188,13 @@ export function SettingsScreen({
             <ListRow {...rows.about} icon={Info} value={VERSION} />
           </Group>
           {account ? (
-            <Group
-              title={t('settings.signOut')}
-              footnote={t('settings.signOutHint', { server: account.name })}
-            >
-              <ListRow
-                icon={SignOut}
-                title={t('settings.signOut')}
-                tone="destructive"
-                onPress={() => askSignOut(account)}
-              />
-            </Group>
+            <ServerActions
+              titled
+              server={account}
+              ask={setConfirmation}
+              onSignedOut={onSignedOut}
+              onRemoved={onRemoved}
+            />
           ) : null}
         </GroupedPage>
         <ConfirmSheet confirmation={confirmation} onClose={() => setConfirmation(null)} />

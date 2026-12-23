@@ -11,13 +11,15 @@ import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking } from 'react-native';
 import { useDevices, useRevokeDevice, useRevokeSession, useSessions } from '../account-queries.ts';
-import { Badge, Button } from '../components/ui.tsx';
+import { Badge, Button, InstanceIcon } from '../components/ui.tsx';
 import { EmptyState, Group, ListRow, Skeleton, SwitchRow } from '../components/ui/index.ts';
 import i18n from '../i18n/index.ts';
 import { formatWhen, sessionName, sessionWhen } from '../lib/account-view.ts';
+import { serverLabel } from '../lib/host.ts';
 import type { SavedInstance } from '../lib/storage.ts';
 import { noticeSettings } from '../notices/notify.ts';
 import { usePush } from '../push/index.tsx';
+import { useInstances } from '../state.tsx';
 import { useTheme } from '../theme.ts';
 import { ErrorLine, QueryFailure } from './space/shared.tsx';
 
@@ -136,10 +138,15 @@ const PUSH_KINDS = ['mentions', 'streams'] as const;
 /** Settings > Notifications: what one server sends to this phone while the app is closed. */
 export function PushSection({ server }: { server: SavedInstance }) {
   const { t } = useTranslation();
+  const { instances } = useInstances();
   const { status, choice, choose } = usePush(server);
+  const about = {
+    title: serverLabel(server, instances),
+    titleLeading: <InstanceIcon origin={server.origin} iconUrl={server.iconUrl} size={20} />,
+  };
   if (status === 'none' || status === 'unavailable') {
     return (
-      <Group title={server.name}>
+      <Group {...about}>
         <ListRow
           icon={BellSlash}
           title={t(`push.settings.${status}`)}
@@ -151,7 +158,7 @@ export function PushSection({ server }: { server: SavedInstance }) {
   const trouble = choice.on && (status === 'blocked' || status === 'error') ? status : null;
   const kinds = choice.on && trouble === null;
   return (
-    <Group title={server.name} footnote={t('push.settings.footnote')}>
+    <Group {...about} footnote={t('push.settings.footnote')}>
       <SwitchRow
         title={t('push.settings.on')}
         description={t('push.settings.onHint')}

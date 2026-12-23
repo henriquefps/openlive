@@ -33,8 +33,14 @@ interface Device {
   streams: boolean;
 }
 
-interface ServerEntry {
+/** How the server's notifications present it. */
+export interface PushLook {
   name: string;
+  /** Its admin's own icon; absent for the Openlive logo. */
+  iconUrl?: string | undefined;
+}
+
+interface ServerEntry extends PushLook {
   choice: PushChoice;
   device?: Device;
 }
@@ -102,17 +108,22 @@ export class PushRegistry {
   }
 
   /** Brings the server and Google in line with what this phone wants. Runs at every start. */
-  sync(origin: string, name: string, api: ApiClient): Promise<void> {
-    return this.enqueue(() => this.run(origin, name, api, !this.state.asked));
+  sync(origin: string, look: PushLook, api: ApiClient): Promise<void> {
+    return this.enqueue(() => this.run(origin, look, api, !this.state.asked));
   }
 
   /** A switch in the settings. */
-  choose(origin: string, name: string, api: ApiClient, patch: Partial<PushChoice>): Promise<void> {
+  choose(
+    origin: string,
+    look: PushLook,
+    api: ApiClient,
+    patch: Partial<PushChoice>,
+  ): Promise<void> {
     const choice = { ...this.choice(origin), ...patch };
-    this.put(origin, { ...this.state.servers[origin], name, choice });
+    this.put(origin, { ...this.state.servers[origin], ...look, choice });
     // The switch moves at once; the status follows when the server has answered.
     this.show(origin, this.view(origin).status);
-    return this.enqueue(() => this.run(origin, name, api, patch.on === true));
+    return this.enqueue(() => this.run(origin, look, api, patch.on === true));
   }
 
   /** Signed out of the server (`removed`: it left the phone, and its choices go too). */
@@ -133,9 +144,9 @@ export class PushRegistry {
     this.host.native?.clearRoom(origin, roomId);
   }
 
-  private async run(origin: string, name: string, api: ApiClient, ask: boolean): Promise<void> {
+  private async run(origin: string, look: PushLook, api: ApiClient, ask: boolean): Promise<void> {
     try {
-      this.show(origin, await this.register(origin, name, api, ask));
+      this.show(origin, await this.register(origin, look, api, ask));
     } catch {
       // Already registered: the notifications go on, and the next start tries again.
       this.show(origin, this.state.servers[origin]?.device ? 'on' : 'error');
@@ -144,7 +155,7 @@ export class PushRegistry {
 
   private async register(
     origin: string,
-    name: string,
+    look: PushLook,
     api: ApiClient,
     ask: boolean,
   ): Promise<PushStatus> {
@@ -190,7 +201,7 @@ export class PushRegistry {
       const { id } = await registerPush(api, { projectId, token, key, mentions, streams });
       device = { id, key, token, senderId, project: firebase, mentions, streams };
     }
-    this.put(origin, { name, choice: this.choice(origin), ...(device ? { device } : {}) });
+    this.put(origin, { ...look, choice: this.choice(origin), ...(device ? { device } : {}) });
     return 'on';
   }
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ApiError, listSpaces, ticketSocketUrl } from '@openlive/client';
 import { describe, expect, it } from 'vitest';
-import { appFetch, createAppClient, isUnauthenticated } from '../src/lib/api.ts';
+import { appFetch, createAppClient, fetchInstanceInfo, isUnauthenticated } from '../src/lib/api.ts';
 import { errorText } from '../src/i18n/errors.ts';
 
 const json = (status: number, body: unknown) =>
@@ -22,6 +22,15 @@ describe('the app client', () => {
     expect(seen[0]?.url).toBe('https://openlive.example.com/api/spaces');
     expect(seen[0]?.init?.credentials).toBe('omit');
     expect((seen[0]?.init?.headers as Record<string, string>).authorization).toBe('Bearer ola_abc');
+  });
+
+  it("reads a server's name and icon from the server, not from the phone's cache", async () => {
+    let headers: HeadersInit | undefined;
+    await fetchInstanceInfo('https://openlive.example.com', async (_, init) => {
+      headers = init?.headers;
+      return json(404, {});
+    }).catch(() => undefined);
+    expect(headers).toMatchObject({ 'cache-control': 'no-cache' });
   });
 
   it('turns a failed connection into the network error', async () => {
