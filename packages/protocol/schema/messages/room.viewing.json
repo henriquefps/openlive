@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openlive.invalid/protocol/v1/messages/room.viewing.json",
+  "title": "RoomViewingMessage",
+  "description": "Since 1.26, mobile app only: whether the room is on screen on this phone right now. While it is, the room sends this phone no push notification. Sent after the welcome and on every change; no reply.",
+  "x-openlive": {
+    "phase": 1,
+    "channels": ["room"],
+    "from": ["web"],
+    "to": ["server"],
+    "replies": []
+  },
+  "type": "object",
+  "properties": {
+    "type": { "const": "room.viewing" },
+    "id": { "$ref": "../envelope.json#/$defs/MessageId" },
+    "payload": { "$ref": "#/$defs/RoomViewingPayload" }
+  },
+  "required": ["type", "payload"],
+  "additionalProperties": false,
+  "$defs": {
+    "RoomViewingPayload": {
+      "title": "RoomViewingPayload",
+      "type": "object",
+      "properties": { "viewing": { "type": "boolean" } },
+      "required": ["viewing"],
+      "additionalProperties": false
+    }
+  }
+}

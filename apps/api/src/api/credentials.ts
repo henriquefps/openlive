@@ -8,6 +8,7 @@ import {
   saveStoredCredentials,
 } from '../credentials/store';
 import { ApiError } from '../errors';
+import { accessToken, parsePushConfig, type PushConfigProblem } from '../push/fcm';
 import { platformAdmin } from './admin';
 import { type AppEnv, body } from './context';
 
@@ -24,7 +25,8 @@ export const credentials = new Hono<AppEnv>();
 export const CLOUDFLARE_API = 'https://api.cloudflare.com/client/v4';
 const TIMEOUT_MS = 10_000;
 
-export type CredentialItem = 'sfu' | 'turn' | 'turnstile' | 'analytics' | 'email' | 'discord';
+export type CredentialItem =
+  'sfu' | 'turn' | 'turnstile' | 'analytics' | 'email' | 'discord' | 'push';
 
 /** The names behind each item; the first one decides whether the item is set. */
 const ITEM_NAMES: Record<CredentialItem, CredentialName[]> = {
@@ -34,12 +36,13 @@ const ITEM_NAMES: Record<CredentialItem, CredentialName[]> = {
   analytics: ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID'],
   email: ['RESEND_API_KEY', 'EMAIL_FROM'],
   discord: ['DISCORD_CLIENT_ID', 'DISCORD_CLIENT_SECRET'],
+  push: ['FIREBASE_SERVICE_ACCOUNT', 'FIREBASE_GOOGLE_SERVICES'],
 };
 const ITEMS = Object.keys(ITEM_NAMES) as CredentialItem[];
 
-/** `auth_failed`: Cloudflare refused the token (or it lacks the permission). */
+/** `auth_failed`: Cloudflare (or, for `push`, Google) refused the credential. */
 export type ProvisionCode =
-  'auth_failed' | 'unreachable' | 'unexpected_response' | 'account_ambiguous';
+  'auth_failed' | 'unreachable' | 'unexpected_response' | 'account_ambiguous' | PushConfigProblem;
 
 export interface ItemResult {
   id: CredentialItem;
@@ -78,6 +81,7 @@ credentials.get('/admin/credentials', async (c) => {
 });
 
 const secretText = z.string().trim().min(1).max(512);
+const fileText = z.string().trim().min(1).max(16_384);
 
 const credentialsInput = z.strictObject({
   /** Used for this request only: creates what is missing of sfu, turn and turnstile. */
@@ -107,6 +111,11 @@ const credentialsInput = z.strictObject({
     .optional(),
   discord: z
     .strictObject({ clientId: z.string().regex(/^\d{5,32}$/), clientSecret: secretText })
+    .nullable()
+    .optional(),
+  /** The contents of the two files from the Firebase console (ADR 0063). null removes them. */
+  firebase: z
+    .strictObject({ serviceAccount: fileText, googleServices: fileText })
     .nullable()
     .optional(),
 });
@@ -154,7 +163,7 @@ async function accountOf(token: string, given: string | undefined): Promise<CfAn
 }
 
 /**
- * PUT /api/admin/credentials { cloudflare?, analytics?, resend?, discord? }: creates and stores
+ * PUT /api/admin/credentials { cloudflare?, analytics?, resend?, discord?, firebase? }: creates and stores
  * what is asked, and answers one result per item touched. A Worker secret is never overridden:
  * an item set in env is `kept` and nothing is created or stored for it.
  */
@@ -280,6 +289,27 @@ credentials.put('/admin/credentials', async (c) => {
     'DISCORD_CLIENT_ID',
     'DISCORD_CLIENT_SECRET',
   ]);
+
+  if (input.firebase !== undefined) {
+    if (fromEnv('push')) results.push({ id: 'push', outcome: 'kept' });
+    else if (input.firebase === null) {
+      patch.FIREBASE_SERVICE_ACCOUNT = null;
+      patch.FIREBASE_GOOGLE_SERVICES = null;
+      results.push({ id: 'push', outcome: 'removed' });
+    } else {
+      const { serviceAccount, googleServices } = input.firebase;
+      const config = parsePushConfig(serviceAccount, googleServices);
+      // Google has to accept the key before it is kept.
+      const access = typeof config === 'string' ? null : await accessToken(config);
+      if (typeof config === 'string') fail('push', config);
+      else if (access && !access.ok) fail('push', access.code);
+      else {
+        patch.FIREBASE_SERVICE_ACCOUNT = serviceAccount;
+        patch.FIREBASE_GOOGLE_SERVICES = googleServices;
+        results.push({ id: 'push', outcome: 'saved' });
+      }
+    }
+  }
 
   // Saved even when a step failed, so what was created is never lost (its secret is shown once).
   if (Object.keys(patch).length > 0) await saveStoredCredentials(env, patch, user.id, Date.now());

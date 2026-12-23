@@ -1,7 +1,33 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { generateKeyPairSync } from 'node:crypto';
 import path from 'node:path';
 import { cloudflareTest, readD1Migrations } from '@cloudflare/vitest-plugin';
 import { defineConfig } from 'vitest/config';
+
+// Push notifications (test/push.test.ts): a made-up Firebase project whose key is new every run.
+const { privateKey } = generateKeyPairSync('rsa', {
+  modulusLength: 2048,
+  privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+  publicKeyEncoding: { type: 'spki', format: 'pem' },
+});
+const SERVICE_ACCOUNT = {
+  type: 'service_account',
+  project_id: 'test-project',
+  client_email: 'push@test-project.example.com',
+  private_key: privateKey,
+};
+const GOOGLE_SERVICES = {
+  project_info: { project_id: 'test-project', project_number: '1234567890' },
+  client: [
+    {
+      client_info: {
+        mobilesdk_app_id: '1:1234567890:android:abc',
+        android_client_info: { package_name: 'dev.hfps.openlive' },
+      },
+      api_key: [{ current_key: 'test-api-key' }],
+    },
+  ],
+};
 
 export default defineConfig({
   plugins: [
@@ -25,6 +51,10 @@ export default defineConfig({
           REALTIME_APP_TOKEN: 'test-app-token',
           TURN_KEY_ID: 'test-turn-key',
           TURN_KEY_TOKEN: 'test-turn-token',
+          // Google is never called: the tests replace fetch, and without a registered device
+          // nothing is sent.
+          FIREBASE_SERVICE_ACCOUNT: JSON.stringify(SERVICE_ACCOUNT),
+          FIREBASE_GOOGLE_SERVICES: JSON.stringify(GOOGLE_SERVICES),
           TEST_MIGRATIONS: await readD1Migrations(path.join(import.meta.dirname, 'migrations')),
         },
       },

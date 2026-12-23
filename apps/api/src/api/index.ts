@@ -17,6 +17,7 @@ import { me } from './me';
 import { members } from './members';
 import { metrics } from './metrics';
 import { onboarding } from './onboarding';
+import { push } from './push';
 import { recent } from './recent';
 import { rooms } from './rooms';
 import { rtc } from './rtc';
@@ -41,6 +42,7 @@ export const api = new Hono<AppEnv>()
   .route('/', joinRequests)
   .route('/', devices)
   .route('/', app)
+  .route('/', push)
   .route('/', rtc)
   .route('/', thumbnails)
   .route('/', helper)

@@ -54,6 +54,16 @@ export const SECRETS: readonly SecretSpec[] = [
     description: 'real egress in the usage cron (token with Account Analytics: Read)',
   },
   {
+    name: 'FIREBASE_SERVICE_ACCOUNT',
+    source: 'optional',
+    description: 'notifications in the Android app (docs/push-notifications.md)',
+  },
+  {
+    name: 'FIREBASE_GOOGLE_SERVICES',
+    source: 'optional',
+    description: 'notifications in the Android app (docs/push-notifications.md)',
+  },
+  {
     name: 'HELPER_UPDATE_SIGNING_PUBKEY',
     source: 'optional',
     description: 'helper update checks (a later phase)',

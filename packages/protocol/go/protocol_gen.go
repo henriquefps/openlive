@@ -3,7 +3,7 @@
 package protocol
 
 // CurrentProtocol is the protocol version implemented by this package.
-var CurrentProtocol = ProtocolVersion{Major: 1, Minor: 25}
+var CurrentProtocol = ProtocolVersion{Major: 1, Minor: 26}
 
 // ID: Opaque identifier (user, space, room, stream, device, slot, offer, connection). Clients never parse it.
 type ID = string
@@ -1494,6 +1494,10 @@ type RoomUpdatedPayload struct {
 	Settings RoomSettings `json:"settings"`
 }
 
+type RoomViewingPayload struct {
+	Viewing bool `json:"viewing"`
+}
+
 type SlotGrantedPayload struct {
 	SlotID    ID     `json:"slotId"`
 	StreamID  ID     `json:"streamId"`
@@ -1718,6 +1722,7 @@ const (
 	MessageTypeRoomClosed            MessageType = "room.closed"
 	MessageTypeRoomExpiring          MessageType = "room.expiring"
 	MessageTypeRoomUpdated           MessageType = "room.updated"
+	MessageTypeRoomViewing           MessageType = "room.viewing"
 	MessageTypeSlotGranted           MessageType = "slot.granted"
 	MessageTypeSlotRelease           MessageType = "slot.release"
 	MessageTypeSlotReleased          MessageType = "slot.released"
@@ -1885,6 +1890,9 @@ func (RoomExpiringPayload) Type() MessageType { return MessageTypeRoomExpiring }
 
 // Type implements Payload.
 func (RoomUpdatedPayload) Type() MessageType { return MessageTypeRoomUpdated }
+
+// Type implements Payload.
+func (RoomViewingPayload) Type() MessageType { return MessageTypeRoomViewing }
 
 // Type implements Payload.
 func (SlotGrantedPayload) Type() MessageType { return MessageTypeSlotGranted }
@@ -2072,6 +2080,8 @@ func NewPayload(t MessageType) Payload {
 		return &RoomExpiringPayload{}
 	case MessageTypeRoomUpdated:
 		return &RoomUpdatedPayload{}
+	case MessageTypeRoomViewing:
+		return &RoomViewingPayload{}
 	case MessageTypeSlotGranted:
 		return &SlotGrantedPayload{}
 	case MessageTypeSlotRelease:
@@ -2185,6 +2195,7 @@ var Messages = map[MessageType]MessageInfo{
 	MessageTypeRoomClosed:            {Phase: 1, Channels: []string{"room"}, From: []string{"server"}, To: []string{"web", "helper"}, Replies: []MessageType{}},
 	MessageTypeRoomExpiring:          {Phase: 1, Channels: []string{"room"}, From: []string{"server"}, To: []string{"web", "helper"}, Replies: []MessageType{}},
 	MessageTypeRoomUpdated:           {Phase: 1, Channels: []string{"room"}, From: []string{"server"}, To: []string{"web", "helper"}, Replies: []MessageType{}},
+	MessageTypeRoomViewing:           {Phase: 1, Channels: []string{"room"}, From: []string{"web"}, To: []string{"server"}, Replies: []MessageType{}},
 	MessageTypeSlotGranted:           {Phase: 1, Channels: []string{"room"}, From: []string{"server"}, To: []string{"web"}, Replies: []MessageType{}},
 	MessageTypeSlotRelease:           {Phase: 1, Channels: []string{"room"}, From: []string{"web"}, To: []string{"server"}, Replies: []MessageType{MessageTypeSlotReleased}},
 	MessageTypeSlotReleased:          {Phase: 1, Channels: []string{"room"}, From: []string{"server"}, To: []string{"web"}, Replies: []MessageType{}},

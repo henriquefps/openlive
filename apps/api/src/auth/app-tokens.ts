@@ -249,6 +249,10 @@ export async function revokeAppToken(
          AND EXISTS (SELECT 1 FROM app_tokens WHERE id = ? AND user_id = ?)`,
       )
       .bind(appTokenId, appTokenId, userId),
+    // Its phone gets no more notifications (ADR 0063).
+    db
+      .prepare('DELETE FROM push_devices WHERE app_token_id = ? AND user_id = ?')
+      .bind(appTokenId, userId),
   ]);
   return (res?.meta.changes ?? 0) > 0;
 }

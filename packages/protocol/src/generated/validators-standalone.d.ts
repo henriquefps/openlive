@@ -48,6 +48,7 @@ export declare const QueuePosition: ValidateFunction;
 export declare const RoomClosed: ValidateFunction;
 export declare const RoomExpiring: ValidateFunction;
 export declare const RoomUpdated: ValidateFunction;
+export declare const RoomViewing: ValidateFunction;
 export declare const SlotGranted: ValidateFunction;
 export declare const SlotRelease: ValidateFunction;
 export declare const SlotReleased: ValidateFunction;

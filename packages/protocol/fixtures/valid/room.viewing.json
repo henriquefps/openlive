@@ -1,0 +1,1 @@
+{ "type": "room.viewing", "payload": { "viewing": true } }

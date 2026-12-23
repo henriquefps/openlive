@@ -51,6 +51,7 @@ export const messageValidators: { readonly [T in MessageType]: ValidateFunction 
   "room.closed": v.RoomClosed,
   "room.expiring": v.RoomExpiring,
   "room.updated": v.RoomUpdated,
+  "room.viewing": v.RoomViewing,
   "slot.granted": v.SlotGranted,
   "slot.release": v.SlotRelease,
   "slot.released": v.SlotReleased,
