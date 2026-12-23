@@ -197,10 +197,14 @@ type LockableOrientation = ScreenOrientation & { lock?: (orientation: string) =>
  * browser allows it. iPhone Safari has no element fullscreen: its native video fullscreen instead.
  */
 export function useFullscreen(
+  /** The player; in the phone's room the whole page, so the chat and the sheets come along. */
   root: RefObject<HTMLElement | null>,
   video: RefObject<HTMLVideoElement | null>,
 ): { fullscreen: boolean; toggle: () => void; supported: boolean } {
-  const [fullscreen, setFullscreen] = useState(false);
+  // The page may be in fullscreen already (the phone's room, switching streams).
+  const [fullscreen, setFullscreen] = useState(
+    () => (document.fullscreenElement ?? null) === document.documentElement,
+  );
   useEffect(() => {
     const update = () => {
       const active =

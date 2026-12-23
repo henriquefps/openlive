@@ -2,21 +2,23 @@
 import { GlobeIcon, SquaresFourIcon, UsersIcon, XIcon } from '@phosphor-icons/react';
 import type { Preset, StreamInfo } from '@openlive/protocol';
 import { useQuery } from '@tanstack/react-query';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, type ReactNode, Suspense, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { ComingSoon } from '../../components/ComingSoon.tsx';
-import type { StreamCardProps } from '../../components/StreamCard.tsx';
 import { meQuery } from '../../api/auth.ts';
 import { flag } from '../../lib/flags.ts';
 import { useViewerBrakes } from '../../player/brakes.ts';
 import { useWatchMedia } from '../../player/media.ts';
-import { StillWatchingDialog } from '../../player/StillWatchingDialog.tsx';
+import { StillWatchingDialog, StillWatchingPanel } from '../../player/StillWatchingDialog.tsx';
 import type { PointerSocket } from '../../pointer/socket.ts';
 import type { RoomState } from '../../room/connection.ts';
 import type { WatchActions } from '../../room/socket-api.ts';
+import { MemberAvatar } from '../space/MembersTab.tsx';
+import type { StageStream } from './RoomStage.tsx';
 
 // The player, its hooks and the stats code load only when someone opens a stream.
 const Player = lazy(() => import('../../player/Player.tsx'));
@@ -49,10 +51,7 @@ export const thumbnailUrl = (streamId: string, version: number): string =>
   `/api/streams/${encodeURIComponent(streamId)}/thumbnail?v=${version}`;
 
 /** The room state's streams as stream cards, oldest first. */
-export function streamCards(
-  state: RoomState,
-  unknownName: string,
-): (StreamCardProps & { id: string })[] {
+export function streamCards(state: RoomState, unknownName: string): StageStream[] {
   return [...state.streams]
     .sort((a, b) => a.startedAt - b.startedAt)
     .map((stream) => {
@@ -63,9 +62,13 @@ export function streamCards(
         ? { height: top.height, fps: top.fps, bitrateBps: top.kbps * 1000 }
         : PRESET_NOMINAL[stream.preset];
       const viewers = viewersOf(state, stream);
+      const streamer = state.members.find((m) => m.userId === stream.userId);
       return {
         id: stream.streamId,
-        name: state.members.find((m) => m.userId === stream.userId)?.displayName ?? unknownName,
+        name: streamer?.displayName ?? unknownName,
+        avatarUrl: streamer?.avatarUrl,
+        queueLength: viewers.queueLength,
+        preset: stream.preset,
         source: stream.source.label,
         height: nominal.height,
         fps: nominal.fps,
@@ -83,6 +86,20 @@ export function streamCards(
     });
 }
 
+/** What the phone's room puts around the player (PhonePlayer in player/Player.tsx). */
+export interface PhoneWatch {
+  wide: boolean;
+  /** The room's name, for the line under the video. */
+  room: string;
+  back: ReactNode;
+  actions: ReactNode;
+  voice: ReactNode;
+  onStop: () => void;
+  height: string | undefined;
+  /** At the end of the line under the video (the other streams, the menu); null hides the line. */
+  line: ReactNode;
+}
+
 /** The watch view inside the room page: the player, who is streaming, who is watching. */
 export function WatchPanel({
   roomId,
@@ -93,6 +110,7 @@ export function WatchPanel({
   onTheaterChange,
   onClose,
   pointer = null,
+  phone,
 }: {
   roomId: string;
   state: RoomState;
@@ -103,6 +121,8 @@ export function WatchPanel({
   theater: boolean;
   onTheaterChange: (theater: boolean) => void;
   onClose: () => void;
+  /** The phone's room: the player's own slots, and the line under the video (RoomView.tsx). */
+  phone?: PhoneWatch | undefined;
 }) {
   const { t } = useTranslation();
   const live = state.streams.find((s) => s.streamId === streamId) ?? null;
@@ -158,13 +178,27 @@ export function WatchPanel({
 
   const close = (
     <Button variant="outline" onClick={onClose}>
-      {t('player.backToRoom')}
+      {phone ? t('player.close') : t('player.backToRoom')}
     </Button>
   );
+  const offered = access?.kind === 'offer';
+  const slots = offered
+    ? t('room.phone.slotHeld')
+    : viewers
+      ? t('room.phone.slots', viewers)
+      : null;
+  const where = [phone?.room, slots].filter(Boolean).join(' · ');
 
   return (
-    <section className="flex flex-col gap-3" aria-label={t('player.label', { name })}>
-      <Suspense fallback={<div className="dark aspect-video w-full rounded-xl bg-player" />}>
+    <section
+      className={cn('flex flex-col', phone ? phone.wide && 'min-h-0 flex-1' : 'gap-3')}
+      aria-label={t('player.label', { name })}
+    >
+      <Suspense
+        fallback={
+          <div className={cn('dark aspect-video w-full bg-player', !phone && 'rounded-xl')} />
+        }
+      >
         <Player
           stream={media?.stream ?? null}
           source={media?.source ?? null}
@@ -188,55 +222,114 @@ export function WatchPanel({
           pointer={
             canPing ? { onPing: (x, y, style) => pointer.ping(streamId, x, y, style) } : null
           }
+          phone={
+            phone && {
+              wide: phone.wide,
+              back: phone.back,
+              actions: phone.actions,
+              voice: phone.voice,
+              height: phone.height,
+              onStop: offered ? null : phone.onStop,
+              poster:
+                info?.thumbnailAt === undefined
+                  ? undefined
+                  : thumbnailUrl(streamId, info.thumbnailAt),
+              heading: (
+                <>
+                  <p className="truncate text-[0.9375rem] leading-tight font-semibold">{name}</p>
+                  <p className="truncate text-[0.8125rem] leading-snug tabular-nums">{where}</p>
+                </>
+              ),
+              question:
+                brakes.idle.kind === 'asking' ? (
+                  <StillWatchingPanel
+                    deadline={brakes.idle.deadline}
+                    onContinue={brakes.confirmWatching}
+                    onStop={onClose}
+                  />
+                ) : null,
+            }
+          }
         />
       </Suspense>
-      <StillWatchingDialog
-        idle={brakes.idle}
-        onContinue={brakes.confirmWatching}
-        onStop={onClose}
-      />
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <h2 className="truncate text-lg font-semibold">{name}</h2>
-          {info && (
-            <p className="flex min-w-0 items-center gap-2 text-[0.8125rem] text-muted-foreground">
-              <span className="truncate">
-                {info.source.label} · {t(`presets.${info.preset}`)}
-              </span>
-              {info.origin === 'browser' && (
-                <Badge variant="outline" title={t('stream.browserHint')}>
-                  <GlobeIcon aria-hidden />
-                  {t('stream.browser')}
+      {!phone && (
+        <StillWatchingDialog
+          idle={brakes.idle}
+          onContinue={brakes.confirmWatching}
+          onStop={onClose}
+        />
+      )}
+      {phone?.line && (
+        <div className="flex min-h-14 shrink-0 items-center gap-2 pl-3" data-testid="watch-line">
+          <MemberAvatar
+            name={name}
+            avatarUrl={state.members.find((m) => m.userId === info?.userId)?.avatarUrl}
+          />
+          <div className="flex min-w-0 flex-1 flex-col">
+            <div className="flex min-w-0 items-center gap-2">
+              <h2 className="truncate text-[0.9375rem] leading-tight font-semibold">{name}</h2>
+              {live && (
+                <Badge
+                  className={cn(
+                    'h-auto min-h-5.5 shrink-0',
+                    live.paused ? 'bg-muted text-foreground' : 'bg-live text-live-foreground',
+                  )}
+                >
+                  {t(live.paused ? 'stream.status.paused' : 'stream.status.live')}
                 </Badge>
               )}
+            </div>
+            <p className="truncate text-[0.8125rem] leading-snug text-muted-foreground tabular-nums">
+              {where}
             </p>
-          )}
-          {viewers && (
-            <p className="flex items-center gap-1 text-[0.8125rem] text-muted-foreground tabular-nums">
-              <UsersIcon aria-hidden />
-              {t('stream.slotsLabel', { used: viewers.used, limit: viewers.limit })}
-              {watchers.length > 0 && ` · ${watchers.join(', ')}`}
-              {viewers.queueLength > 0 &&
-                ` · ${t('player.queue.waiting', { count: viewers.queueLength })}`}
-            </p>
-          )}
+          </div>
+          {phone.line}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {multiview && (
-            <ComingSoon>
-              <Button variant="outline" disabled>
-                <SquaresFourIcon data-icon="inline-start" />
-                {t('player.multiview')}
-                <Badge variant="outline">{t('common.comingSoon')}</Badge>
-              </Button>
-            </ComingSoon>
-          )}
-          <Button variant="outline" onClick={onClose}>
-            <XIcon data-icon="inline-start" />
-            {t('player.close')}
-          </Button>
+      )}
+      {!phone && (
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <h2 className="truncate text-lg font-semibold">{name}</h2>
+            {info && (
+              <p className="flex min-w-0 items-center gap-2 text-[0.8125rem] text-muted-foreground">
+                <span className="truncate">
+                  {info.source.label} · {t(`presets.${info.preset}`)}
+                </span>
+                {info.origin === 'browser' && (
+                  <Badge variant="outline" title={t('stream.browserHint')}>
+                    <GlobeIcon aria-hidden />
+                    {t('stream.browser')}
+                  </Badge>
+                )}
+              </p>
+            )}
+            {viewers && (
+              <p className="flex items-center gap-1 text-[0.8125rem] text-muted-foreground tabular-nums">
+                <UsersIcon aria-hidden />
+                {t('stream.slotsLabel', { used: viewers.used, limit: viewers.limit })}
+                {watchers.length > 0 && ` · ${watchers.join(', ')}`}
+                {viewers.queueLength > 0 &&
+                  ` · ${t('player.queue.waiting', { count: viewers.queueLength })}`}
+              </p>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {multiview && (
+              <ComingSoon>
+                <Button variant="outline" disabled>
+                  <SquaresFourIcon data-icon="inline-start" />
+                  {t('player.multiview')}
+                  <Badge variant="outline">{t('common.comingSoon')}</Badge>
+                </Button>
+              </ComingSoon>
+            )}
+            <Button variant="outline" onClick={onClose}>
+              <XIcon data-icon="inline-start" />
+              {t('player.close')}
+            </Button>
+          </div>
         </div>
-      </div>
+      )}
     </section>
   );
 }

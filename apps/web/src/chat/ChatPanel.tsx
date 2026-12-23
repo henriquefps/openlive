@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
   ArrowClockwiseIcon,
+  CaretDownIcon,
   ChatsIcon,
+  CopyIcon,
   DotsThreeIcon,
   PaperPlaneRightIcon,
   PencilSimpleIcon,
@@ -12,6 +14,8 @@ import {
 import type { Member, Role, RoomSettings, You } from '@openlive/protocol';
 import {
   type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
   type ReactNode,
   useEffect,
   useId,
@@ -45,6 +49,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
+import { BottomSheet, SheetGroup, SheetRow } from '../components/BottomSheet.tsx';
 import { translateError } from '../i18n/errors.ts';
 import { formatDate } from '../i18n/format.ts';
 import { MemberAvatar } from '../routes/space/MembersTab.tsx';
@@ -61,6 +66,13 @@ import { mentionQuery, segments } from './text.ts';
 // The room's text chat (PLANO-VOZ-TEXTO-E-CAMERA.md 11): a panel beside the streams or voice, or
 // the whole page of a text channel. Messages are plain text: links and mentions become elements
 // built here, never HTML from the message (chat/text.ts).
+
+/** The phone's Send: an icon a thumb hits, and the keyboard stays open for the next message. */
+const PHONE_SEND = {
+  variant: 'ghost',
+  className: 'size-11 rounded-full text-primary disabled:text-muted-foreground [&_svg]:size-5.5!',
+  onMouseDown: (event: MouseEvent) => event.preventDefault(),
+} as const;
 
 /** Someone the reader can mention or knows by name. */
 interface Person {
@@ -88,6 +100,17 @@ export interface ChatPanelProps {
   className?: string | undefined;
   /** A close button in the header (the chat side panel, the slide-over). */
   onClose?: (() => void) | undefined;
+  /** In the phone's room: under the video, sized for a thumb. */
+  phone?: PhoneChat | undefined;
+}
+
+export interface PhoneChat {
+  /** False on a short screen and while typing: the title gives way first. */
+  title: boolean;
+  /** Folds the chat into one line; the whole title is the button. */
+  onCollapse?: (() => void) | undefined;
+  /** Before the field (the microphone, while typing). */
+  lead?: ReactNode;
 }
 
 /** Messages within this much of the bottom count as "at the bottom" (new ones scroll in). */
@@ -108,6 +131,7 @@ export function ChatPanel({
   variant,
   className,
   onClose,
+  phone,
 }: ChatPanelProps) {
   const { t } = useTranslation();
   const titleId = useId();
@@ -135,35 +159,47 @@ export function ChatPanel({
       data-tour={variant === 'sheet' ? undefined : 'room-chat'}
       className={cn(
         'flex min-h-0 flex-col bg-card',
-        variant === 'sheet' ? 'flex-1' : 'rounded-xl border',
+        variant === 'sheet' ? 'flex-1' : cn('border', phone ? 'rounded-lg' : 'rounded-xl'),
         variant === 'page' && 'h-[min(70dvh,48rem)]',
         variant === 'panel' && 'h-[min(60dvh,36rem)]',
         className,
       )}
     >
-      <header className="flex items-center gap-2 border-b px-4 py-3">
-        <ChatsIcon aria-hidden />
-        <h2 id={titleId} className="font-semibold">
-          {t('chat.title')}
-        </h2>
-        {state.unread > 0 && (
-          <Badge aria-label={t('chat.unread', { count: state.unread })}>
-            {unreadLabel(state.unread)}
-          </Badge>
-        )}
-        <span className="ml-auto truncate text-[0.8125rem] text-muted-foreground">{retention}</span>
-        {onClose && (
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className="-mr-2 shrink-0"
-            onClick={onClose}
-            aria-label={t('chat.close')}
-          >
-            <XIcon />
-          </Button>
-        )}
-      </header>
+      {phone ? (
+        <PhoneTitle
+          id={titleId}
+          shown={phone.title}
+          retention={retention}
+          onCollapse={phone.onCollapse}
+          onClose={onClose}
+        />
+      ) : (
+        <header className="flex items-center gap-2 border-b px-4 py-3">
+          <ChatsIcon aria-hidden />
+          <h2 id={titleId} className="font-semibold">
+            {t('chat.title')}
+          </h2>
+          {state.unread > 0 && (
+            <Badge aria-label={t('chat.unread', { count: state.unread })}>
+              {unreadLabel(state.unread)}
+            </Badge>
+          )}
+          <span className="ml-auto truncate text-[0.8125rem] text-muted-foreground">
+            {retention}
+          </span>
+          {onClose && (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="-mr-2 shrink-0"
+              onClick={onClose}
+              aria-label={t('chat.close')}
+            >
+              <XIcon />
+            </Button>
+          )}
+        </header>
+      )}
       <MessageList
         client={client}
         state={state}
@@ -171,15 +207,74 @@ export function ChatPanel({
         you={you}
         roles={roles}
         people={people}
+        phone={phone !== undefined}
       />
       {canWrite ? (
-        <Composer client={client} people={people} selfId={selfId} />
+        <Composer client={client} people={people} selfId={selfId} phone={phone} />
       ) : (
-        <p className="border-t px-4 py-3 text-[0.8125rem] text-muted-foreground">
+        <p
+          className={cn(
+            'border-t px-4 py-3 text-[0.8125rem] text-muted-foreground',
+            phone && 'flex min-h-14 items-center text-sm',
+          )}
+        >
           {online ? t('chat.readOnly') : t('chat.offline')}
         </p>
       )}
     </section>
+  );
+}
+
+/** The phone's title: 44 px, folding the chat when tapped. Hidden, it still names the chat. */
+function PhoneTitle({
+  id,
+  shown,
+  retention,
+  onCollapse,
+  onClose,
+}: {
+  id: string;
+  shown: boolean;
+  retention: string;
+  onCollapse: (() => void) | undefined;
+  onClose: (() => void) | undefined;
+}) {
+  const { t } = useTranslation();
+  const title = (
+    <h2 id={id} className={shown ? 'shrink-0 text-[0.9375rem] font-semibold' : 'sr-only'}>
+      {t('chat.title')}
+    </h2>
+  );
+  if (!shown) return title;
+  return (
+    <header className="relative flex min-h-11 shrink-0 items-center gap-2 border-b pl-3.5">
+      {title}
+      <span className="min-w-0 flex-1 truncate text-[0.8125rem] text-muted-foreground">
+        {/* Beside the video there is no room for it. */}
+        {!onClose && retention}
+      </span>
+      {onCollapse && (
+        <button
+          type="button"
+          className="flex size-11 shrink-0 items-center justify-center rounded-md outline-none after:absolute after:inset-0 focus-visible:after:ring-3 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
+          onClick={onCollapse}
+          aria-label={t('chat.collapse')}
+        >
+          <CaretDownIcon aria-hidden className="size-4.5" />
+        </button>
+      )}
+      {onClose && (
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-11 shrink-0 [&_svg]:size-5!"
+          onClick={onClose}
+          aria-label={t('chat.close')}
+        >
+          <XIcon />
+        </Button>
+      )}
+    </header>
   );
 }
 
@@ -249,6 +344,7 @@ function MessageList({
   you,
   roles,
   people,
+  phone,
 }: {
   client: ChatClient;
   state: ChatState;
@@ -256,6 +352,7 @@ function MessageList({
   you: You | null;
   roles: Map<string, Role>;
   people: Person[];
+  phone: boolean;
 }) {
   const { t } = useTranslation();
   const scroller = useRef<HTMLDivElement>(null);
@@ -263,8 +360,29 @@ function MessageList({
   const atBottom = useRef(true);
   const firstId = useRef<string | null>(null);
   const height = useRef(0);
+  /** The list's size when `atBottom` was last true to the reader's own scrolling. */
+  const box = useRef('');
   const [editing, setEditing] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<ChatEntry | null>(null);
+  // The phone's sheet for one message (a long press).
+  const [picked, setPicked] = useState<{
+    message: ChatEntry;
+    own: boolean;
+    onEdit: (() => void) | undefined;
+    onDelete: (() => void) | undefined;
+  } | null>(null);
+
+  // The last message stays in sight when the list changes height (the keyboard, the people).
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      if (atBottom.current) el.scrollTop = el.scrollHeight;
+      box.current = `${el.clientWidth}x${el.clientHeight}`;
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   // Infinite scroll: the sentinel at the top loads the page before.
   useEffect(() => {
@@ -300,9 +418,11 @@ function MessageList({
   return (
     <div
       ref={scroller}
-      className="min-h-0 flex-1 overflow-y-auto px-2 py-2"
+      className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-2"
       onScroll={(e) => {
         const el = e.currentTarget;
+        // A scroll the browser makes because the list changed size is not the reader's.
+        if (box.current !== '' && box.current !== `${el.clientWidth}x${el.clientHeight}`) return;
         atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < STICK_PX;
         height.current = el.scrollHeight;
       }}
@@ -337,9 +457,12 @@ function MessageList({
               you !== null &&
               you.permissions.canModerate &&
               mayDeleteOthers(you.role, authorRole);
+            const onEdit = own ? () => setEditing(message.id) : undefined;
+            const onDelete = own || moderate ? () => setDeleting(message) : undefined;
             return (
               <MessageItem
                 key={message.clientId ?? message.id}
+                onPick={phone ? () => setPicked({ message, own, onEdit, onDelete }) : undefined}
                 message={message}
                 grouped={grouped}
                 own={own}
@@ -347,8 +470,8 @@ function MessageList({
                 mentions={mentionNames(message.mentions)}
                 avatarUrl={people.find((p) => p.userId === message.userId)?.avatarUrl}
                 editing={editing === message.id}
-                onEdit={own ? () => setEditing(message.id) : undefined}
-                onDelete={own || moderate ? () => setDeleting(message) : undefined}
+                onEdit={onEdit}
+                onDelete={onDelete}
                 onSave={(text) => {
                   if (text.trim() !== message.text) client.edit(message.id, text);
                   setEditing(null);
@@ -360,6 +483,58 @@ function MessageList({
             );
           })}
         </ol>
+      )}
+      {phone && (
+        <BottomSheet
+          open={picked !== null}
+          onOpenChange={(open) => !open && setPicked(null)}
+          title={
+            picked?.own
+              ? t('chat.message.own')
+              : t('chat.message.of', { name: picked?.message.authorName ?? '' })
+          }
+          description={<span className="line-clamp-2">{picked?.message.text}</span>}
+        >
+          <SheetGroup>
+            {picked?.onEdit && (
+              <SheetRow
+                icon={<PencilSimpleIcon />}
+                onClick={() => {
+                  picked.onEdit?.();
+                  setPicked(null);
+                }}
+              >
+                {t('chat.edit')}
+              </SheetRow>
+            )}
+            <SheetRow
+              icon={<CopyIcon />}
+              onClick={() => {
+                navigator.clipboard.writeText(picked?.message.text ?? '').then(
+                  () => toast.success(t('chat.message.copied')),
+                  () => toast.error(t('chat.message.copyFailed')),
+                );
+                setPicked(null);
+              }}
+            >
+              {t('chat.message.copy')}
+            </SheetRow>
+          </SheetGroup>
+          {picked?.onDelete && (
+            <SheetGroup>
+              <SheetRow
+                icon={<TrashIcon />}
+                destructive
+                onClick={() => {
+                  picked.onDelete?.();
+                  setPicked(null);
+                }}
+              >
+                {picked.own ? t('chat.message.deleteForAll') : t('chat.delete.moderate')}
+              </SheetRow>
+            </SheetGroup>
+          )}
+        </BottomSheet>
       )}
       <AlertDialog open={deleting !== null} onOpenChange={(open) => !open && setDeleting(null)}>
         <AlertDialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
@@ -401,6 +576,7 @@ function MessageItem({
   editing,
   onEdit,
   onDelete,
+  onPick,
   onSave,
   onCancel,
   onRetry,
@@ -415,6 +591,8 @@ function MessageItem({
   editing: boolean;
   onEdit: (() => void) | undefined;
   onDelete: (() => void) | undefined;
+  /** The phone's sheet instead of the menu. */
+  onPick: (() => void) | undefined;
   onSave: (text: string) => void;
   onCancel: () => void;
   onRetry: () => void;
@@ -426,19 +604,26 @@ function MessageItem({
   const name = removed ? t('chat.accountRemoved') : message.authorName;
   const time = formatDate(message.createdAt, locale, { timeStyle: 'short' });
   const full = formatDate(message.createdAt, locale, { dateStyle: 'medium', timeStyle: 'short' });
+  const pick = editing || message.pending || message.failed ? undefined : onPick;
+  const press = useLongPress(pick);
   return (
     <li
+      {...press}
       className={cn(
         'group relative flex gap-2 rounded-md px-2 py-1 hover:bg-muted/50',
         !grouped && 'mt-2',
         mentioned && 'bg-primary/5',
         message.pending && 'opacity-60',
+        // A long press opens the sheet, which copies the text; it must not select it.
+        pick && '[-webkit-touch-callout:none] pointer-coarse:select-none',
       )}
       data-testid="chat-message"
       aria-busy={message.pending ? true : undefined}
     >
       <div className="w-8 shrink-0">
-        {!grouped && <MemberAvatar name={name || '?'} avatarUrl={avatarUrl} size="sm" />}
+        {!grouped && (
+          <MemberAvatar name={name || '?'} avatarUrl={avatarUrl} size={onPick ? 'default' : 'sm'} />
+        )}
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
         {!grouped && (
@@ -482,7 +667,16 @@ function MessageItem({
           </div>
         )}
       </div>
-      {!editing && !message.pending && !message.failed && (onEdit || onDelete) && (
+      {pick && (
+        <button
+          type="button"
+          className="sr-only focus-visible:not-sr-only focus-visible:self-center focus-visible:rounded-md focus-visible:px-2 focus-visible:text-[0.8125rem]"
+          onClick={pick}
+        >
+          {t('chat.actions', { name })}
+        </button>
+      )}
+      {!onPick && !editing && !message.pending && !message.failed && (onEdit || onDelete) && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -512,6 +706,48 @@ function MessageItem({
       )}
     </li>
   );
+}
+
+const LONG_PRESS_MS = 450;
+/** A finger that moves this much is scrolling. */
+const LONG_PRESS_SLOP = 10;
+
+/** Holding a finger still on something (iPhone sends no contextmenu), or a right click. */
+function useLongPress(run: (() => void) | undefined) {
+  const held = useRef<{ timer: ReturnType<typeof setTimeout>; x: number; y: number } | null>(null);
+  const cancel = () => {
+    if (held.current) clearTimeout(held.current.timer);
+    held.current = null;
+  };
+  useEffect(() => cancel, []);
+  if (!run) return {};
+  // Links keep the browser's own menu.
+  const onLink = (event: { target: EventTarget }) =>
+    (event.target as HTMLElement).closest('a') !== null;
+  return {
+    onPointerDown: (event: PointerEvent) => {
+      cancel();
+      if (event.pointerType === 'mouse' || onLink(event)) return;
+      const timer = setTimeout(() => {
+        held.current = null;
+        run();
+      }, LONG_PRESS_MS);
+      held.current = { timer, x: event.clientX, y: event.clientY };
+    },
+    onPointerMove: (event: PointerEvent) => {
+      const from = held.current;
+      if (!from) return;
+      if (Math.hypot(event.clientX - from.x, event.clientY - from.y) > LONG_PRESS_SLOP) cancel();
+    },
+    onPointerUp: cancel,
+    onPointerCancel: cancel,
+    onContextMenu: (event: MouseEvent) => {
+      if (onLink(event)) return;
+      event.preventDefault();
+      cancel();
+      run();
+    },
+  };
 }
 
 /** The text with its links and mentions; React escapes everything else. */
@@ -585,10 +821,12 @@ function Composer({
   client,
   people,
   selfId,
+  phone,
 }: {
   client: ChatClient;
   people: Person[];
   selfId: string | null;
+  phone: PhoneChat | undefined;
 }) {
   const { t } = useTranslation();
   const [value, setValue] = useState('');
@@ -669,7 +907,10 @@ function Composer({
 
   return (
     <form
-      className="relative flex items-end gap-2 border-t p-2"
+      className={cn(
+        'relative flex items-end border-t',
+        phone ? 'gap-1 px-1.5 py-1.5' : 'gap-2 p-2',
+      )}
       onSubmit={(e) => {
         e.preventDefault();
         submit();
@@ -704,12 +945,13 @@ function Composer({
           ))}
         </ul>
       )}
+      {phone?.lead}
       <Textarea
         ref={input}
         value={value}
         rows={1}
         maxLength={CHAT_MAX_CHARS * 4}
-        placeholder={t('chat.placeholder')}
+        placeholder={phone ? t('chat.placeholderShort') : t('chat.placeholder')}
         aria-label={t('chat.inputLabel')}
         aria-describedby={counterId}
         role="combobox"
@@ -718,7 +960,12 @@ function Composer({
         aria-controls={open ? listId : undefined}
         aria-activedescendant={open ? `${listId}-${active}` : undefined}
         aria-invalid={tooLong || undefined}
-        className="max-h-40 min-h-10 flex-1 resize-none"
+        className={cn(
+          'max-h-40 min-h-10 flex-1 resize-none',
+          // 16 px at least, or the iPhone zooms in on the field.
+          phone &&
+            'max-h-24 min-h-11 rounded-[1.375rem] bg-background px-3.5 dark:bg-background py-2.5 text-base!',
+        )}
         onChange={(e) => {
           setValue(e.target.value);
           setCaret(e.target.selectionStart);
@@ -732,13 +979,15 @@ function Composer({
         size="icon"
         disabled={value.trim() === '' || tooLong}
         aria-label={t('chat.send')}
+        {...(phone ? PHONE_SEND : {})}
       >
-        <PaperPlaneRightIcon />
+        <PaperPlaneRightIcon weight={phone && value.trim() !== '' ? 'fill' : 'regular'} />
       </Button>
       <span
         id={counterId}
         className={cn(
           'absolute right-14 bottom-0.5 text-[0.6875rem] text-muted-foreground',
+          phone && 'bottom-full rounded bg-card px-1 text-xs',
           length < CHAT_MAX_CHARS - 200 && 'sr-only',
           tooLong && 'text-destructive',
         )}

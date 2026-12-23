@@ -198,9 +198,11 @@ try {
   await joinVoice(phone, 'hangout');
   await waitFor(async () => (await inboundEnergy(bruno.page)) > 0, 'Bruno receives Ana (phone)');
   check(
-    (await phone.page.getByTestId('voice-connected-bar').getByRole('button').count()) === 4,
-    'on the room page itself the bottom bar is the panel with 4 buttons',
+    (await phone.page.getByTestId('voice-connected-bar').getByRole('button').count()) === 5,
+    'the room page has its own voice row, 5 buttons with the voice options',
   );
+  // The phone's room hides the top bar: its arrow goes back to the space.
+  await phone.page.getByRole('link', { name: 'Back to Friends' }).click();
   await phone.page.getByRole('button', { name: 'Toggle the sidebar' }).click();
   await phone.page.getByRole('link', { name: 'Settings' }).click();
   await phone.page.waitForURL(/\/settings$/);

@@ -434,6 +434,37 @@
       "emptyVoice": "Nobody is in voice",
       "joinHint": "Join voice to talk with the room.",
       "pip": "Your preview. Drag it to another corner."
+    },
+    "phone": {
+      "menu": "Room menu",
+      "people": "People",
+      "slots": "{{used}} of {{limit}}",
+      "slotsTaken": "{{used}} of {{limit}} slots taken",
+      "slotHeld": "1 slot held for you",
+      "more_one": "{{count}} more",
+      "more_other": "{{count}} more",
+      "moreLive_one": "{{count}} more live stream",
+      "moreLive_other": "{{count}} more live streams",
+      "liveIn": "Live in {{room}}",
+      "switchHint": "Switching gives up your slot on the stream you leave.",
+      "watching": "Watching",
+      "queue": "Queue",
+      "streaming": "streaming",
+      "stopTitle": "Stop watching?",
+      "stopFull": "This stream is full. To come back you may have to wait in the queue.",
+      "stopWaiting_one": "This stream has {{count}} person waiting for a slot. To come back you would join the end of the queue.",
+      "stopWaiting_other": "This stream has {{count}} people waiting for a slot. To come back you would join the end of the queue.",
+      "queueTitle": "Wait in the queue?",
+      "queueBody": "You leave the stream of {{name}} now, and watch the other one when a slot frees up.",
+      "inVoice_one": "{{count}} in voice",
+      "inVoice_other": "{{count}} in voice",
+      "voiceGroup": "In voice",
+      "notInVoice": "Not in voice",
+      "voiceCamera": "In voice, camera on",
+      "volume": "Volume for you",
+      "volumeHint": "Only changes what you hear. Up to {{max}} %.",
+      "cameraLarge": "Show camera large",
+      "speaking": "{{name}} is speaking. Show"
     }
   },
   "settings": {
@@ -1782,6 +1813,10 @@
       "chatButton": {
         "title": "Chat",
         "body": "Open the room's messages here. The badge counts what you have not read."
+      },
+      "menu": {
+        "title": "Room menu",
+        "body": "Who is here, Go live and what the room has."
       }
     },
     "topbar": {
@@ -1926,7 +1961,10 @@
     "quality": {
       "label": "Quality",
       "auto": "Automatic",
-      "autoAt": "Automatic ({{layer}})"
+      "autoAt": "Automatic ({{layer}})",
+      "andStats": "Quality and stats",
+      "autoNow": "Now {{layer}}. Follows your connection.",
+      "cellular": "On mobile data, Automatic starts on the middle quality to save data."
     },
     "stats": {
       "toggle": "Stats for nerds (I)",
@@ -2022,7 +2060,8 @@
       "title": "Still watching?",
       "description": "You haven’t interacted for a while. Watching stops in {{seconds}} s to free your slot for someone else.",
       "continue": "Keep watching",
-      "stop": "Stop watching"
+      "stop": "Stop watching",
+      "short": "Watching stops in {{seconds}} s to free your slot for someone else."
     }
   },
   "golive": {
@@ -2395,6 +2434,15 @@
       "dismiss": "Got it",
       "ios": "On iPhone and iPad, keep this tab open with the screen on: the browser cuts the microphone in the background.",
       "globalShortcuts": "Your helper adds global shortcuts for push-to-talk, mute and deafen: they work while a game has the focus. Keys: Settings > Voice."
+    },
+    "hold": "Hold",
+    "holdToTalkShort": "Hold to talk",
+    "options": {
+      "title": "Voice options",
+      "output": "Sound comes from",
+      "inputDevice": "Microphone in use",
+      "openMic": "Open mic",
+      "leave": "Leave voice"
     }
   },
   "chat": {
@@ -2444,7 +2492,18 @@
       "guestsCanWrite": "Guests can write",
       "guestsCanWriteHint": "Guests can always read the chat."
     },
-    "close": "Close the chat"
+    "close": "Close the chat",
+    "open": "Open the chat",
+    "collapse": "Fold the chat",
+    "placeholderShort": "Message the room",
+    "message": {
+      "own": "Your message",
+      "of": "Message from {{name}}",
+      "copy": "Copy text",
+      "copied": "Text copied.",
+      "copyFailed": "Could not copy the text.",
+      "deleteForAll": "Delete for everyone"
+    }
   },
   "notices": {
     "streamStarted": "{{name}} started streaming",

@@ -443,8 +443,94 @@ const liveStream = (userId: string, streamId = 'st_1') => ({
   },
 });
 
+describe('The phone room: leaving and switching streams (ADR 0058)', () => {
+  const viewers = (streamId: string, used: number, queueLength: number) => ({
+    streamId,
+    viewerUserIds: [USER.id],
+    used,
+    limit: 6,
+    queueLength,
+  });
+  async function watching() {
+    // Fake media: jsdom has no WebRTC.
+    localStorage.setItem('openlive.flags', 'fake');
+    atWidth(PHONE);
+    const { socket } = await openRoom(WATCH_TOGETHER, { members: [ANA, BIA, CAI] });
+    socket.receive('stream.started', liveStream(BIA.userId));
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: "Watch Bia's stream" }));
+    await waitFor(() => expect(sentOf(socket, 'slot.request')).toHaveLength(1));
+    socket.receive('slot.granted', {
+      slotId: 'sl_1',
+      streamId: 'st_1',
+      expiresAt: Date.now() + 30_000,
+      leaseMs: 30_000,
+    });
+    await screen.findByTestId('stop-watching');
+    return { socket, user };
+  }
+  afterEach(() => localStorage.removeItem('openlive.flags'));
+
+  it('X stops at once while there are free slots, and stays in the room', async () => {
+    const { socket, user } = await watching();
+    // The chat stays under the video.
+    expect(screen.getByRole('complementary', { name: 'Chat' })).toBeInTheDocument();
+    await user.click(screen.getByTestId('stop-watching'));
+    expect(await screen.findByText('Bia is streaming')).toBeInTheDocument();
+    await waitFor(() => expect(sentOf(socket, 'slot.release')).toEqual([{ slotId: 'sl_1' }]));
+  });
+
+  it('X asks when others wait for the slot; "Keep watching" keeps it', async () => {
+    const { socket, user } = await watching();
+    socket.receive('viewers', viewers('st_1', 6, 2));
+    await user.click(screen.getByTestId('stop-watching'));
+    const ask = await screen.findByRole('dialog', { name: 'Stop watching?' });
+    expect(ask).toHaveTextContent('2 people waiting');
+    await user.click(within(ask).getByRole('button', { name: 'Keep watching' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(sentOf(socket, 'slot.release')).toHaveLength(0);
+    // The arrow leaves the room: the same question, then the space.
+    await user.click(screen.getByTestId('leave-room'));
+    const again = await screen.findByRole('dialog', { name: 'Stop watching?' });
+    await user.click(within(again).getByRole('button', { name: 'Stop watching' }));
+    await waitFor(() => expect(screen.queryByTestId('room-stage')).not.toBeInTheDocument());
+    // Out of voice the room's connection closes, which frees the slot.
+    await waitFor(() => expect(socket.readyState).toBe(3));
+    expect(await screen.findByRole('heading', { name: 'Friends' })).toBeInTheDocument();
+  });
+
+  it('"1 more" switches streams, and asks before leaving one to queue for a full one', async () => {
+    const { socket, user } = await watching();
+    socket.receive('stream.started', liveStream(CAI.userId, 'st_2'));
+    socket.receive('viewers', viewers('st_2', 6, 1));
+    await user.click(await screen.findByRole('button', { name: '1 more live stream' }));
+    const list = await screen.findByRole('dialog', { name: 'Live in Game night' });
+    const row = within(list).getByRole('button', { name: /Cai/ });
+    expect(row).toHaveTextContent('Full · 1 waiting');
+    await user.click(row);
+    const ask = await screen.findByRole('dialog', { name: 'Wait in the queue?' });
+    expect(sentOf(socket, 'slot.release')).toHaveLength(0);
+    await user.click(within(ask).getByRole('button', { name: 'Join the queue' }));
+    await waitFor(() => expect(sentOf(socket, 'slot.request')).toHaveLength(2));
+    const request = socket.sent
+      .map((raw) => JSON.parse(raw) as { type: string; id?: string })
+      .filter((m) => m.type === 'slot.request')
+      .at(-1);
+    act(() =>
+      socket.onmessage?.({
+        data: JSON.stringify({
+          type: 'error',
+          id: request?.id,
+          payload: { code: 'viewer_limit_reached' },
+        }),
+      }),
+    );
+    await waitFor(() => expect(sentOf(socket, 'queue.join')).toEqual([{ streamId: 'st_2' }]));
+  });
+});
+
 describe('Room page layout by capability and width', () => {
-  it('phone, watch together: the tiles first, Go live and Chat by the name; no tabs', async () => {
+  it('phone, watch together: the stage, the chat under it and Join voice at the bottom', async () => {
     atWidth(PHONE);
     const { socket } = await openRoom(WATCH_TOGETHER, {
       members: [ANA, BIA],
@@ -452,38 +538,39 @@ describe('Room page layout by capability and width', () => {
     });
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
     const stage = within(screen.getByTestId('room-main')).getByTestId('room-stage');
-    expect(stage.querySelector('[data-voice-user="u_bia"]')).not.toBeNull();
-    // Out of voice the bottom bar is empty (hidden): no room control bar. Join voice is on the
-    // page, Go live and Chat next to the name.
-    const bars = screen.getByTestId('bottom-bars');
-    expect(bars).toHaveClass('fixed');
-    expect(bars).toBeEmptyDOMElement();
-    expect(screen.getByTestId('bottom-spacer')).toBeInTheDocument();
+    expect(within(stage).getByRole('heading', { name: 'No one is live' })).toBeInTheDocument();
     expect(screen.queryByTestId('room-controls')).not.toBeInTheDocument();
-    expect(
-      within(screen.getByTestId('room-main')).getByRole('button', { name: 'Join voice' }),
-    ).toBeInTheDocument();
-    const controls = screen.getByTestId('room-title-actions');
-    for (const name of ['Go live', 'Chat']) {
-      expect(within(controls).getByRole('button', { name })).toBeInTheDocument();
+    expect(screen.queryByTestId('room-title-actions')).not.toBeInTheDocument();
+    // The chat is on the page, under the stage; who is in voice and Join voice under the chat.
+    const chat = screen.getByRole('complementary', { name: 'Chat' });
+    expect(within(chat).getByRole('combobox', { name: 'Message' })).toBeInTheDocument();
+    const bottom = screen.getByTestId('room-bottom');
+    expect(bottom).toHaveTextContent('1 in voice');
+    expect(within(bottom).getByRole('button', { name: 'Join voice' })).toBeInTheDocument();
+    for (const [before, after] of [
+      [stage, chat],
+      [chat, bottom],
+    ] as const) {
+      expect(before.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     }
-    // No chat panel on the page: it opens over it.
-    expect(screen.queryByTestId('chat-panel')).not.toBeInTheDocument();
-    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+    // Go live and the room's features are in its menu.
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Room menu' }));
+    const menu = await screen.findByRole('dialog', { name: 'Game night' });
+    for (const name of [/^People/, 'Go live', 'Room features', 'Archive']) {
+      expect(within(menu).getByRole('button', { name })).toBeInTheDocument();
+    }
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
-    // A stream is a LIVE tile with a Watch action, before the people.
+    // A stream takes the stage, with who streams, the slots and Watch.
     socket.receive('stream.started', liveStream(BIA.userId));
     const tile = (await within(stage).findByText('Bia is streaming')).closest('[role="listitem"]');
     expect(tile).toHaveTextContent('Live');
-    expect(tile).toHaveTextContent('2/6');
+    expect(tile).toHaveTextContent('2 of 6');
     expect(
       within(tile as HTMLElement).getByRole('button', { name: "Watch Bia's stream" }),
     ).toHaveTextContent('Watch');
-    expect(
-      (tile as HTMLElement).compareDocumentPosition(
-        stage.querySelector('[data-voice-user="u_bia"]') as HTMLElement,
-      ) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
   });
 
   it('desktop, watch together: the stage on the left, the chat on the right, toggled', async () => {
@@ -517,7 +604,20 @@ describe('Room page layout by capability and width', () => {
     expect(await screen.findByTestId('golive-panel')).toBeInTheDocument();
   });
 
-  it.each([PHONE, TABLET])(
+  it('at 390px the chat folds into one line with the last message, and opens again', async () => {
+    atWidth(PHONE);
+    await openRoom(WATCH_TOGETHER);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Fold the chat' }));
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+    const line = screen.getByRole('button', { name: 'Open the chat' });
+    expect(line).toHaveTextContent('No messages yet. Say hi!');
+    await user.click(line);
+    expect(screen.getByRole('complementary', { name: 'Chat' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it.each([TABLET])(
     'at %ipx the chat button opens the chat over the page, closed by its button or Escape',
     async (width) => {
       atWidth(width);
@@ -563,19 +663,23 @@ describe('Room page layout by capability and width', () => {
     atWidth(width);
     await openRoom(STREAM_ONLY);
     expect(screen.getByText('No one is live')).toBeInTheDocument();
-    const controls = screen.getByTestId('room-title-actions');
-    expect(within(controls).getByRole('button', { name: 'Go live' })).toBeInTheDocument();
+    if (width === PHONE) {
+      await userEvent.setup().click(screen.getByRole('button', { name: 'Room menu' }));
+      const menu = await screen.findByRole('dialog', { name: 'Game night' });
+      expect(within(menu).getByRole('button', { name: 'Go live' })).toBeInTheDocument();
+    } else {
+      const controls = screen.getByTestId('room-title-actions');
+      expect(within(controls).getByRole('button', { name: 'Go live' })).toBeInTheDocument();
+    }
     expect(screen.queryByRole('button', { name: 'Join voice' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Chat' })).not.toBeInTheDocument();
   });
 
-  it('voice and text: the chat button on phones, the chat column on desktop', async () => {
+  it('voice and text: the chat under the stage on phones, the chat column on desktop', async () => {
     atWidth(PHONE);
     await openRoom(VOICE_TEXT);
-    expect(
-      within(screen.getByTestId('room-title-actions')).getByRole('button', { name: 'Chat' }),
-    ).toBeInTheDocument();
-    expect(screen.queryByTestId('chat-panel')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('room-title-actions')).not.toBeInTheDocument();
+    expect(screen.getByRole('complementary', { name: 'Chat' })).toBeInTheDocument();
     cleanup();
     atWidth(DESKTOP);
     await openRoom(VOICE_TEXT);
@@ -610,12 +714,19 @@ describe('Room page layout by capability and width', () => {
       );
       // The page has the screen's height below the top bar and never grows with its content.
       const page = screen.getByTestId('room-body').closest('[data-fill]') as HTMLElement;
-      expect(page).toHaveClass('h-[calc(100dvh-var(--header-height)-0.5rem-2px)]', 'min-h-0');
+      if (width === DESKTOP) {
+        expect(page).toHaveClass('h-[calc(100dvh-var(--header-height)-0.5rem-2px)]', 'min-h-0');
+      } else {
+        // On a phone the room is the whole screen, without the app's top bar.
+        expect(page).toHaveClass('flex-1', 'min-h-0');
+        expect(page.parentElement).toHaveClass('fixed', 'h-dvh');
+      }
       expect(page.lastElementChild).toHaveClass('min-h-0', 'overflow-hidden');
       expect(screen.getByTestId('room-body')).toHaveClass('min-h-0', 'flex-1');
       // The stage scrolls in its column.
-      expect(screen.getByTestId('room-scroll')).toHaveClass('min-h-0', 'flex-1', 'overflow-y-auto');
+      expect(screen.getByTestId('room-scroll')).toHaveClass('min-h-0', 'overflow-y-auto');
       if (width === DESKTOP) {
+        expect(screen.getByTestId('room-scroll')).toHaveClass('flex-1');
         // The chat fills its column; its messages scroll, the composer stays in sight.
         const aside = screen.getByRole('complementary', { name: 'Chat' });
         expect(aside).toHaveClass('min-h-0');
@@ -625,7 +736,10 @@ describe('Room page layout by capability and width', () => {
         expect(log.parentElement).toHaveClass('min-h-0', 'flex-1', 'overflow-y-auto');
         expect(within(aside).getByRole('combobox', { name: 'Message' })).toBeInTheDocument();
       } else {
-        expect(screen.getByTestId('bottom-bars')).toHaveClass('fixed');
+        // The chat under the stage takes what is left, and its messages scroll.
+        const log = screen.getByRole('log', { name: 'Chat' });
+        expect(log.querySelectorAll('li')).toHaveLength(50);
+        expect(log.parentElement).toHaveClass('min-h-0', 'flex-1', 'overflow-y-auto');
       }
     },
   );

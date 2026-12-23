@@ -16,6 +16,7 @@ import { Toggle } from '@/components/ui/toggle';
 import { cn } from '@/lib/utils';
 import { meQuery } from '../api/auth.ts';
 import { useHub } from '../hub/use-hub.ts';
+import { DevicesMenu } from './VoiceBar.tsx';
 import { type ActiveVoice, useActiveVoice, useVoiceSessions } from './use-voice-session.ts';
 import { capturedApps, VoiceEchoWarning } from './VoiceEchoWarning.tsx';
 
@@ -72,14 +73,13 @@ function Panel({
     : cameraOn
       ? t('voice.camera.turnOff')
       : t('voice.camera.turnOn');
-  const size = variant === 'bar' ? 'icon-sm' : 'icon';
-  return (
+  // A thumb's size in the phone's bar.
+  const control = variant === 'bar' ? 'size-11' : undefined;
+  const panel = (
     <section
       className={cn(
         'flex min-w-0',
-        variant === 'sidebar'
-          ? 'flex-col gap-2 rounded-lg border bg-card p-2 shadow-xs'
-          : 'items-center gap-2 border-b px-3 py-1.5',
+        variant === 'sidebar' ? 'flex-col gap-2' : 'items-center gap-2 border-b px-3 py-1.5',
       )}
       aria-label={t('voice.session.label', { room: name })}
       data-testid={`voice-connected-${variant}`}
@@ -97,7 +97,8 @@ function Panel({
           )}
           data-testid="voice-connected-dot"
         />
-        <div className={cn('flex min-w-0 flex-col leading-tight', variant === 'bar' && 'flex-row')}>
+        {/* In the sidebar, room on the right for the devices button. */}
+        <div className={cn('flex min-w-0 flex-col leading-tight', variant === 'sidebar' && 'pr-9')}>
           <span
             className={cn(
               'truncate text-[0.8125rem] font-medium',
@@ -106,7 +107,6 @@ function Panel({
             role="status"
           >
             {status}
-            {variant === 'bar' && <span aria-hidden>&nbsp;·&nbsp;</span>}
           </span>
           <Link
             {...link}
@@ -127,7 +127,7 @@ function Panel({
       >
         <Toggle
           variant="outline"
-          size={variant === 'bar' ? 'sm' : 'default'}
+          className={control}
           pressed={voice.muted || !canMute}
           disabled={!joined || !canMute}
           onPressedChange={(muted) => client.setMuted(muted)}
@@ -139,7 +139,7 @@ function Panel({
         </Toggle>
         <Toggle
           variant="outline"
-          size={variant === 'bar' ? 'sm' : 'default'}
+          className={control}
           pressed={voice.deafened}
           disabled={!joined}
           onPressedChange={(deafened) => client.setDeafened(deafened)}
@@ -153,7 +153,7 @@ function Panel({
         {camera && (
           <Toggle
             variant="outline"
-            size={variant === 'bar' ? 'sm' : 'default'}
+            className={control}
             pressed={cameraOn}
             disabled={!joined || !cameraAllowed || camera.phase === 'starting'}
             onPressedChange={() => void cameraClient.toggle()}
@@ -167,21 +167,45 @@ function Panel({
         )}
         <Button
           variant="destructive"
-          size={size}
+          size="icon"
           onClick={() => sessions.leave()}
           aria-label={t('voice.session.disconnect')}
           title={t('voice.session.disconnect')}
-          className={variant === 'sidebar' ? 'ml-auto' : undefined}
+          className={control ?? 'ml-auto'}
         >
           <PhoneDisconnectIcon />
         </Button>
       </div>
     </section>
   );
+  if (variant === 'bar') return panel;
+  return (
+    <div className="relative flex min-w-0 flex-col gap-2 rounded-lg border bg-card p-2 shadow-xs">
+      {panel}
+      {joined && (
+        <DevicesMenu
+          client={client}
+          state={voice}
+          camera={camera ? { client: cameraClient, state: camera, allowed: cameraAllowed } : null}
+          className="absolute top-1.5 right-1.5 border-transparent bg-transparent shadow-none dark:bg-transparent"
+        />
+      )}
+      {camera?.phase === 'on' && (
+        <p
+          className="flex items-center gap-2 text-[0.8125rem] text-muted-foreground"
+          role="status"
+          data-testid="camera-on-air"
+        >
+          <span aria-hidden className="size-2 rounded-full bg-destructive" />
+          {t('voice.camera.onAir')}
+        </p>
+      )}
+    </div>
+  );
 }
 
 /** Your helpers stream this browser's audio with the voice in it (signed in: the hub is yours). */
-function EchoWarning({ compact = false }: { compact?: boolean }) {
+export function EchoWarning({ compact = false }: { compact?: boolean }) {
   const me = useQuery(meQuery);
   if (!me.data) return null;
   return <HubEchoWarning compact={compact} />;

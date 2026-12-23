@@ -98,7 +98,7 @@ function measure(page) {
       return { top: Math.round(r.top), bottom: Math.round(r.bottom), height: Math.round(r.height) };
     };
     const composer = document.querySelector('[role="combobox"][aria-label="Message"]');
-    const bars = [...document.querySelectorAll('[data-testid$="bottom-bars"]')].find(visible);
+    const bars = [...document.querySelectorAll('[data-testid="room-bottom"]')].find(visible);
     const toolbars = [...document.querySelectorAll('[role="toolbar"][aria-label="Voice controls"]')]
       .filter(visible)
       .map((t) => t.querySelectorAll('button').length);
@@ -154,8 +154,8 @@ try {
       const name = `${mobile ? 'mobile' : 'desktop'}-${theme}`;
       const carla = await person(browser, 'carla', { mobile, theme });
       await open(carla.page);
-      // The chat is beside the stage on desktop; on a phone it opens over the page.
-      if (!mobile) await carla.page.getByTestId('chat-message').first().waitFor();
+      // The chat is beside the stage on desktop and under it on a phone.
+      await carla.page.getByTestId('chat-message').first().waitFor();
       const out = await measure(carla.page);
       if (SCREENSHOTS) {
         await carla.page.screenshot({ path: path.join(SCREENSHOTS, `${name}-out.png`) });
@@ -177,21 +177,14 @@ try {
         ['in voice', joined],
       ]) {
         const where = `${name}, ${state}`;
-        if (!mobile) {
-          check(
-            m.scrollHeight <= m.innerHeight + 1,
-            `${where}: no page scroll (${m.scrollHeight} ≤ ${m.innerHeight} + 1)`,
-          );
-          check(
-            m.composer !== null && m.composer.bottom <= m.innerHeight,
-            `${where}: the composer is in sight`,
-          );
-        } else {
-          check(
-            m.scrollHeight <= m.innerHeight + 1,
-            `${where}: no page scroll on the phone (${m.scrollHeight})`,
-          );
-        }
+        check(
+          m.scrollHeight <= m.innerHeight + 1,
+          `${where}: no page scroll (${m.scrollHeight} ≤ ${m.innerHeight} + 1)`,
+        );
+        check(
+          m.composer !== null && m.composer.bottom <= m.innerHeight,
+          `${where}: the composer is in sight`,
+        );
         check(m.roomControlBar === null, `${where}: no room control bar`);
         check(!m.micOnText, `${where}: no "Mic on" text`);
       }
@@ -201,13 +194,13 @@ try {
           `${name}: the bottom bar is in the viewport`,
         );
         check(
-          joined.bottomBarButtons === 4,
-          `${name}: the bottom bar has exactly 4 voice buttons (${joined.bottomBarButtons})`,
+          joined.bottomBarButtons === 5,
+          `${name}: the voice row has exactly 5 buttons (${joined.bottomBarButtons})`,
         );
       }
       check(
-        joined.voiceToolbars.length === 1 && joined.voiceToolbars[0] === 4,
-        `${name}: one set of voice controls, 4 buttons (${JSON.stringify(joined.voiceToolbars)})`,
+        joined.voiceToolbars.length === 1 && joined.voiceToolbars[0] === (mobile ? 5 : 4),
+        `${name}: one set of voice controls, 4 buttons (5 on a phone) (${JSON.stringify(joined.voiceToolbars)})`,
       );
       await carla.context.close();
     }

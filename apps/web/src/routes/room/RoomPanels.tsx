@@ -85,11 +85,14 @@ export function PresenceButton({ state, selfId }: { state: RoomState; selfId: st
  */
 export function RoomTitleActions({
   goLive,
+  quiet = false,
   chat,
   tourChat,
 }: {
   /** Opens the Go live panel; null while live or without stream. */
   goLive: (() => void) | null;
+  /** Someone is live: Watch is the page's main action, Go live steps back. */
+  quiet?: boolean;
   /** The chat toggle: pressed while the side panel shows (desktop). */
   chat: { unread: number; open: boolean; onToggle: () => void } | null;
   /** The tutorial's chat-button step points at the button (the chat is not on screen). */
@@ -104,6 +107,7 @@ export function RoomTitleActions({
         // collapses to the icon on phones, where the header is narrow.
         <Button
           size="sm"
+          variant={quiet ? 'outline' : 'default'}
           onClick={goLive}
           title={t('golive.action')}
           data-tour="room-go-live"
@@ -132,7 +136,7 @@ export function RoomTitleActions({
           <ChatsIcon />
           {chat.unread > 0 && (
             <Badge
-              className="absolute -top-1 -right-1 h-4 min-w-4 px-1 text-[0.625rem]"
+              className="absolute -top-1 -right-1 h-5 min-w-5 px-1 text-xs"
               aria-hidden
               data-testid="chat-unread"
             >

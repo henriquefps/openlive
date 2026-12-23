@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
   ArrowClockwiseIcon,
+  ArrowLeftIcon,
   ArchiveIcon,
+  BroadcastIcon,
+  ChatCircleIcon,
   ChatsIcon,
   type Icon,
   MicrophoneIcon,
@@ -13,7 +16,7 @@ import {
 import type { RoomCapabilities, You } from '@openlive/protocol';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -37,21 +40,34 @@ import { meQuery } from '../../api/auth.ts';
 import { errorBodyOf } from '../../api/client.ts';
 import { canManageRoom, isManager } from '@openlive/client';
 import { type Room, roomQuery, type Space, spaceKeys, useArchiveRoom } from '../../api/spaces.ts';
-import { roomTrail } from '../../components/breadcrumbs.ts';
+import { BottomSheet } from '../../components/BottomSheet.tsx';
+import { parentOf, roomTrail } from '../../components/breadcrumbs.ts';
+import { useHoldFullPage } from '../../components/full-page.ts';
 import { Page } from '../../components/Page.tsx';
 import { QueryError } from '../../components/QueryError.tsx';
 import { translateError } from '../../i18n/errors.ts';
 import { capabilitiesOf } from '../../lib/capabilities.ts';
 import { fakeMediaEnabled, prepullEnabled } from '../../lib/flags.ts';
 import { fakeMediaFactory, MediaFactoryContext } from '../../player/media.ts';
+import { VideoButton } from '../../player/PhoneControls.tsx';
 import { markWatchStart } from '../../player/ttff.ts';
 import type { RoomState } from '../../room/connection.ts';
+import { unreadLabel } from '../../chat/api.ts';
 import { ChatPanel } from '../../chat/ChatPanel.tsx';
 import { useChat } from '../../chat/use-chat.ts';
 import { useBreakpoint } from '../../hooks/use-breakpoint.ts';
-import { useRoomSession, useVoiceSessions } from '../../voice/use-voice-session.ts';
+import { useKeyboard, usePhoneScreen } from '../../hooks/use-phone.ts';
+import { useActiveVoice, useRoomSession, useVoiceSessions } from '../../voice/use-voice-session.ts';
 import type { RoomLink } from '../../voice/session.ts';
 import { type CameraBarProps, JoinVoiceButton, VoiceBar } from '../../voice/VoiceBar.tsx';
+import { VoiceConnected } from '../../voice/VoiceConnected.tsx';
+import {
+  MicButton,
+  VoiceDock,
+  VoiceNotes,
+  VoiceOptions,
+  VoiceVideoButtons,
+} from '../../voice/VoiceDock.tsx';
 import type { VoicePeopleProps } from '../../voice/VoicePeople.tsx';
 import { rtcMediaFactory } from '../../rtc/media.ts';
 import { canHover, deferUnwatch, PrePuller } from '../../rtc/prepull.ts';
@@ -60,10 +76,19 @@ import { Countdown } from './Countdown.tsx';
 import { RoomCode } from './RoomCode.tsx';
 import { RoomAccessDialog } from './RoomAccessDialog.tsx';
 import { RoomFeaturesDialog } from './RoomFeaturesDialog.tsx';
-import { BottomBars } from '../../components/BottomBars.tsx';
 import { ChatSlideOver, PresenceButton, RoomTitleActions } from './RoomPanels.tsx';
-import { RoomStage } from './RoomStage.tsx';
-import { streamCards, WatchPanel } from './RoomStreams.tsx';
+import { ChatLine, JoinDock, MenuButton, PhoneHeader } from './PhoneRoom.tsx';
+import {
+  AskSheet,
+  MenuSheet,
+  PeopleSheet,
+  PersonSheet,
+  type PhoneSheet,
+  StreamsSheet,
+} from './PhoneSheets.tsx';
+import { type PhoneStageProps, RoomStage } from './RoomStage.tsx';
+import { type PhoneWatch, streamCards, WatchPanel } from './RoomStreams.tsx';
+import { useElementSize } from './use-stage-size.ts';
 import { useTutorialScreen } from '../../tutorial/context.ts';
 import { GoLiveArea, useLiveHere } from '../../golive/GoLive.tsx';
 import { browserContextOf } from '../../golive/browser-context.ts';
@@ -89,6 +114,7 @@ export function RoomView({ roomId, space }: { roomId: string; space: Space | nul
   const { actions, moderation, chat: chatSocket, pointer } = session.parts.socket;
   // Streaming from the browser (ADR 0055) announces on this room's socket.
   const sessions = useVoiceSessions();
+  const activeVoice = useActiveVoice();
   const browserContext = useMemo(() => browserContextOf(session, sessions), [session, sessions]);
   const reconnect = () => session.parts.connection.reconnect();
   // The text chat (PLANO-VOZ-TEXTO-E-CAMERA.md 11); a mention while it is out of sight is a toast.
@@ -107,6 +133,33 @@ export function RoomView({ roomId, space }: { roomId: string; space: Space | nul
   const [fake] = useState(fakeMediaEnabled);
   const rtc = { session: session.parts.rtc, status: rtcStatus };
   const layout = useBreakpoint();
+  // The phone's room: the whole screen, in one order (the stage, the people, the chat, the voice).
+  const { phone, wide } = usePhoneScreen();
+  const keyboard = useKeyboard();
+  useHoldFullPage(phone);
+  const [frame, frameSize] = useElementSize();
+  const [sheet, setSheet] = useState<PhoneSheet | null>(null);
+  const closeSheet = () => setSheet(null);
+  const open = {
+    streams: () => setSheet({ kind: 'streams' }),
+    menu: () => setSheet({ kind: 'menu' }),
+    voice: () => setSheet({ kind: 'voice' }),
+    people: () => setSheet({ kind: 'people' }),
+    person: (userId: string) => setSheet({ kind: 'person', userId }),
+    queue: (streamId: string) => setSheet({ kind: 'queue', streamId }),
+  };
+  // What the person chose for the chat, by what the stage shows; else each has its default.
+  const [chatChoice, setChatChoice] = useState<Partial<Record<StageMoment, boolean>>>({});
+  // A full stream picked in the switcher: join its queue as soon as the room says it is full.
+  const queueFor = useRef<string | null>(null);
+  const { joinQueue } = actions;
+  useEffect(() => {
+    const id = queueFor.current;
+    const access = id === null ? undefined : state.access[id];
+    if (id === null || !access || access.kind === 'requesting') return;
+    queueFor.current = null;
+    if (access.kind === 'full' && access.queue === null) joinQueue(id);
+  }, [state.access, joinQueue]);
   // The chat slide-over below 1024 px; the chat side panel on desktop (shown by default).
   const [chatOpen, setChatOpen] = useState(false);
   const [chatShown, setChatShown] = useState(true);
@@ -153,6 +206,7 @@ export function RoomView({ roomId, space }: { roomId: string; space: Space | nul
     });
   };
   useTutorialScreen('room', room.isSuccess);
+  usePhoneSurroundings(phone, watch !== undefined);
 
   // Kicked or closed: what the REST lists show changed too.
   useEffect(() => {
@@ -184,16 +238,32 @@ export function RoomView({ roomId, space }: { roomId: string; space: Space | nul
     streamer,
   );
 
+  // On a phone the arrow always leaves the room: to its space, or to the spaces for a guest.
+  const parent = parentOf(
+    streamer === undefined ? trail : roomTrail(t, trailSpace, { name: undefined }),
+  );
   if (room.isPending) {
+    const title = state.room?.name ?? t('room.loading');
     return (
-      <Page title={state.room?.name ?? t('room.loading')} breadcrumbs={trail}>
-        <Skeleton className="h-40 w-full" />
+      <Page
+        title={title}
+        breadcrumbs={trail}
+        {...(phone ? { phoneHeader: <PhoneHeader title={title} parent={parent} /> } : {})}
+      >
+        <Skeleton className={cn('h-40', phone ? 'mx-2' : 'w-full')} />
       </Page>
     );
   }
   if (room.isError && !state.room) {
     return (
-      <Page title={t('room.loading')} breadcrumbs={trail}>
+      <Page
+        title={t('room.loading')}
+        breadcrumbs={trail}
+        {...(phone ? PHONE_ERROR : {})}
+        {...(phone
+          ? { phoneHeader: <PhoneHeader title={t('room.loading')} parent={parent} /> }
+          : {})}
+      >
         <QueryError error={room.error} onRetry={() => void room.refetch()} />
       </Page>
     );
@@ -234,13 +304,15 @@ export function RoomView({ roomId, space }: { roomId: string; space: Space | nul
   // The chat beside the stage: a panel on the right on desktop (open by default, the chat button
   // hides it), a slide-over below 1024 px. A text-only room's page is the chat.
   const sideChat = capabilities.text && (capabilities.stream || capabilities.voice);
-  const chatPanelShown = sideChat && layout === 'desktop' && chatShown && !(watch && theater);
+  const chatPanelShown =
+    sideChat && !phone && layout === 'desktop' && chatShown && !(watch && theater);
   const hasStage = capabilities.stream || capabilities.voice;
   const canGoLive = capabilities.stream && state.status === 'open' && !liveNow;
   const joined = voice.state.phase === 'joined';
   const titleActions = (
     <RoomTitleActions
       goLive={canGoLive ? () => setGoLiveOpen(true) : null}
+      quiet={state.streams.length > 0}
       chat={
         sideChat
           ? {
@@ -254,6 +326,10 @@ export function RoomView({ roomId, space }: { roomId: string; space: Space | nul
       tourChat={!chatPanelShown}
     />
   );
+  const phoneJoin = {
+    className: 'h-auto min-h-11 max-w-[60%] shrink-0 px-4 text-[0.9375rem]',
+    variant: state.streams.length > 0 ? ('outline' as const) : ('default' as const),
+  };
   // Out of voice, Join voice: in the empty stage, else under the tiles. Once in, the app's
   // "Voice connected" panel (the sidebar's footer, the bottom bar on phones) has the controls.
   const join =
@@ -263,11 +339,334 @@ export function RoomView({ roomId, space }: { roomId: string; space: Space | nul
         state={voice.state}
         canJoin={canJoinVoice}
         onJoin={joinVoice}
+        {...(phone ? phoneJoin : {})}
       />
     ) : null;
   const streams = capabilities.stream ? streamCards(state, t('player.someone')) : [];
   const stageEmpty =
     streams.length === 0 && (!capabilities.voice || people.participants.length === 0);
+
+  // ---- The phone's room ----
+  const typing = phone && keyboard !== null;
+  const cameraOn = camera.state.preview !== null || Object.keys(camera.state.remote).length > 0;
+  // Voice with cameras and nobody streaming: the faces are the content, the chat is one line.
+  const moment: StageMoment = watch
+    ? wide
+      ? 'watchWide'
+      : 'watch'
+    : cameraOn && streams.length === 0
+      ? 'faces'
+      : 'room';
+  const phoneChat =
+    phone && sideChat && (typing || ((chatChoice[moment] ?? CHAT_DEFAULT[moment]) && !goLiveOpen));
+  const showChat = (shown: boolean) => {
+    if (shown) setGoLiveOpen(false);
+    setChatChoice((choice) => ({ ...choice, [moment]: shown }));
+  };
+  // Short of space: the chat's title goes first, then the strip becomes a row of photos.
+  const rem = frameSize.height / rootFontSize() + (watch ? 0 : HEADER_REM);
+  const short = (limit: number) =>
+    phone && !wide && !typing && streams.length > 0 && frameSize.height > 0 && rem < limit;
+  const inVoiceHere = capabilities.voice && voice.state.phase !== 'idle' && voice.client !== null;
+  const phonePeople: PhoneStageProps['people'] = typing
+    ? 'none'
+    : wide
+      ? watch && !phoneChat
+        ? 'none'
+        : watch
+          ? 'strip'
+          : 'grid'
+      : !phoneChat
+        ? 'grid'
+        : // Out of voice, who is in it is in the row at the bottom.
+          !inVoiceHere && !cameraOn
+          ? 'none'
+          : short(STRIP_MIN_REM)
+            ? 'photos'
+            : 'strip';
+  const watched = streams.find((s) => s.id === watch);
+  const others = watch ? streams.filter((s) => s.id !== watch).length : 0;
+  // Leaving costs something only with a slot that others want.
+  const costly =
+    watched !== undefined &&
+    state.access[watched.id]?.kind === 'granted' &&
+    (watched.viewers.used >= watched.viewers.limit || (watched.queueLength ?? 0) > 0);
+  const leaveRoom = () => parent?.link && void navigate(parent.link);
+  const stopWatching = (then: 'close' | 'leave') => {
+    if (costly) setSheet({ kind: 'stop', then });
+    else if (then === 'leave') leaveRoom();
+    else openStream(null);
+  };
+  const leaveByArrow = () => stopWatching('leave');
+  const moreStreams = others > 0 && (
+    <Button
+      variant="outline"
+      className={cn(
+        'h-auto min-h-11 shrink-0 rounded-full px-3 [&_svg]:size-4.5!',
+        wide ? 'border-transparent bg-player/60' : 'bg-card',
+      )}
+      onClick={open.streams}
+      aria-haspopup="dialog"
+      aria-label={t('room.phone.moreLive', { count: others })}
+      data-testid="more-streams"
+    >
+      <BroadcastIcon aria-hidden />
+      {t('room.phone.more', { count: others })}
+    </Button>
+  );
+  const phoneMenu = <MenuButton onClick={open.menu} />;
+  const voiceDock = inVoiceHere && voice.client && (
+    <VoiceDock
+      client={voice.client}
+      state={voice.state}
+      camera={cameraBar}
+      roomName={name}
+      onOptions={open.voice}
+      onLeave={() => sessions.leave()}
+    />
+  );
+  const voiceOverVideo = inVoiceHere && voice.client && (
+    <VoiceVideoButtons
+      client={voice.client}
+      state={voice.state}
+      camera={cameraBar}
+      onOptions={open.voice}
+    />
+  );
+  const phoneWatch: PhoneWatch | undefined = phone
+    ? {
+        wide,
+        room: name,
+        back: (
+          <VideoButton
+            onClick={leaveByArrow}
+            aria-label={
+              parent?.label === undefined
+                ? t('app.breadcrumb.back')
+                : t('app.breadcrumb.backTo', { name: parent.label })
+            }
+            data-testid="leave-room"
+          >
+            <ArrowLeftIcon />
+          </VideoButton>
+        ),
+        actions: typing ? null : (
+          <>
+            {moreStreams}
+            {sideChat && !phoneChat && (
+              <VideoButton
+                onClick={() => showChat(true)}
+                aria-label={
+                  chat.state.unread > 0
+                    ? `${t('chat.open')} (${t('chat.unread', { count: chat.state.unread })})`
+                    : t('chat.open')
+                }
+                data-testid="chat-toggle"
+              >
+                <ChatCircleIcon />
+                {chat.state.unread > 0 && (
+                  <Badge variant="secondary" className="absolute top-0.5 -right-1 h-5 px-1.5">
+                    {unreadLabel(chat.state.unread)}
+                  </Badge>
+                )}
+              </VideoButton>
+            )}
+          </>
+        ),
+        // With the chat open they sit under the video, beside the people.
+        voice: phoneChat ? null : voiceOverVideo || null,
+        onStop: () => stopWatching('close'),
+        height:
+          typing && !wide
+            ? // 202 px of a 360 px phone, down to 120 when the keyboard leaves little.
+              `max(120px, min(56.25vw, ${keyboard.height - 250}px))`
+            : undefined,
+        line:
+          wide || typing ? null : (
+            <>
+              {moreStreams}
+              {phoneMenu}
+            </>
+          ),
+      }
+    : undefined;
+  const phoneStage: PhoneStageProps | null = phone
+    ? {
+        wide,
+        compact: short(TITLE_MIN_REM),
+        streams: capabilities.stream && !typing,
+        idle: moment !== 'faces' && phoneChat,
+        beside: wide && watch && phoneChat && voiceOverVideo ? voiceOverVideo : null,
+        people: phonePeople,
+        // Your own tile has nothing to set but your voice.
+        onPerson: (userId) =>
+          userId !== selfId ? open.person(userId) : inVoiceHere && open.voice(),
+        onPeople: open.people,
+      }
+    : null;
+  const codeOf = state.status !== 'ended' ? (info?.code ?? null) : null;
+  const phoneHeader = !phone ? undefined : watch || typing ? null : (
+    <PhoneHeader
+      title={name}
+      subtitle={
+        expiresAt !== null ? <Countdown expiresAt={expiresAt} /> : (trailSpace?.name ?? null)
+      }
+      parent={parent}
+      here={state.members.length}
+      onPeople={open.people}
+      onMenu={open.menu}
+    />
+  );
+
+  const textOnly = !hasStage && capabilities.text;
+  // In voice in another room, that room's bar shows above this one's way in.
+  const elsewhere = activeVoice !== null && activeVoice.session.roomId !== roomId;
+  const phoneBottom = (
+    <div className="shrink-0 pb-[env(safe-area-inset-bottom)] empty:pb-2" data-testid="room-bottom">
+      {elsewhere && <VoiceConnected variant="bar" />}
+      {voiceDock ||
+        (capabilities.voice && (
+          <>
+            <VoiceNotes client={voice.client} state={voice.state} camera={cameraBar} />
+            <JoinDock people={people} onPeople={open.people}>
+              {(canJoinVoice || state.status !== 'open') && join}
+            </JoinDock>
+          </>
+        ))}
+    </div>
+  );
+  const manageRoom = info && manage ? info : null;
+  const phoneSheets = (
+    <>
+      <StreamsSheet
+        open={sheet?.kind === 'streams'}
+        onClose={closeSheet}
+        room={name}
+        streams={streams}
+        watching={watch ?? null}
+        onSwitch={(streamId) => {
+          closeSheet();
+          openStream(streamId);
+        }}
+        onQueue={open.queue}
+      />
+      <AskSheet
+        open={sheet?.kind === 'stop'}
+        onClose={closeSheet}
+        title={t('room.phone.stopTitle')}
+        body={
+          watched?.queueLength
+            ? t('room.phone.stopWaiting', { count: watched.queueLength })
+            : t('room.phone.stopFull')
+        }
+        stay={t('player.stillWatching.continue')}
+        go={t('player.stillWatching.stop')}
+        destructive
+        onGo={() => {
+          closeSheet();
+          if (sheet?.kind === 'stop' && sheet.then === 'leave') leaveRoom();
+          else openStream(null);
+        }}
+      />
+      <AskSheet
+        open={sheet?.kind === 'queue'}
+        onClose={closeSheet}
+        title={t('room.phone.queueTitle')}
+        body={t('room.phone.queueBody', { name: watched?.name ?? t('player.someone') })}
+        stay={t('player.stillWatching.continue')}
+        go={t('player.queue.join')}
+        onGo={() => {
+          closeSheet();
+          if (sheet?.kind !== 'queue') return;
+          queueFor.current = sheet.streamId;
+          openStream(sheet.streamId);
+        }}
+      />
+      <PeopleSheet
+        open={sheet?.kind === 'people'}
+        onClose={closeSheet}
+        members={state.members}
+        people={capabilities.voice ? people : null}
+        streamers={new Set(state.streams.map((s) => s.userId))}
+        onPerson={open.person}
+      />
+      <PersonSheet
+        open={sheet?.kind === 'person'}
+        onClose={closeSheet}
+        userId={sheet?.kind === 'person' ? sheet.userId : ''}
+        people={people}
+        cameras={cameraBar ? { client: camera.client, state: camera.state } : null}
+      />
+      <MenuSheet
+        open={sheet?.kind === 'menu'}
+        onClose={closeSheet}
+        title={name}
+        subtitle={trailSpace?.name ?? null}
+        here={state.members.length}
+        code={codeOf}
+        onPeople={open.people}
+        onGoLive={
+          canGoLive
+            ? () => {
+                closeSheet();
+                setGoLiveOpen(true);
+              }
+            : null
+        }
+        features={
+          manageRoom && isManager(role)
+            ? (row) => (
+                <RoomFeaturesDialog
+                  key={JSON.stringify(manageRoom.settings.capabilities)}
+                  room={manageRoom}
+                  space={space}
+                  liveStreams={state.streams.length}
+                  trigger={row}
+                />
+              )
+            : null
+        }
+        access={
+          manageRoom?.visibility === 'restricted'
+            ? (row) => <RoomAccessDialog room={manageRoom} trigger={row} />
+            : null
+        }
+        archive={
+          manageRoom && {
+            label: t(`room.${manageRoom.kind === 'quick' ? 'end' : 'archive'}.action`),
+            dialog: (row) => <ArchiveRoomButton room={manageRoom} space={space} trigger={row} />,
+          }
+        }
+      />
+      <BottomSheet
+        open={sheet?.kind === 'voice' && inVoiceHere}
+        onOpenChange={(open) => !open && closeSheet()}
+        title={t('voice.options.title')}
+      >
+        {/* Sideways there is no row to say what is wrong with the microphone or the camera. */}
+        {wide && (
+          <div className="-mx-4 empty:hidden">
+            <VoiceNotes client={null} state={voice.state} camera={cameraBar} />
+          </div>
+        )}
+        {voice.client && (
+          <VoiceOptions
+            client={voice.client}
+            state={voice.state}
+            camera={cameraBar}
+            leave={
+              wide
+                ? () => {
+                    closeSheet();
+                    sessions.leave();
+                  }
+                : null
+            }
+          />
+        )}
+      </BottomSheet>
+    </>
+  );
 
   return (
     <Page
@@ -275,6 +674,7 @@ export function RoomView({ roomId, space }: { roomId: string; space: Space | nul
       titleActions={titleActions}
       breadcrumbs={trail}
       fill
+      {...(phoneHeader !== undefined ? { phoneHeader, bodyRef: frame } : {})}
       description={
         info?.kind === 'quick'
           ? t('room.quickIntro', { code: quickCode(info) })
@@ -304,7 +704,9 @@ export function RoomView({ roomId, space }: { roomId: string; space: Space | nul
         </div>
       }
     >
-      <ConnectionBanner state={state} reconnect={reconnect} space={space} />
+      <div className={phone ? 'px-2 *:mb-2 empty:hidden' : 'contents'}>
+        <ConnectionBanner state={state} reconnect={reconnect} space={space} />
+      </div>
       {/* The stage (streams and people as tiles, or the one being watched big) on the left and
           the chat on the right on desktop; one column below 1024 px. The page is as tall as the
           screen: the stage scrolls inside its column and the chat's messages inside the chat, so
@@ -313,19 +715,38 @@ export function RoomView({ roomId, space }: { roomId: string; space: Space | nul
           stream. */}
       <div
         className={cn(
-          'grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-6',
-          chatPanelShown && 'grid-cols-[minmax(0,1fr)_22.5rem]',
+          phone
+            ? cn('flex min-h-0 flex-1', wide ? 'flex-row' : 'flex-col')
+            : cn(
+                'grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-6',
+                chatPanelShown && 'grid-cols-[minmax(0,1fr)_22.5rem]',
+              ),
         )}
         data-layout={layout}
         data-testid="room-body"
       >
         <div
-          className="flex min-h-0 min-w-0 flex-col gap-3"
+          className={cn(
+            'flex min-h-0 min-w-0 flex-col',
+            !phone && 'gap-3',
+            // Upright, the chat takes what the stage leaves; alone, the stage takes it all.
+            phone && (wide ? !typing && 'flex-1' : !phoneChat && !textOnly && 'flex-1'),
+            phone && wide && watch && 'dark bg-player text-player-foreground',
+            phone && wide && watch && phoneChat && 'pl-[env(safe-area-inset-left)]',
+          )}
+          // Typing sideways: the video as wide as the keyboard leaves it tall.
+          style={
+            typing && wide ? { width: `min(55%, ${(keyboard.height * 16) / 9}px)` } : undefined
+          }
           data-testid="room-main"
           data-rtc={fake ? 'fake' : rtc.status}
         >
           <div
-            className="-mx-1 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-1 pb-1"
+            className={
+              phone
+                ? cn('flex min-h-0 flex-col overflow-y-auto', (wide || !phoneChat) && 'flex-1')
+                : '-mx-1 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-1 pb-1'
+            }
             data-testid="room-scroll"
           >
             {hasStage ? (
@@ -347,6 +768,7 @@ export function RoomView({ roomId, space }: { roomId: string; space: Space | nul
                         onTheaterChange={setTheater}
                         onClose={() => openStream(null)}
                         pointer={pointer}
+                        phone={phoneWatch}
                       />
                     </MediaFactoryContext>
                   ) : null
@@ -359,21 +781,36 @@ export function RoomView({ roomId, space }: { roomId: string; space: Space | nul
                     ? {
                         title: t('room.empty.title'),
                         description: t(
-                          capabilities.voice ? 'room.stage.emptyBoth' : 'room.empty.description',
+                          capabilities.voice && !phone
+                            ? 'room.stage.emptyBoth'
+                            : 'room.empty.description',
                         ),
                       }
                     : { title: t('room.stage.emptyVoice'), description: t('room.stage.joinHint') }
                 }
-                emptyAction={stageEmpty ? join : null}
+                emptyAction={stageEmpty && !phone ? join : null}
+                phone={phoneStage}
               />
             ) : capabilities.text ? (
-              <ChatPanel {...chatProps} variant="page" className="h-auto min-h-0 flex-1" />
+              <ChatPanel
+                {...chatProps}
+                variant="page"
+                className={cn('h-auto min-h-0 flex-1', phone && 'mx-2')}
+                phone={phone ? { title: !typing } : undefined}
+              />
             ) : (
               <ChannelLayout kind={channelKind(capabilities)} state={state} />
             )}
             {/* The Go live panel opens from the header; while live, the live controls. */}
             {capabilities.stream && state.status === 'open' && (
-              <div ref={goLiveRef} className="empty:hidden">
+              <div
+                ref={goLiveRef}
+                className={cn(
+                  'empty:hidden',
+                  phone && 'px-2 pb-2',
+                  (typing || (phone && wide && watch)) && 'hidden',
+                )}
+              >
                 <GoLiveArea
                   roomId={roomId}
                   settings={state.settings}
@@ -387,9 +824,11 @@ export function RoomView({ roomId, space }: { roomId: string; space: Space | nul
             )}
           </div>
           {/* Join voice under the tiles, always in sight. */}
-          {join && !stageEmpty && <div className="flex shrink-0 justify-center">{join}</div>}
+          {join && !stageEmpty && !phone && (
+            <div className="flex shrink-0 justify-center">{join}</div>
+          )}
           {/* What is going on in voice: the status line, "you're on camera", the notices. */}
-          {capabilities.voice && (
+          {capabilities.voice && !phone && (
             <VoiceBar
               client={voice.client}
               state={voice.state}
@@ -397,10 +836,47 @@ export function RoomView({ roomId, space }: { roomId: string; space: Space | nul
               camera={cameraBar}
               onJoin={joinVoice}
               docked
+              panel
               className="max-h-[40%] shrink-0 overflow-y-auto"
             />
           )}
+          {phone && wide && !watch && phoneBottom}
         </div>
+        {phoneChat && (
+          <aside
+            className={cn(
+              'flex min-h-0 min-w-0 flex-col',
+              wide
+                ? cn(
+                    'pr-[env(safe-area-inset-right)]',
+                    typing ? 'flex-1' : 'w-[35%] min-w-66 shrink-0',
+                  )
+                : cn('flex-[1_0_8rem] px-2', typing && 'py-1.5'),
+            )}
+            aria-label={t('chat.title')}
+          >
+            <ChatPanel
+              {...chatProps}
+              variant="panel"
+              className={cn(
+                'h-auto min-h-0 flex-1',
+                wide && 'rounded-none border-y-0 border-r-0 pb-[env(safe-area-inset-bottom)]',
+              )}
+              {...(wide && !typing ? { onClose: () => showChat(false) } : {})}
+              phone={{
+                title: !typing && !short(TITLE_MIN_REM),
+                ...(wide ? {} : { onCollapse: () => showChat(false) }),
+                lead:
+                  typing && inVoiceHere && voice.client ? (
+                    <MicButton client={voice.client} state={voice.state} surface="video" />
+                  ) : null,
+              }}
+            />
+          </aside>
+        )}
+        {phone && !wide && sideChat && !phoneChat && (
+          <ChatLine state={chat.state} members={state.members} onOpen={() => showChat(true)} />
+        )}
         {chatPanelShown && (
           <aside className="flex min-h-0 min-w-0 flex-col" aria-label={t('chat.title')}>
             <ChatPanel
@@ -412,15 +888,60 @@ export function RoomView({ roomId, space }: { roomId: string; space: Space | nul
           </aside>
         )}
       </div>
-      {/* Phones: the bottom bar is the "Voice connected" panel while in voice (BottomBars). */}
-      {layout === 'mobile' && <BottomBars />}
-      {sideChat && layout !== 'desktop' && (
+      {phone && !wide && !typing && phoneBottom}
+      {phone && phoneSheets}
+      {sideChat && !phone && layout !== 'desktop' && (
         <ChatSlideOver open={chatOpen} onOpenChange={setChatOpen}>
           <ChatPanel {...chatProps} variant="sheet" onClose={() => setChatOpen(false)} />
         </ChatSlideOver>
       )}
     </Page>
   );
+}
+
+const PHONE_ERROR = { bodyClassName: 'px-2' };
+
+/** What the phone's stage shows, for whether the chat starts open. */
+type StageMoment = 'watch' | 'watchWide' | 'faces' | 'room';
+const CHAT_DEFAULT: Record<StageMoment, boolean> = {
+  watch: true,
+  watchWide: false,
+  faces: false,
+  room: true,
+};
+
+// How tall the room must be (in rem, so larger letters count) to keep the chat's title and the
+// strip of cameras, from the top of the header to the end of the voice row. 46 rem is 736 px: an installed app on a 360 x 800 phone has 756, a browser tab
+// with its address bar about 700.
+const TITLE_MIN_REM = 46;
+const STRIP_MIN_REM = 45;
+const HEADER_REM = 3.5;
+const rootFontSize = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+
+/**
+ * What lies outside the phone's room: the system bar above it (black over the video, the page's own
+ * colour otherwise), where the toasts show, and fullscreen, which ends with the video.
+ */
+function usePhoneSurroundings(phone: boolean, watching: boolean): void {
+  useEffect(() => {
+    if (!phone || !watching) return;
+    const root = document.documentElement;
+    root.style.setProperty('--phone-toast-top', 'calc(56.25vw + 0.5rem)');
+    return () => {
+      root.style.removeProperty('--phone-toast-top');
+      if (document.fullscreenElement === root)
+        void document.exitFullscreen().catch(() => undefined);
+    };
+  }, [phone, watching]);
+  useEffect(() => {
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (!phone || !meta) return;
+    const before = meta.content;
+    meta.content = watching ? '#000000' : getComputedStyle(document.body).backgroundColor;
+    return () => {
+      meta.content = before;
+    };
+  }, [phone, watching]);
 }
 
 /** The room's page: by slugs in its space, else by id. */
@@ -595,7 +1116,16 @@ function ConnectionBanner({
   }
 }
 
-function ArchiveRoomButton({ room, space }: { room: Room; space: Space | null }) {
+function ArchiveRoomButton({
+  room,
+  space,
+  trigger,
+}: {
+  room: Room;
+  space: Space | null;
+  /** What opens it (the phone's room menu has a row); a button by default. */
+  trigger?: ReactNode;
+}) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const archive = useArchiveRoom(room);
@@ -607,10 +1137,12 @@ function ArchiveRoomButton({ room, space }: { room: Room; space: Space | null })
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant="outline">
-          <ArchiveIcon data-icon="inline-start" />
-          {t(`room.${kind}.action`)}
-        </Button>
+        {trigger ?? (
+          <Button variant="outline">
+            <ArchiveIcon data-icon="inline-start" />
+            {t(`room.${kind}.action`)}
+          </Button>
+        )}
       </AlertDialogTrigger>
       <AlertDialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <AlertDialogHeader>

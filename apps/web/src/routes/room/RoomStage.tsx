@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { Preset } from '@openlive/protocol';
 import { ArrowsInIcon, PlayIcon, UsersIcon } from '@phosphor-icons/react';
 import {
   type CSSProperties,
@@ -32,6 +33,16 @@ import {
   stageLayout,
   tileWidths,
 } from './stage-layout.ts';
+import {
+  IdleLine,
+  OtherStreams,
+  PeoplePhotos,
+  PeopleStrip,
+  type PhonePerson,
+  PhoneTile,
+  StreamHero,
+  stripOrder,
+} from './PhoneStage.tsx';
 import { useElementSize, useHighLayers } from './use-stage-size.ts';
 
 // The room's stage, laid out like a video call (stage-layout.ts): the live streams (LIVE, who
@@ -43,24 +54,57 @@ import { useElementSize, useHighLayers } from './use-stage-size.ts';
 // Watching a stream is the focus mode: the player on top and every tile in a strip below; the
 // player keeps its place in the tree at every width (CSS only), so it never remounts on a resize.
 
-export type StageStream = StreamCardProps & { id: string };
+export type StageStream = StreamCardProps & {
+  id: string;
+  avatarUrl?: string | undefined;
+  /** People waiting for a slot. */
+  queueLength?: number;
+  preset?: Preset;
+};
 
 export interface StageCameras {
   client: CameraClient | null;
   state: CameraClientState;
 }
 
-type Variant = 'tile' | 'compact' | 'side' | 'spotlight' | 'pip';
+type Variant = 'tile' | 'compact' | 'side' | 'spotlight' | 'pip' | 'row';
 const TILE: Variant = 'tile';
 const COMPACT: Variant = 'compact';
 const SIDE: Variant = 'side';
 const SPOTLIGHT: Variant = 'spotlight';
 const PIP: Variant = 'pip';
+/** Under the streams: as tall as the row, as wide as a face needs. */
+const ROW: Variant = 'row';
 const ENLARGED_TEST_ID = 'camera-enlarged';
 
-type Item =
-  | { kind: 'stream'; id: string; stream: StageStream }
-  | { kind: 'person'; id: string; participant: VoiceParticipant; video: boolean; self: boolean };
+type Item = { kind: 'stream'; id: string; stream: StageStream } | PersonItem;
+interface PersonItem {
+  kind: 'person';
+  id: string;
+  participant: VoiceParticipant;
+  video: boolean;
+  self: boolean;
+}
+const isPerson = (item: Item): item is PersonItem => item.kind === 'person';
+const small = (variant: Variant) =>
+  variant === 'compact' || variant === 'side' || variant === 'pip';
+
+/** What the phone's room wants of the stage (RoomView.tsx decides by the space there is). */
+export interface PhoneStageProps {
+  wide: boolean;
+  /** A short screen. */
+  compact: boolean;
+  /** The live streams to watch show (not while typing). */
+  streams: boolean;
+  /** "No one is live" shows even with people on the stage. */
+  idle: boolean;
+  /** Everyone in voice: a strip, one row of photos, large tiles, or not at all. */
+  people: 'strip' | 'photos' | 'grid' | 'none';
+  /** At the end of the strip (the voice buttons, sideways with the chat open). */
+  beside: ReactNode;
+  onPerson: (userId: string) => unknown;
+  onPeople: () => void;
+}
 
 export function RoomStage({
   streams,
@@ -73,6 +117,7 @@ export function RoomStage({
   empty,
   emptyAction = null,
   large = false,
+  phone = null,
 }: {
   /** The live streams (rooms with stream), oldest first. */
   streams: readonly StageStream[];
@@ -93,6 +138,8 @@ export function RoomStage({
   emptyAction?: ReactNode;
   /** A voice channel, where the people are the page: larger voice-only tiles. */
   large?: boolean;
+  /** The room on a phone; null elsewhere. */
+  phone?: PhoneStageProps | null;
 }) {
   const { t } = useTranslation();
   const watching = focus !== null;
@@ -120,13 +167,24 @@ export function RoomStage({
         }))
       : []),
   ];
-  const layoutTiles: LayoutTile[] = items.map((item) =>
+  // Streams with people around them: the streams take the stage, the people a row under it.
+  const inStage = phone?.people === 'grid' && !phone.wide ? items.filter(isPerson) : items;
+  const pinned =
+    enlarged !== null && cameras?.state.remote[enlarged] !== undefined ? `p:${enlarged}` : null;
+  const split =
+    !watching &&
+    pinned === null &&
+    (phone === null || phone.wide) &&
+    streams.length > 0 &&
+    (participants.length > 0 || (phone !== null && streams.length > 1));
+  const staged = split ? inStage.filter((item) => !isPerson(item)) : inStage;
+  // Sideways there is height for one stream; the others are cards beside the people.
+  if (split && phone) staged.splice(1);
+  const layoutTiles: LayoutTile[] = staged.map((item) =>
     item.kind === 'stream'
       ? { id: item.id, video: true, stream: true }
       : { id: item.id, video: item.video, self: item.self },
   );
-  const pinned =
-    enlarged !== null && cameras?.state.remote[enlarged] !== undefined ? `p:${enlarged}` : null;
   const [areaRef, size] = useElementSize();
   // Cheap (a few tiles): computed on every render from the measured size.
   const layout = stageLayout({
@@ -141,13 +199,38 @@ export function RoomStage({
   const remoteCameras = items.flatMap((item) =>
     item.kind === 'person' && item.video && !item.self ? [item.id] : [],
   );
-  const byTile = watching
+  const measuredTiles = phone ? phone.people === 'grid' && !split : !watching && !split;
+  const byTile = !measuredTiles
     ? new Map(remoteCameras.map((id) => [id, STRIP_TILE_WIDTH]))
     : size.width === 0
       ? null
       : tileWidths(layout, remoteCameras);
   const widths = byTile && new Map([...byTile].map(([id, width]) => [id.slice(2), width]));
   useHighLayers(cameras?.client, widths);
+
+  const phonePerson = (item: PersonItem): PhonePerson => {
+    const person = who(item.participant.userId);
+    return {
+      participant: item.participant,
+      self: item.self,
+      // As on the desktop: a voice room without cameras names you, on the large tiles.
+      label: !item.self
+        ? person.name
+        : cameras || phone?.people !== 'grid'
+          ? t('voice.camera.you')
+          : `${person.name} ${t('space.members.you')}`,
+      name: person.name,
+      avatarUrl: person.avatarUrl,
+      track: trackOf(item.participant.userId),
+      mirror: item.self && cameras?.state.facing === 'user',
+      speaking: people?.state.speaking[item.participant.userId] === true,
+      enlarged: cameras?.state.enlarged === item.participant.userId,
+    };
+  };
+  const openPerson = (item: PersonItem) =>
+    cameras?.state.enlarged === item.participant.userId
+      ? cameras.client?.enlarge(null)
+      : phone?.onPerson(item.participant.userId);
 
   const render = (item: Item, variant: Variant, style?: CSSProperties) => {
     if (item.kind === 'stream') {
@@ -164,6 +247,18 @@ export function RoomStage({
     }
     const p = item.participant;
     const person = who(p.userId);
+    if (phone) {
+      return (
+        <PhoneTile
+          key={item.id}
+          person={phonePerson(item)}
+          full
+          className={cn(!style && (small(variant) ? 'h-15 w-20' : 'aspect-video w-full max-w-sm'))}
+          style={style}
+          onOpen={() => openPerson(item)}
+        />
+      );
+    }
     return (
       <PersonTile
         key={item.id}
@@ -188,8 +283,58 @@ export function RoomStage({
     'aria-label': people ? t('voice.inVoice', { count: participants.length }) : t('room.streams'),
   } as const;
 
+  const gallery = (
+    <div
+      ref={areaRef}
+      className={cn('relative min-h-0 flex-1', phone && 'mx-2 min-h-30')}
+      data-testid="stage-area"
+    >
+      <Gallery
+        layout={layout}
+        items={staged}
+        render={render}
+        measured={size.width > 0}
+        {...listProps}
+      />
+    </div>
+  );
+
   let body: ReactNode;
-  if (items.length === 0) {
+  if (phone && !(phone.wide && !watching)) {
+    const persons = items.filter(isPerson);
+    const [first, ...others] = streams;
+    const showPeople = persons.length > 0;
+    body = (
+      <>
+        {!watching && phone.streams && first && (
+          <div role="list" aria-label={t('room.streams')} className="flex shrink-0 flex-col">
+            <StreamHero stream={first} compact={phone.compact} onWatch={() => onWatch(first.id)} />
+            <OtherStreams streams={others} onWatch={onWatch} />
+          </div>
+        )}
+        {!watching && phone.streams && streams.length === 0 && !(showPeople && !phone.idle) && (
+          <IdleLine title={empty.title} description={empty.description} />
+        )}
+        {showPeople && phone.people === 'photos' && (
+          <PeoplePhotos people={stripOrder(persons.map(phonePerson))} onOpen={phone.onPeople} />
+        )}
+        {showPeople && phone.people === 'strip' && (
+          <div className={cn('flex shrink-0 items-center', phone.wide && 'pt-1')}>
+            <div {...listProps} className="min-w-0 flex-1">
+              <PeopleStrip
+                people={stripOrder(persons.map(phonePerson))}
+                onOpen={(p) =>
+                  p.enlarged ? cameras?.client?.enlarge(null) : phone.onPerson(p.participant.userId)
+                }
+              />
+            </div>
+            {phone.beside}
+          </div>
+        )}
+        {showPeople && phone.people === 'grid' && gallery}
+      </>
+    );
+  } else if (items.length === 0) {
     body = !watching && (
       <EmptyState icon={UsersIcon} title={empty.title} description={empty.description}>
         {emptyAction}
@@ -202,26 +347,71 @@ export function RoomStage({
         {items.map((item) => render(item, COMPACT))}
       </div>
     );
-  } else {
+  } else if (split) {
+    // The streams large, everyone in voice in one row below them.
     body = (
-      <div ref={areaRef} className="relative min-h-0 flex-1" data-testid="stage-area">
-        <Gallery
-          layout={layout}
-          items={items}
-          render={render}
-          measured={size.width > 0}
-          {...listProps}
-        />
-      </div>
+      <>
+        <div
+          ref={areaRef}
+          className={cn('relative min-h-0 flex-1', phone && 'mx-2')}
+          data-testid="stage-area"
+        >
+          <Gallery
+            layout={layout}
+            items={staged}
+            render={render}
+            measured={size.width > 0}
+            role="list"
+            aria-label={t('room.streams')}
+            data-testid={undefined}
+          />
+        </div>
+        {phone ? (
+          <div className="flex shrink-0 pt-2">
+            {streams.length > 1 && (
+              <div
+                role="list"
+                aria-label={t('room.streams')}
+                className={cn(
+                  'min-w-0 shrink-0',
+                  participants.length > 0 ? 'max-w-3/5' : 'max-w-full',
+                )}
+              >
+                <OtherStreams streams={streams.slice(1)} onWatch={onWatch} />
+              </div>
+            )}
+            {participants.length > 0 && (
+              <div {...listProps} className="min-w-0 flex-1">
+                <PeopleStrip
+                  people={stripOrder(items.filter(isPerson).map(phonePerson))}
+                  onOpen={(p) => phone.onPerson(p.participant.userId)}
+                />
+              </div>
+            )}
+          </div>
+        ) : (
+          <div
+            {...listProps}
+            className="flex h-[clamp(7rem,22%,12rem)] shrink-0 gap-2 overflow-x-auto pb-1"
+          >
+            {items.filter(isPerson).map((item) => render(item, ROW))}
+          </div>
+        )}
+      </>
     );
+  } else {
+    body = gallery;
   }
 
   const mode = watching ? 'focus' : layout.mode === 'spotlight' ? 'focus' : 'grid';
   return (
     <section
       className={cn(
-        'flex min-w-0 flex-col gap-3',
-        !watching && items.length > 0 && 'min-h-48 flex-1',
+        'flex min-w-0 flex-col',
+        !phone && 'gap-3',
+        phone
+          ? (phone.wide || phone.people === 'grid') && 'min-h-0 flex-1'
+          : !watching && items.length > 0 && 'min-h-48 flex-1',
       )}
       aria-label={t('room.stage.label')}
       data-testid="room-stage"
@@ -414,6 +604,7 @@ const itemClass = (variant: Variant) =>
     variant === 'compact' && 'aspect-video w-40',
     variant === 'side' && 'aspect-video w-full',
     variant === 'pip' && 'size-full',
+    variant === 'row' && 'h-full',
   );
 
 /** Before the layout is measured, a main tile is a plain card. */
@@ -449,7 +640,7 @@ function StreamTile({
 }) {
   const { t } = useTranslation();
   const full = stream.viewers.used >= stream.viewers.limit;
-  const small = variant === 'compact' || variant === 'side';
+  const compact = variant === 'compact' || variant === 'side';
   return (
     <div
       role="listitem"
@@ -471,15 +662,15 @@ function StreamTile({
         <div className="absolute top-2 left-2 flex flex-wrap gap-1.5">
           <Pill tone={STATUS_TONE[stream.status]} label={t(`stream.status.${stream.status}`)} />
           {full && <Pill tone="warning" label={t('stream.status.full')} />}
-          {stream.economy && !small && <Pill tone="warning" label={t('stream.economy')} />}
-          {stream.browser && !small && <BrowserPill />}
+          {stream.economy && !compact && <Pill tone="warning" label={t('stream.economy')} />}
+          {stream.browser && !compact && <BrowserPill />}
         </div>
         <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 bg-linear-to-t from-player/90 to-transparent p-2 pt-6">
           <div className="flex min-w-0 flex-col">
             <span className="truncate text-[0.9375rem] font-medium">
-              {small ? stream.name : t('room.live.streaming', { name: stream.name })}
+              {compact ? stream.name : t('room.live.streaming', { name: stream.name })}
             </span>
-            {!small && (
+            {!compact && (
               <span className="flex items-center gap-1 text-[0.8125rem] text-player-foreground/80 tabular-nums">
                 {stream.source && <span className="truncate">{stream.source} ·</span>}
                 <UsersIcon aria-hidden />
@@ -490,7 +681,7 @@ function StreamTile({
           </div>
           {/* Stretched over the tile: a click anywhere watches. */}
           <Button
-            size={small ? 'sm' : 'default'}
+            size={compact ? 'sm' : 'default'}
             onClick={onWatch}
             aria-label={t('stream.watch', { name: stream.name })}
             className="shrink-0 after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
@@ -533,12 +724,16 @@ function PersonTile({
   const self = p.userId === people.selfId;
   const speaking = people.state.speaking[p.userId] === true;
   const enlarged = cameras?.state.enlarged === p.userId;
-  const small = variant === 'compact' || variant === 'side' || variant === 'pip';
+  const compact = small(variant) || variant === ROW;
   const width = typeof style?.width === 'number' ? style.width : 0;
   return (
     <div
       role="listitem"
-      className={cn(itemClass(variant), unmeasured(variant, style))}
+      className={cn(
+        itemClass(variant),
+        unmeasured(variant, style),
+        variant === 'row' && (track ? 'aspect-[5/4]' : 'aspect-[3/4]'),
+      )}
       style={style}
       data-voice-user={p.userId}
       data-voice-tile={p.userId}
@@ -561,7 +756,7 @@ function PersonTile({
               name={avatarName}
               avatarUrl={avatarUrl}
               speaking={speaking}
-              large={!small && (width === 0 || width >= 200)}
+              large={!compact && (width === 0 || width >= 200)}
             />
           </span>
         )}
@@ -579,7 +774,7 @@ function PersonTile({
         <span
           className={cn(
             'absolute flex items-center gap-1 rounded-md bg-background/85',
-            small
+            compact
               ? 'bottom-1 left-1 max-w-[calc(100%-0.5rem)] px-1 text-xs'
               : 'bottom-2 left-2 max-w-[calc(100%-1rem)] px-1.5 py-0.5 text-[0.8125rem]',
           )}

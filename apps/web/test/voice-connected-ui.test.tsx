@@ -330,18 +330,18 @@ describe('Voice connected (desktop)', () => {
 });
 
 describe('Voice connected (phone)', () => {
-  it('the bottom bar with exactly 4 buttons, on the room page too, and away from it', async () => {
+  it('the room has its own row of 5 buttons; away from it, the bar with exactly 4', async () => {
     atWidth(390);
     const { router } = await inVoiceInHangout();
-    // On the room's own page the bottom bar is the panel (the room has no control bar).
+    // On the room's own page the row at the bottom, with the voice options.
     expect(screen.queryByTestId('voice-connected-sidebar')).not.toBeInTheDocument();
-    const roomBars = screen.getByTestId('bottom-bars');
+    const roomBars = screen.getByTestId('room-bottom');
     const here = within(roomBars).getByTestId('voice-connected-bar');
     expect(
       within(here)
         .getAllByRole('button')
         .map((b) => b.getAttribute('aria-label')),
-    ).toEqual(['Mute', 'Deafen', 'Turn camera on', 'Disconnect']);
+    ).toEqual(['Mute', 'Deafen', 'Turn camera on', 'Voice options', 'Disconnect']);
     expect(screen.queryByTestId('room-controls')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Join voice' })).not.toBeInTheDocument();
 
@@ -353,11 +353,11 @@ describe('Voice connected (phone)', () => {
     expect(within(bar).getByRole('link', { name: 'Go to Hangout' })).toBeInTheDocument();
     expect(within(bar).getAllByRole('button')).toHaveLength(4);
 
-    // Another room: its own bottom bar has the panel, one set of fixed bars; Join voice there.
+    // Another room: the bar of the room you are in, over that room's own Join voice.
     await go(router, '/s/friends/r/games');
     await waitFor(() => expect(socketsOf('rm_b')).toHaveLength(1));
     socketOf('rm_b').welcome();
-    const pageBars = await screen.findByTestId('bottom-bars');
+    const pageBars = await screen.findByTestId('room-bottom');
     expect(within(pageBars).getByTestId('voice-connected-bar')).toHaveAccessibleName(
       'Voice connected in Hangout',
     );
