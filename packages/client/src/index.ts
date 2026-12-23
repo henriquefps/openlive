@@ -12,6 +12,7 @@ export * from './api/status.ts';
 export * from './api/permissions.ts';
 export * from './api/chat.ts';
 export * from './api/recent.ts';
+export * from './api/push.ts';
 export * from './api/app.ts';
 export * from './socket/session.ts';
 export * from './socket/urls.ts';

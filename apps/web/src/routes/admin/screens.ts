@@ -42,6 +42,7 @@ export const ADMIN_SETTINGS_SCREENS = [
   'cycle',
   'viewers',
   'access',
+  'notifications',
   'cloudflare',
   'estimate',
 ] as const;
