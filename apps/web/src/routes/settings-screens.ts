@@ -13,6 +13,7 @@ export const SETTINGS_SCREENS = [
   'notifications',
   'devices',
   'mobile-app',
+  'web-app',
 ] as const;
 export type SettingsScreenId = (typeof SETTINGS_SCREENS)[number];
 
@@ -52,4 +53,5 @@ export const LEGACY_SETTINGS: Readonly<Record<string, SettingsScreenId>> = {
   app: 'mobile-app',
   'mobile-app': 'mobile-app',
   qr: 'mobile-app',
+  install: 'web-app',
 };

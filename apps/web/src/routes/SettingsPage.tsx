@@ -10,6 +10,7 @@ import {
   MicrophoneIcon,
   PaletteIcon,
   SignOutIcon,
+  SquaresFourIcon,
   TranslateIcon,
   UserCircleIcon,
 } from '@phosphor-icons/react';
@@ -47,6 +48,7 @@ import {
 import { PaletteSwatch, THEME_ICONS } from '../components/ThemeMenu.tsx';
 import { noticeSettings } from '../notices/settings.ts';
 import { NotificationSettings } from '../notices/NotificationSettingsCard.tsx';
+import { InstallSettings } from '../push/InstallApp.tsx';
 import { PointerSettings } from '../pointer/PointerSettingsCard.tsx';
 import {
   isPalette,
@@ -89,6 +91,7 @@ const ICONS: Record<SettingsScreenId, ReactNode> = {
   notifications: <BellIcon />,
   devices: <DesktopIcon />,
   'mobile-app': <DeviceMobileIcon />,
+  'web-app': <SquaresFourIcon />,
 };
 
 function screensOf(t: TFunction): Record<SettingsScreenId, SettingsScreen> {
@@ -137,6 +140,11 @@ function screensOf(t: TFunction): Record<SettingsScreenId, SettingsScreen> {
       title: t('settings.mobileApp.title'),
       description: t('settings.mobileApp.description'),
       render: () => <MobileAppSettings />,
+    },
+    'web-app': {
+      title: t('install.title'),
+      description: t('install.description'),
+      render: () => <InstallSettings />,
     },
   };
 }
@@ -200,6 +208,7 @@ function PersonalSettingsList({ current }: { current: SettingsScreenId | null })
       deviceCount ? t('settings.values.devices', { count: deviceCount }) : undefined,
     ),
     'mobile-app': row('mobile-app'),
+    'web-app': row('web-app'),
   };
 
   return (
@@ -220,6 +229,7 @@ function PersonalSettingsList({ current }: { current: SettingsScreenId | null })
       <SettingsGroup label={t('settings.groups.devices')}>
         {rows.devices}
         {rows['mobile-app']}
+        {rows['web-app']}
         <SettingsRow
           icon={<DownloadSimpleIcon />}
           link={DOWNLOAD}

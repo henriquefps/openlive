@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
-import { chatOpened } from './api.ts';
+import { chatOpened, roomRead } from './api.ts';
 import { ChatClient, type ChatClientOptions, type ChatSocket } from '@openlive/client';
 
 /**
@@ -22,5 +23,11 @@ export function useChat(
   const state = useSyncExternalStore(client.subscribe, client.getState);
   const on = state.status !== 'off';
   useEffect(() => (on ? chatOpened(roomId) : undefined), [on, roomId]);
+  // Read here: the counts elsewhere (the navigation, the app's icon) follow at once.
+  const queryClient = useQueryClient();
+  const read = on && state.unread === 0 ? state.lastReadId : null;
+  useEffect(() => {
+    if (read !== null) roomRead(queryClient, roomId);
+  }, [queryClient, roomId, read]);
   return { client, state };
 }

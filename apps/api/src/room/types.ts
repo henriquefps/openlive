@@ -20,6 +20,8 @@ export interface ConnectContext {
   deviceId?: string;
   /** Set when the caller is the mobile app: revoking its app token closes the socket. */
   appTokenId?: string;
+  /** Set when the caller is a signed-in browser: names its push registration (push/notify.ts). */
+  signedInAt?: number;
   displayName: string;
   avatarUrl?: string;
   role: Role;
@@ -36,13 +38,15 @@ export interface Attachment {
   deviceId?: string;
   /** The app token, for a mobile app connection. */
   appTokenId?: string;
+  /** When its session began, for a browser connection. */
+  signedInAt?: number;
   displayName: string;
   avatarUrl?: string;
   role: Role;
   permissions: Permissions;
   /** Set once the client's hello was accepted; before that only hello is allowed. */
   hello?: { client: ClientKind; deviceId?: string; tabId?: string };
-  /** The app has the room on screen since this time (room.viewing, PROTOCOL.md 11.8). */
+  /** The app or the browser has the room on screen since this time (room.viewing, PROTOCOL.md 11.8). */
   viewingSince?: number;
   /** Set when the server started closing this socket; it no longer counts as present. */
   closing?: true;

@@ -81,4 +81,6 @@ them off, by kind or for the whole server, in the app's settings.
   the Firebase project.
 - **Another project later:** save its two files over the old ones. Phones move to it the next time the
   app opens.
-- iPhones are not covered: there is no iOS app yet.
+- **The web app has notifications of its own**, on computers, Android and iPhones, with nothing for you
+  to set up ([self-host.md](self-host.md#notifications-in-the-web-app)). Someone with the Android app
+  and the web app on one phone gets both, each with its own switches.

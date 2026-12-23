@@ -31,7 +31,7 @@ import {
   metricsDataset,
   writeHelper,
 } from '../metrics/points';
-import { type PushBatch, sendBatch } from '../push/notify';
+import { type PushBatch, sendBatch, sendWebBatch, type WebPushBatch } from '../push/notify';
 import { CONNECT_PATH, decodeConnectContext } from '../room/connect';
 import { brakeUntil, closeForBrake } from './limits-brake';
 
@@ -318,6 +318,11 @@ export class UserHubDO extends DurableObject<Env> {
    */
   async sendPush(batch: PushBatch): Promise<number> {
     return sendBatch(this.env.DB, batch);
+  }
+
+  /** The same for browsers (ADR 0066). */
+  async sendWebPush(batch: WebPushBatch): Promise<number> {
+    return sendWebBatch(this.env.DB, batch);
   }
 
   /**
@@ -744,6 +749,7 @@ guardRpc(UserHubDO, [
   'revokeApp',
   'notice',
   'sendPush',
+  'sendWebPush',
   'revokeDevice',
   'revokeAll',
 ]);

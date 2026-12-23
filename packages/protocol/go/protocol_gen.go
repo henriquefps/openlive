@@ -3,7 +3,7 @@
 package protocol
 
 // CurrentProtocol is the protocol version implemented by this package.
-var CurrentProtocol = ProtocolVersion{Major: 1, Minor: 26}
+var CurrentProtocol = ProtocolVersion{Major: 1, Minor: 27}
 
 // ID: Opaque identifier (user, space, room, stream, device, slot, offer, connection). Clients never parse it.
 type ID = string

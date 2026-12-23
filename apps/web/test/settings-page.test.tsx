@@ -54,9 +54,10 @@ const SCREENS = {
   appearance: ['Appearance', /How Openlive looks on this browser/],
   pointer: ['Pointer', /How your visual clicks look/],
   voice: ['Voice', /Your microphone, speakers and push-to-talk/],
-  notifications: ['Notifications', /Short sounds in the app/],
+  notifications: ['Notifications', /What tells you about your rooms/],
   devices: ['Paired devices', /Computers running the Openlive helper/],
   'mobile-app': ['Use the mobile app', /scan this code/],
+  'web-app': ['Install the web app', /its own icon and window/],
 } as const;
 
 describe('/settings from 1024 px', () => {

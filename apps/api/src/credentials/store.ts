@@ -31,16 +31,17 @@ export type StoredCredentials = Partial<Record<CredentialName, string>>;
 
 const NAMES = new Set<string>(CREDENTIAL_GROUPS.flat());
 const encoder = new TextEncoder();
-const AAD = encoder.encode(`openlive:${CREDENTIALS_SETTING}:v1`);
+/** What a value is for: a sealed value only opens under the label it was sealed with. */
+const labelOf = (setting: string) => encoder.encode(`openlive:${setting}:v1`);
 
 export class CredentialsKeyMissing extends Error {}
 
-async function aesKey(secret: string): Promise<CryptoKey> {
+async function aesKey(secret: string, label: Uint8Array): Promise<CryptoKey> {
   const base = await crypto.subtle.importKey('raw', encoder.encode(secret), 'HKDF', false, [
     'deriveKey',
   ]);
   return crypto.subtle.deriveKey(
-    { name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(32), info: AAD },
+    { name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(32), info: label },
     base,
     { name: 'AES-GCM', length: 256 },
     false,
@@ -51,34 +52,49 @@ async function aesKey(secret: string): Promise<CryptoKey> {
 const toBase64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
 const fromBase64 = (text: string) => Uint8Array.from(atob(text), (ch) => ch.charCodeAt(0));
 
-/** Seals the values as `{ v, iv, data }` JSON. Throws without a key: never stored in the clear. */
+/** Seals `text` as `{ v, iv, data }` JSON under a Worker secret. */
+export async function seal(secret: string, setting: string, text: string): Promise<string> {
+  const label = labelOf(setting);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv, additionalData: label },
+    await aesKey(secret, label),
+    encoder.encode(text),
+  );
+  return JSON.stringify({ v: 1, iv: toBase64(iv), data: toBase64(new Uint8Array(data)) });
+}
+
+/** Opens a sealed value. Throws on a wrong key and on any tampering. */
+export async function unseal(secret: string, setting: string, sealed: string): Promise<string> {
+  const label = labelOf(setting);
+  const { iv, data } = JSON.parse(sealed) as { iv: string; data: string };
+  const plain = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: fromBase64(iv), additionalData: label },
+    await aesKey(secret, label),
+    fromBase64(data),
+  );
+  return new TextDecoder().decode(plain);
+}
+
+/** Seals the credentials. Throws without a key: never stored in the clear. */
 export async function sealCredentials(
   secret: string | undefined,
   values: StoredCredentials,
 ): Promise<string> {
   if (!secret?.trim()) throw new CredentialsKeyMissing();
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const data = await crypto.subtle.encrypt(
-    { name: 'AES-GCM', iv, additionalData: AAD },
-    await aesKey(secret),
-    encoder.encode(JSON.stringify(values)),
-  );
-  return JSON.stringify({ v: 1, iv: toBase64(iv), data: toBase64(new Uint8Array(data)) });
+  return seal(secret, CREDENTIALS_SETTING, JSON.stringify(values));
 }
 
-/** Opens a sealed value. Throws on a missing or wrong key and on any tampering. */
+/** Opens sealed credentials. Throws on a missing or wrong key and on any tampering. */
 export async function openCredentials(
   secret: string | undefined,
   sealed: string,
 ): Promise<StoredCredentials> {
   if (!secret?.trim()) throw new CredentialsKeyMissing();
-  const { iv, data } = JSON.parse(sealed) as { iv: string; data: string };
-  const plain = await crypto.subtle.decrypt(
-    { name: 'AES-GCM', iv: fromBase64(iv), additionalData: AAD },
-    await aesKey(secret),
-    fromBase64(data),
-  );
-  const parsed = JSON.parse(new TextDecoder().decode(plain)) as Record<string, unknown>;
+  const parsed = JSON.parse(await unseal(secret, CREDENTIALS_SETTING, sealed)) as Record<
+    string,
+    unknown
+  >;
   const out: StoredCredentials = {};
   for (const [k, v] of Object.entries(parsed)) {
     if (NAMES.has(k) && typeof v === 'string' && v) out[k as CredentialName] = v;

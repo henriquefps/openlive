@@ -1,6 +1,6 @@
 # Openlive protocol
 
-Protocol version: **1.26**
+Protocol version: **1.27**
 
 This document is the contract between the web app, the Worker and its Durable Objects (`RoomDO`,
 `UserHubDO`, `SpaceDO`) and the native helper. Change this document first, then the schema in
@@ -12,7 +12,7 @@ Go test suites, so both sides read the schema the same way.
 
 ## 1. Versioning
 
-- A version is `major.minor`. This document describes **1.26**.
+- A version is `major.minor`. This document describes **1.27**.
 - 1.1 adds the REST bodies of device pairing and the SFU proxy (`packages/protocol/schema/rest.json`,
   section 11) and their error codes; no message changed.
 - 1.2 adds the optional `encoder` and `layers[]` (per simulcast layer) to `helper.stats`.
@@ -126,6 +126,8 @@ Go test suites, so both sides read the schema the same way.
 - 1.26 adds push notifications in the Android app (docs/adr/0063, section 11.8): the message
   `room.viewing` (app → room), the routes `GET /api/push`, `PUT` and `DELETE /api/push/device`,
   `GET /api/push/notice` and `POST /api/admin/push/test`, and `push` in the provider credentials.
+- 1.27 adds Web Push for the web app (docs/adr/0066, section 11.10): the routes `GET`, `PUT` and
+  `DELETE /api/push/web`, and `room.viewing` from browser tabs too.
 - Within a major version, changes are **additive only**: new message types, new optional fields,
   new enum values, new error codes. Nothing is removed, renamed, made required or given a new
   meaning. Each addition bumps the minor version and is marked "since 1.x" here.
@@ -876,7 +878,7 @@ S→C DO to client, W→H web to helper relayed by the hub, H→W helper to web 
 | `room.expiring`         | 1     | S→C                          | `expiresAt`                                                                                                                                 |                                             |
 | `room.closed`           | 1     | S→C                          | `reason`; then close 4005                                                                                                                   |                                             |
 | `room.updated`          | 1     | S→C                          | `settings` (since 1.9)                                                                                                                      |                                             |
-| `room.viewing`          | 1     | C→S (web: the mobile app)    | `viewing` (since 1.26, 11.8)                                                                                                                |                                             |
+| `room.viewing`          | 1     | C→S (web)                    | `viewing` (since 1.26, 11.8; from browsers since 1.27, 11.10)                                                                               |                                             |
 | `viewers`               | 1     | S→C                          | `streamId`, `viewerUserIds[]`, `used`, `limit`, `queueLength`                                                                               |                                             |
 | `slot.request`          | 1     | C→S (web)                    | `streamId`                                                                                                                                  | `slot.granted` / `error`                    |
 | `slot.granted`          | 1     | S→C (web)                    | `slotId`, `streamId`, `expiresAt`, `leaseMs`                                                                                                |                                             |
@@ -1483,6 +1485,26 @@ null, device: { id } | null }`: the project to register with (`null`: no notific
    are not one of the three formats, `413` over 512 KiB); `DELETE /api/admin/identity/icon`.
 4. **Clients** show the host wherever someone decides to trust the instance (adding it, signing in),
    and load an icon only from the instance's own origin.
+
+### 11.10 Web Push in the web app (since 1.27, docs/adr/0066)
+
+The instance signs with a key pair of its own and sends straight to the browser's push service. The
+`/api/push/web` routes take the session cookie (`403 forbidden` to the app or a helper).
+
+1. **What the instance has.** `GET /api/push/web` → `{ publicKey: string | null, browser: { endpoint,
+mentions, streams, locale } | null }`: the key to subscribe with (P-256, uncompressed, base64url;
+   `null` only without a `SESSION_SECRET`), and what this session registered.
+2. **Registering.** `PUT /api/push/web { endpoint, keys: { p256dh, auth }, mentions, streams, locale }`
+   → `204`, with the values of the browser's `PushSubscription`. `endpoint` is https on a public host
+   name; `locale` is `en` or `pt-BR`. The same call changes any of them; one registration per session,
+   and one session per endpoint. `429 rate_limited` past 60 in 10 min. `DELETE /api/push/web` → `204`;
+   signing out or revoking the session does the same.
+3. **The message** (RFC 8291, `aes128gcm`), read by the service worker: `{ kind, title, body, url, tag }`.
+   `kind` is `mention` or `stream`, `title` and `body` the words in `locale`, `url` the room's path,
+   `tag` the chat message or the stream. Each one is shown.
+4. **Gone.** `404` or `410` from the push service deletes the registration.
+5. **A room on screen.** A tab sends `room.viewing` as the app does (11.8, item 5). While it is true, the
+   room sends that session's browser nothing.
 
 ## 12. Changing the protocol
 

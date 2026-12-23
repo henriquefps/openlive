@@ -18,6 +18,7 @@ const TABLES = [
   'invites',
   'join_requests',
   'platform_settings',
+  'push_browsers',
   'push_devices',
   'realtime_sessions',
   'room_access',

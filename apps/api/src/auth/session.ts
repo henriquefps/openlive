@@ -18,6 +18,8 @@ const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 export interface ResolvedSession {
   sessionId: string;
   userId: string;
+  /** When the person signed in: unlike the id, it stays the same when the session is renewed. */
+  signedInAt: number;
   /** Set when the session was renewed during this request: the new cookie value to send. */
   rotatedToken?: string;
 }
@@ -82,15 +84,20 @@ export async function resolveSessionToken(
   const now = Date.now();
   const row = await db
     .prepare(
-      `SELECT s.user_id, s.expires_at, s.replaced_by FROM sessions s
+      `SELECT s.user_id, s.created_at, s.expires_at, s.replaced_by FROM sessions s
        JOIN users u ON u.id = s.user_id
        WHERE s.id = ? AND s.revoked_at IS NULL AND s.expires_at > ? AND u.deleted_at IS NULL
          AND u.banned_at IS NULL AND (? = 0 OR s.legacy_cookie = 1)`,
     )
     .bind(sessionId, now, options.legacy ? 1 : 0)
-    .first<{ user_id: string; expires_at: number; replaced_by: string | null }>();
+    .first<{
+      user_id: string;
+      created_at: number;
+      expires_at: number;
+      replaced_by: string | null;
+    }>();
   if (!row) return null;
-  const session = { sessionId, userId: row.user_id };
+  const session = { sessionId, userId: row.user_id, signedInAt: row.created_at };
   const due = options.legacy || row.expires_at - now < SESSION_TTL_MS - RENEW_AFTER_MS;
   if (!options.renew || !due || row.replaced_by !== null) return session;
 
@@ -113,10 +120,17 @@ export async function resolveSessionToken(
          WHERE id = ?3 AND replaced_by IS NULL AND revoked_at IS NULL`,
       )
       .bind(newId, now + ROTATION_GRACE_MS, sessionId),
+    // The browser's notifications follow its session (ADR 0066).
+    db
+      .prepare(
+        `UPDATE push_browsers SET session_id = ?1
+         WHERE session_id = ?2 AND EXISTS (SELECT 1 FROM sessions WHERE id = ?1)`,
+      )
+      .bind(newId, sessionId),
     db.prepare('UPDATE users SET last_seen_at = ? WHERE id = ?').bind(now, row.user_id),
   ]);
   if (!copy?.meta.changes) return session;
-  return { sessionId: newId, userId: row.user_id, rotatedToken };
+  return { ...session, sessionId: newId, rotatedToken };
 }
 
 export async function revokeSession(db: D1Database, userId: string, sessionId: string) {

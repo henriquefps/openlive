@@ -13,6 +13,8 @@ export interface Identity {
   userId: string;
   /** Set when the caller authenticated with the session cookie. */
   sessionId?: string;
+  /** With sessionId: when that browser signed in, the same after the session is renewed. */
+  signedInAt?: number;
   /** Set when the caller is a paired helper (device token). */
   deviceId?: string;
   /** Set when the caller is the mobile app (app token or WebSocket ticket). */
@@ -64,6 +66,7 @@ export const resolveIdentity: IdentityResolver = async (request, env, options = 
     return {
       userId: session.userId,
       sessionId: session.sessionId,
+      signedInAt: session.signedInAt,
       ...(session.rotatedToken ? { rotatedToken: session.rotatedToken } : {}),
       ...(cookie?.legacy ? { legacyCookie: true } : {}),
     };
