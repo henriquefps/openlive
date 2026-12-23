@@ -32,6 +32,7 @@ import { font, useTheme } from '../theme.ts';
 import type { WatchController, WatchSnapshot } from './controller.ts';
 import { layerLabel, layerOf, qualityOptions, statsLines } from './format.ts';
 import { audio, focusGain, releaseMedia, setAudioMode } from '../audio/index.ts';
+import { setPipStream } from './pip.ts';
 import { setAudioVolume, type RnSource } from './rtc.ts';
 import { useWatch, useWatchSnapshot } from './useWatch.ts';
 import {
@@ -217,6 +218,11 @@ export function StreamView({ instance, roomId, streamId, onClose }: StreamViewPr
   const name = snapshot?.ownerName ?? t('player.someone');
   const showVideo = source !== null && VIDEO_SCREENS.has(screen);
   const onVideo = source !== null && (showVideo || screen === 'reconnecting');
+
+  // Leaving the app while the video shows opens it in Android's window.
+  const pipStream = onVideo ? source.stream.toURL() : null;
+  useEffect(() => setPipStream(pipStream), [pipStream]);
+  useEffect(() => () => setPipStream(null), []);
 
   return (
     <View style={styles.root} onTouchStart={() => watch.controller.activity()}>

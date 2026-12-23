@@ -17,6 +17,7 @@ import { helloClientVersion } from '../lib/client-version.ts';
 import { InstanceStore, type SavedInstance } from '../lib/storage.ts';
 import { useInstances } from '../state.tsx';
 import { CellularMonitor } from './cellular.ts';
+import { onPipChange } from './pip.ts';
 import { WatchController, type WatchSnapshot } from './controller.ts';
 import { createSession, createSource, type RnSession, type RnSource } from './rtc.ts';
 
@@ -97,6 +98,14 @@ export function useWatch(
       if (active && connection.getState().status === 'reconnecting') connection.reconnect();
     };
     const appState = AppState.addEventListener('change', foreground);
+    // In the picture-in-picture window the app is in the background but the stream is watched;
+    // closing the window is closing the player.
+    const pip = onPipChange((state) => {
+      if (state === 'closed') {
+        controller.close();
+        idleStop.current();
+      } else foreground(state === 'shown' ? 'active' : 'background');
+    });
 
     cellular.start();
     void loadSettings();
@@ -107,6 +116,7 @@ export function useWatch(
 
     return () => {
       appState.remove();
+      pip.remove();
       offRoom();
       controller.close();
       cellular.stop();
