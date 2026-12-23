@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Local check of the room page's layout (L5): the room is as tall as the screen below the top
 // bar, so the page never scrolls on desktop, the chat's composer and the bottom bar stay in sight,
-// and the voice controls are only the "Voice connected" panel (4 buttons on a phone). Carla opens
+// and the voice controls are only the "Voice connected" panel (4 buttons; the phone's room has a row of 5). Carla opens
 // "Movie night" (stream, voice, cameras, text) with 50 chat messages and Bruno and Diego in voice,
 // at 1593×907 and 390×844 in light and dark, out of voice and then in it. It prints the
 // measurements as JSON and, with SCREENSHOTS, saves a shot of each state.
@@ -24,6 +24,7 @@ process.env.SHOTS_WEB_PORT ??= '5196';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const { startStack, WEB } = await import(path.join(repo, 'scripts/screenshots/src/stack.ts'));
+const { loadAssets } = await import(path.join(repo, 'scripts/screenshots/src/assets.ts'));
 const { seed, setTutorial, USERS } = await import(
   path.join(repo, 'scripts/screenshots/src/seed.ts')
 );
@@ -108,7 +109,9 @@ function measure(page) {
       scrollHeight: document.scrollingElement.scrollHeight,
       composer: rect(composer),
       bottomBar: rect(bars),
-      bottomBarButtons: bars ? [...bars.querySelectorAll('button')].filter(visible).length : 0,
+      bottomBarButtons: bars
+        ? [...bars.querySelectorAll('[role="toolbar"] button')].filter(visible).length
+        : 0,
       roomControlBar: rect(controlBar),
       voiceToolbars: toolbars,
       chatMessages: document.querySelectorAll('[data-testid="chat-message"]').length,
@@ -121,7 +124,7 @@ const stack = await startStack(repo);
 let browser;
 const results = {};
 try {
-  await seed(stack);
+  await seed(stack, await loadAssets());
   for (const user of Object.keys(USERS)) await setTutorial(user, false);
   browser = await chromium.launch({
     executablePath: process.env.CHROME ?? '/usr/bin/google-chrome-stable',

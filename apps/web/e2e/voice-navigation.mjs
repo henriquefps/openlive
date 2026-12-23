@@ -24,6 +24,7 @@ process.env.SHOTS_WEB_PORT ??= '5194';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const { startStack, WEB } = await import(path.join(repo, 'scripts/screenshots/src/stack.ts'));
+const { loadAssets } = await import(path.join(repo, 'scripts/screenshots/src/assets.ts'));
 const { seed, setTutorial, USERS } = await import(
   path.join(repo, 'scripts/screenshots/src/seed.ts')
 );
@@ -129,7 +130,7 @@ const stack = await startStack(repo);
 let browser;
 try {
   if (!stack.live) throw new Error('no dev Realtime credentials: live voice cannot be checked');
-  const seeded = await seed(stack);
+  const seeded = await seed(stack, await loadAssets());
   for (const user of ['ana', 'bruno']) await setTutorial(user, false);
   browser = await chromium.launch({
     executablePath: process.env.CHROME ?? '/usr/bin/google-chrome-stable',

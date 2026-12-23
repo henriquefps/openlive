@@ -71,7 +71,7 @@ by the real helper.
     <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/img/screens/room-dark.png">
-        <img src="docs/img/screens/room-light.png" alt="A room as a video call: the live movie and four cameras on the stage, two people in voice only in a strip, the chat on the right">
+        <img src="docs/img/screens/room-light.png" alt="A room: the live movie on the stage, the people in voice in a row under it, the chat on the right">
       </picture>
       <p align="center">Watch together: the stream and the cameras on one stage, the chat beside</p>
     </td>
@@ -190,19 +190,19 @@ by the real helper.
     <td width="25%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/img/screens/room-mobile-dark.png">
-        <img src="docs/img/screens/room-mobile-light.png" alt="A room on a phone: the stream and the cameras on the stage, your own camera small, the controls at the bottom">
+        <img src="docs/img/screens/room-mobile-light.png" alt="A room on a phone: the live movie, the people in a strip, the chat and the voice controls in one column">
       </picture>
     </td>
     <td width="25%">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/img/screens/room-chat-sheet-mobile-dark.png">
-        <img src="docs/img/screens/room-chat-sheet-mobile-light.png" alt="The chat as a bottom sheet over the room on a phone">
+        <source media="(prefers-color-scheme: dark)" srcset="docs/img/screens/room-chat-mobile-dark.png">
+        <img src="docs/img/screens/room-chat-mobile-light.png" alt="A text channel on a phone">
       </picture>
     </td>
     <td width="25%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/img/screens/player-mobile-dark.png">
-        <img src="docs/img/screens/player-mobile-light.png" alt="Watching the movie on a phone, the cameras in a strip below">
+        <img src="docs/img/screens/player-mobile-light.png" alt="Watching the movie on a phone, with the cameras and the chat under it">
       </picture>
     </td>
     <td width="25%">

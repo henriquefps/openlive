@@ -525,7 +525,6 @@ export function RoomView({ roomId, space }: { roomId: string; space: Space | nul
     />
   );
 
-  const textOnly = !hasStage && capabilities.text;
   // In voice in another room, that room's bar shows above this one's way in.
   const elsewhere = activeVoice !== null && activeVoice.session.roomId !== roomId;
   const phoneBottom = (
@@ -737,7 +736,7 @@ export function RoomView({ roomId, space }: { roomId: string; space: Space | nul
             'flex min-h-0 min-w-0 flex-col',
             !phone && 'gap-3',
             // Upright, the chat takes what the stage leaves; alone, the stage takes it all.
-            phone && (wide ? !typing && 'flex-1' : !phoneChat && !textOnly && 'flex-1'),
+            phone && (wide ? !typing && 'flex-1' : !phoneChat && 'flex-1'),
             phone && wide && watch && 'dark bg-player text-player-foreground',
             phone && wide && watch && phoneChat && 'pl-[env(safe-area-inset-left)]',
           )}

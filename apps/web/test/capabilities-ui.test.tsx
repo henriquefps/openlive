@@ -443,6 +443,13 @@ const liveStream = (userId: string, streamId = 'st_1') => ({
   },
 });
 
+it('a text room on a phone: the chat goes down to the edge', async () => {
+  atWidth(PHONE);
+  await openRoom(TEXT);
+  expect(screen.getByTestId('room-main')).toHaveClass('flex-1');
+  expect(screen.getByTestId('room-scroll')).toHaveClass('flex-1');
+});
+
 describe('The phone room: leaving and switching streams (ADR 0059)', () => {
   const viewers = (streamId: string, used: number, queueLength: number) => ({
     streamId,
