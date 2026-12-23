@@ -1,6 +1,6 @@
 # 0068. Anyone who may enter a room can be mentioned in its chat
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-23
 - Source: Henrique's request on 2026-12-23; builds on ADRs 0044, 0063 and 0066
 
