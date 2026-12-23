@@ -17,6 +17,7 @@ import {
   voice,
   VoiceSessionError,
 } from '../voice-native/index.ts';
+import { MicQuestion } from '../voice/ui/MicQuestion.tsx';
 
 /**
  * A test bench for the phone side of voice (A3-M), before the voice client exists: start and stop a
@@ -91,6 +92,7 @@ export function VoiceDebugScreen({ onBack }: { onBack: () => void }) {
   const active = snapshot.state === 'active';
   return (
     <Screen title={t('voice.debug.title')} onBack={onBack} backLabel={t('home.title')}>
+      <MicQuestion />
       {!voice.supported ? <Body tone="warning">{t('voice.debug.unsupported')}</Body> : null}
       <Card>
         <Heading>{t('voice.debug.state.' + snapshot.state)}</Heading>

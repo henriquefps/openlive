@@ -16,6 +16,8 @@ const PHOTO = { width: 76, height: 60 };
 const LARGE = { width: 270, height: 152 };
 const FACE = 32;
 const FACE_BOX = FACE + 6;
+/** The width of the photo of someone speaking out of sight. */
+const SPEAKER = 58;
 
 /** Someone's name as a tile shows it: the first name only. */
 const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
@@ -89,7 +91,8 @@ export function PeopleStrip({
         keyboardShouldPersistTaps="handled"
         scrollEventThrottle={100}
         onScroll={(e) => setOffset(e.nativeEvent.contentOffset.x)}
-        contentContainerStyle={styles.strip}
+        // Scrolled to the end, the last person is not left under the speaker's photo.
+        contentContainerStyle={[styles.strip, speaker && { paddingRight: SPEAKER }]}
       >
         {ordered.map((p, i) => (
           <PersonTile
@@ -168,7 +171,8 @@ const styles = StyleSheet.create({
     right: 0,
     top: 0,
     height: 60,
-    paddingHorizontal: 8,
+    width: SPEAKER,
+    alignItems: 'center',
     justifyContent: 'center',
   },
   ring: { borderWidth: 2, borderRadius: 21, padding: 1 },

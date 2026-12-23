@@ -483,7 +483,7 @@ describe('CameraClient without a DOM', () => {
       savePrefs: () => undefined,
     });
     client.start();
-    return { client, media, pub, layerCalls };
+    return { client, signal, media, pub, layerCalls };
   }
 
   it('publishes with the two simulcast layers and sends both on a good network', async () => {
@@ -516,6 +516,26 @@ describe('CameraClient without a DOM', () => {
     await flush();
     expect(t.pub.layers.at(-1)).toEqual([]);
     expect(t.client.getState().remote).toEqual({});
+  });
+
+  it('receives no camera while nobody can see them, also one turned on meanwhile', async () => {
+    const t = setup();
+    await flush();
+    t.client.setWatching(false);
+    await flush();
+    expect(t.media.unpull).toHaveBeenCalledWith(['cam_ana'], expect.anything());
+    t.signal.update({
+      cameras: [
+        { userId: 'ana', trackId: 'cam_ana', rids: ['h', 'l'] },
+        { userId: 'bia', trackId: 'cam_bia', rids: ['h', 'l'] },
+      ],
+    });
+    await flush();
+    expect(t.client.getState().remote).toEqual({});
+    expect(t.media.pull).toHaveBeenCalledTimes(1);
+    t.client.setWatching(true);
+    await flush();
+    expect(Object.keys(t.client.getState().remote)).toEqual(['ana', 'bia']);
   });
 
   it('the device going away turns the camera off with device_lost', async () => {

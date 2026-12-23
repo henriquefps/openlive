@@ -65,7 +65,14 @@ export function TopBar({
 }
 
 const styles = StyleSheet.create({
-  bar: { minHeight: 56, paddingHorizontal: 4, flexDirection: 'row', alignItems: 'center' },
+  bar: {
+    minHeight: 56,
+    paddingHorizontal: 4,
+    // Only shows with large text, when two lines are taller than the bar.
+    paddingVertical: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
   text: { flex: 1 },
   afterLeading: { paddingLeft: 10 },
   first: { paddingLeft: 16 },

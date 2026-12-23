@@ -40,6 +40,7 @@ import { font, useTheme } from '../theme.ts';
 import { useRoomVoice } from '../voice/hooks.ts';
 import { CallStage, useStageSize } from '../voice/ui/CallStage.tsx';
 import { PeoplePhotos, PeopleStrip } from '../voice/ui/PeopleStrip.tsx';
+import { MicQuestion } from '../voice/ui/MicQuestion.tsx';
 import { PersonSheet } from '../voice/ui/PersonSheet.tsx';
 import {
   CameraButton,
@@ -615,6 +616,7 @@ export function RoomScreen({
         {sheet === 'stop' && watch ? (
           <StopSheet waiting={watch.viewers?.queueLength ?? 0} onClose={closeSheet} />
         ) : null}
+        <MicQuestion />
       </SheetClearContext.Provider>
     </AvatarSourceProvider>
   );

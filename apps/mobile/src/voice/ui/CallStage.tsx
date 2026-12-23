@@ -241,7 +241,9 @@ export function PersonTile({
         </View>
       )}
       <View style={styles.label}>
-        <Text numberOfLines={1} style={styles.name}>
+        {/* The tile does not grow with the text: a larger name would cover the face. The list of
+            people has it at full size. */}
+        <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={styles.name}>
           {name}
         </Text>
         {off ? (

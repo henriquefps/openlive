@@ -23,6 +23,7 @@ import { useVideoTheme, VIDEO } from '../../player/colors.ts';
 import { font, radius, useTheme } from '../../theme.ts';
 import { openAppSettings, voice as nativeVoice } from '../../voice-native/index.ts';
 import type { RoomVoice } from '../hooks.ts';
+import { requestCamera } from '../../voice-native/native.ts';
 import { voiceSessions } from '../host.ts';
 import type { PhoneVoiceState } from '../phone-voice.ts';
 import { pttPressed, type PttEvent } from '../rules.ts';
@@ -78,8 +79,9 @@ export function useVoiceUi(v: RoomVoice): VoiceUi {
           on: camera.phase !== 'off',
           disabled: !c.joined || camera.phase === 'starting',
           toggle: () => {
-            if (allowed) void cameraClient.toggle();
-            else setRefused(true);
+            if (!allowed) setRefused(true);
+            else if (camera.phase !== 'off') cameraClient.turnOff();
+            else void requestCamera().then(() => cameraClient.turnOn());
           },
         }
       : null,

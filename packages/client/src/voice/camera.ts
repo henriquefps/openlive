@@ -205,6 +205,8 @@ export class CameraClient<T extends MediaTrackLike = MediaTrackLike> {
   private publication: Publication<T> | null = null;
   /** The person wants the camera on: published again after a reconnect or a session reset. */
   private wanted = false;
+  /** The others' cameras are on screen, or could be: false pulls none of them. */
+  private watching = true;
   /** Bumped by every stop: async work started before it must not touch the new state. */
   private generation = 0;
   private publishing = false;
@@ -326,6 +328,16 @@ export class CameraClient<T extends MediaTrackLike = MediaTrackLike> {
     this.set({ network });
     void this.applySendLayers();
     this.applyLayers();
+    void this.syncPulls();
+  }
+
+  /**
+   * Whether anyone can see the others' cameras. The phone app says false while it is away: none is
+   * received then, and they are pulled again when it is back. This camera and the voice go on.
+   */
+  setWatching(watching: boolean): void {
+    if (watching === this.watching) return;
+    this.watching = watching;
     void this.syncPulls();
   }
 
@@ -552,7 +564,7 @@ export class CameraClient<T extends MediaTrackLike = MediaTrackLike> {
         this.media.link(this.links(voice));
         // A bad network pulls no camera at all: voice first.
         const wanted =
-          this.state.network === 'bad'
+          this.state.network === 'bad' || !this.watching
             ? []
             : voice.cameras.filter((c) => c.userId !== voice.selfId);
         const gone = [...this.pulled.keys()].filter((id) => !wanted.some((c) => c.trackId === id));

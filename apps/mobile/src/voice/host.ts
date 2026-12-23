@@ -68,6 +68,15 @@ export function registerRoom(roomId: string, link: RoomLink): void {
 // In voice, the pings and the reconnection go on with the app away.
 voiceSessions.subscribe(() => holdTimers('voice', voiceSessions.getState().active !== null));
 
+// The others' cameras are received only while the app is on screen. Android's window does not count:
+// it shows the stream (ADR 0062). Whoever hosts the server pays for every camera sent.
+const watchCameras = () =>
+  voiceSessions
+    .getState()
+    .active?.parts.camera.setWatching((AppState.currentState ?? 'active') === 'active');
+voiceSessions.subscribe(watchCameras);
+AppState.addEventListener('change', watchCameras);
+
 // Voice keeps its room socket and SFU sessions with the screen locked or another app in front
 // (the foreground service holds the process); coming back to the front asks a socket that gave up
 // waiting to try at once (rules.ts).

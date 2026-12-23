@@ -12,9 +12,13 @@ export interface Confirmation {
   message: string;
   /** The verb of the button, never "OK". */
   action: string;
+  /** The other button, when it is not "Cancel". */
+  cancel?: string;
   /** Default true: the button is red. */
   destructive?: boolean;
   onConfirm: () => void;
+  /** Answered no, or closed without an answer. */
+  onCancel?: () => void;
 }
 
 /** The kit's confirm dialog: a grouped sheet, cancel first. `null` closes it. */
@@ -29,11 +33,19 @@ export function ConfirmSheet({
   const { colors } = useTheme();
   if (!confirmation) return null;
   const { title, message, action, destructive = true, onConfirm } = confirmation;
+  const cancel = () => {
+    onClose();
+    confirmation.onCancel?.();
+  };
   return (
-    <Sheet grouped open onClose={onClose} title={title}>
+    <Sheet grouped open onClose={cancel} title={title}>
       <Text style={[styles.message, { color: colors.foreground }]}>{message}</Text>
       <View style={styles.actions}>
-        <Button label={t('common.cancel')} variant="outline" onPress={onClose} />
+        <Button
+          label={confirmation.cancel ?? t('common.cancel')}
+          variant="outline"
+          onPress={cancel}
+        />
         <Button
           label={action}
           variant={destructive ? 'destructive' : 'default'}
