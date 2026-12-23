@@ -107,7 +107,8 @@ one screen (below).
       end of the chosen one. `SwitchRow`: the whole row toggles. Rows draw their own hairlines.
       `truncate` ends a name people typed in "…"; other text wraps.
     - `Sheet` with `grouped`: a handle and groups on the background; `leading` puts a photo by the title.
-    - `ConfirmSheet`: the question before something hard to undo, cancel first.
+    - `ConfirmSheet`: a question, the way out first: before something hard to undo (red), or why the app needs the
+      microphone.
     - `IconButton`: a 24 px icon in a 48 px target (44 where several share a row).
     - See them all in a development build: `adb shell am start -a android.intent.action.VIEW -d openlive://debug/kit`
       (`src/screens/KitGalleryScreen.tsx`).
@@ -309,8 +310,9 @@ the call's controls.
   open, a strip (`ui/PeopleStrip.tsx`): you, cameras, photos; whoever speaks out of sight waits at its
   right edge.
 - **Background** (`rules.ts`): voice keeps the room socket and SFU sessions with the screen locked
-  or another app in front; only the player's watch slot is released. The camera is closed when the
-  app leaves the front (Android takes it away anyway). Coming back, or a Wi-Fi / cellular change,
+  or another app in front; the player's watch slot is released, and the others' cameras are not
+  received (`setWatching`). The camera is closed when the app leaves the front (Android takes it
+  away anyway). Coming back, or a Wi-Fi / cellular change,
   retries a socket that was waiting at once; the SFU session replaces itself and voice publishes
   again.
 - **Watching while in voice.** The audio mode stays `communication` (echo cancellation) and the

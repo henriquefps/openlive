@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createContext, type ReactNode, useContext, useMemo, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import logo from '../../assets/icon.png';
@@ -11,12 +11,10 @@ import { Badge } from './ui/Badge.tsx';
 import { Button } from './ui/Button.tsx';
 import { Card } from './ui/Card.tsx';
 import { EmptyState } from './ui/EmptyState.tsx';
-import { Eyebrow } from './ui/Eyebrow.tsx';
 import { Group } from './ui/Group.tsx';
 import { refreshControl } from './ui/GroupedPage.tsx';
 import { Field } from './ui/Input.tsx';
 import { PageHeader } from './ui/PageHeader.tsx';
-import { Switch } from './ui/Switch.tsx';
 
 // Kept for the screens (and the voice UI) that import them from here; the kit is in ./ui/.
 export { Badge, Button, Card, Field, Group };
@@ -174,7 +172,12 @@ export function Avatar({
     ) : (
       <View style={[box, styles.avatar, { backgroundColor: colors.muted }]}>
         <Text
-          style={[styles.avatarLetter, { color: colors.mutedForeground, fontSize: size * 0.42 }]}
+          // The disc does not grow with the phone's text size: a larger letter would be cut.
+          allowFontScaling={false}
+          style={[
+            styles.avatarLetter,
+            { color: colors.mutedForeground, fontSize: Math.max(12, size * 0.42) },
+          ]}
         >
           {name.trim().slice(0, 1).toUpperCase()}
         </Text>
@@ -195,15 +198,6 @@ export function Avatar({
       }}
     >
       {face}
-    </View>
-  );
-}
-
-/** An Eyebrow with room above it, for the screens that are not a GroupedPage yet. */
-export function SectionLabel({ children }: { children: ReactNode }) {
-  return (
-    <View style={styles.sectionLabel}>
-      <Eyebrow>{children}</Eyebrow>
     </View>
   );
 }
@@ -239,79 +233,7 @@ export function Empty({ title, hint }: { title: string; hint?: string | undefine
   return <EmptyState title={title} description={hint} />;
 }
 
-/** The switch of a row, in the olive primary. */
-export function Toggle({
-  value,
-  onValueChange,
-  label,
-}: {
-  value: boolean;
-  onValueChange: (next: boolean) => void;
-  label: string;
-}) {
-  return <Switch label={label} value={value} onValueChange={onValueChange} />;
-}
-
-/** A few options in a row, one selected (the web's toggle group). */
-export function Segmented<T extends string>({
-  options,
-  value,
-  onChange,
-}: {
-  options: readonly { value: T; label: string; icon?: ReactNode }[];
-  value: T;
-  onChange: (next: T) => void;
-}) {
-  const { colors } = useTheme();
-  return (
-    <View style={styles.segmented}>
-      {options.map((option) => {
-        const selected = option.value === value;
-        return (
-          <Pressable
-            key={option.value}
-            accessibilityRole="radio"
-            accessibilityState={{ selected }}
-            onPress={() => onChange(option.value)}
-            style={[
-              styles.segment,
-              {
-                backgroundColor: selected ? colors.primary : colors.card,
-                borderColor: selected ? colors.primary : colors.border,
-              },
-            ]}
-          >
-            <Text
-              style={[
-                styles.segmentText,
-                { color: selected ? colors.primaryForeground : colors.foreground },
-              ]}
-              numberOfLines={1}
-            >
-              {option.label}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
-export function Row({ children }: { children: ReactNode }) {
-  return <View style={styles.row}>{children}</View>;
-}
-
 const styles = StyleSheet.create({
-  segmented: { flexDirection: 'row', gap: 6 },
-  segment: {
-    minHeight: 36,
-    paddingHorizontal: 12,
-    borderRadius: radius.control,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  segmentText: { fontFamily: font.medium, fontSize: 14 },
   screen: { flex: 1 },
   header: { paddingHorizontal: 12, paddingTop: 8, paddingBottom: 4, gap: 4 },
   backRow: { flexDirection: 'row', alignItems: 'center', gap: 2 },
@@ -347,8 +269,6 @@ const styles = StyleSheet.create({
   },
   text: { fontFamily: font.regular, fontSize: 15, lineHeight: 21 },
   heading: { fontFamily: font.semibold, fontSize: 18 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  sectionLabel: { marginTop: 6 },
   liveDot: { width: 8, height: 8, borderRadius: 4 },
   badge: {
     minWidth: 22,

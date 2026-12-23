@@ -3,28 +3,21 @@ import { isManager, type Member, type Room, type Space } from '@openlive/client'
 import type { Role, RoomCapabilities } from '@openlive/protocol';
 import {
   Archive,
+  ClockCounterClockwise,
   DotsThreeVertical,
   Key,
   Plus,
   ShareNetwork,
   SlidersHorizontal,
   Users,
+  X,
 } from 'phosphor-react-native';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Share, StyleSheet, Text } from 'react-native';
+import { Avatar, Banner, Button } from '../../components/ui.tsx';
 import {
-  Avatar,
-  Banner,
-  Body,
-  Button,
-  Card,
-  Row,
-  SectionLabel,
-  Segmented,
-  Toggle,
-} from '../../components/ui.tsx';
-import {
+  ChoiceRow,
   type Confirmation,
   ConfirmSheet,
   Group,
@@ -32,6 +25,7 @@ import {
   ListRow,
   Sheet,
   Skeleton,
+  SwitchRow,
 } from '../../components/ui/index.ts';
 import { toast } from '../../notices/notify.ts';
 import { useScope } from '../../queries.ts';
@@ -55,12 +49,13 @@ import {
 import { ceilingOf, type Template, TEMPLATES } from '../../lib/capabilities.ts';
 import { font, useTheme } from '../../theme.ts';
 import { TemplatePicker } from '../space/RoomsSection.tsx';
-import { ErrorLine, Labeled, QueryFailure, SwitchRow, useErrorToast } from '../space/shared.tsx';
+import { ErrorLine, QueryFailure, useErrorToast } from '../space/shared.tsx';
 
-type View_ = 'menu' | 'features' | 'access';
+type View_ = 'menu' | 'features' | 'access' | 'close';
 const MENU: View_ = 'menu';
 const FEATURES: View_ = 'features';
 const ACCESS: View_ = 'access';
+const CLOSE: View_ = 'close';
 
 /**
  * The three dots of the room, in its header and in the line under the video: who is here, the quick
@@ -144,12 +139,7 @@ export function RoomMenu({
           ) : null}
         </Group>
         {room && menu ? (
-          <RoomActions
-            origin={origin}
-            room={room}
-            menu={menu}
-            onClosed={() => (close(), onClosed())}
-          />
+          <RoomActions origin={origin} room={room} menu={menu} onAsk={() => setView(CLOSE)} />
         ) : null}
       </Sheet>
       {room && menu?.features ? (
@@ -165,42 +155,35 @@ export function RoomMenu({
       {room && menu?.access ? (
         <AccessSheet open={view === ACCESS} onClose={close} origin={origin} room={room} />
       ) : null}
+      {room && menu?.close ? (
+        <CloseQuestion
+          open={view === CLOSE}
+          onClose={close}
+          origin={origin}
+          room={room}
+          onClosed={onClosed}
+        />
+      ) : null}
     </>
   );
 }
 
-/** The quick room's code to share, and archiving or ending the room. */
+/** The quick room's code to share, and the row that archives or ends the room. */
 function RoomActions({
   origin,
   room,
   menu,
-  onClosed,
+  onAsk,
 }: {
   origin: string;
   room: Room;
   menu: ReturnType<typeof roomMenu>;
-  onClosed: () => void;
+  /** Archiving or ending was tapped: the question takes the menu's place. */
+  onAsk: () => void;
 }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const actions = useRoomActions(origin, room);
-  const errorToast = useErrorToast();
-  const kind = room.kind === 'quick' ? 'end' : 'archive';
-  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const share = (message: string) => void Share.share({ message }).catch(() => {});
-
-  const ask = () =>
-    setConfirmation({
-      title: t(`room.${kind}.title`, { name: room.name }),
-      message: t(`room.${kind}.description`),
-      action: t(`room.${kind}.action`),
-      onConfirm: () =>
-        actions.close.mutate(undefined, {
-          onSuccess: () => (toast(t(`mobile.room.${kind}Done`)), onClosed()),
-          onError: errorToast,
-        }),
-    });
-
   return (
     <>
       {menu.code && room.code ? (
@@ -225,15 +208,46 @@ function RoomActions({
           <ListRow
             icon={Archive}
             tone="destructive"
-            title={t(`mobile.room.${kind}Action`)}
-            disabled={actions.close.isPending}
-            onPress={ask}
+            title={t(`mobile.room.${closeKind(room)}Action`)}
+            onPress={onAsk}
           />
         </Group>
       ) : null}
-      <ConfirmSheet confirmation={confirmation} onClose={() => setConfirmation(null)} />
     </>
   );
+}
+
+const closeKind = (room: Room) => (room.kind === 'quick' ? 'end' : 'archive');
+
+/** "Archive Movie night?", or "End ...?" for a quick room. */
+function CloseQuestion({
+  open,
+  onClose,
+  origin,
+  room,
+  onClosed,
+}: {
+  open: boolean;
+  onClose: () => void;
+  origin: string;
+  room: Room;
+  onClosed: () => void;
+}) {
+  const { t } = useTranslation();
+  const actions = useRoomActions(origin, room);
+  const errorToast = useErrorToast();
+  const kind = closeKind(room);
+  const confirmation: Confirmation = {
+    title: t(`room.${kind}.title`, { name: room.name }),
+    message: t(`room.${kind}.description`),
+    action: t(`room.${kind}.action`),
+    onConfirm: () =>
+      actions.close.mutate(undefined, {
+        onSuccess: () => (toast(t(`mobile.room.${kind}Done`)), onClosed()),
+        onError: errorToast,
+      }),
+  };
+  return <ConfirmSheet confirmation={open ? confirmation : null} onClose={onClose} />;
 }
 
 function FeaturesSheet({
@@ -276,6 +290,7 @@ function FeaturesSheet({
 
   return (
     <Sheet
+      grouped
       open={open}
       onClose={close}
       title={t('room.features.title')}
@@ -293,43 +308,42 @@ function FeaturesSheet({
       />
       {value.text ? (
         <>
-          <Labeled
-            label={t('chat.settings.retention')}
-            hint={
-              quick
-                ? t('chat.retention.quick')
-                : chat.retention === 0
-                  ? t('chat.settings.noHistoryHint')
-                  : t('chat.settings.retentionHint')
-            }
-          >
-            {quick ? null : (
-              <Segmented
-                options={RETENTION_OPTIONS.filter(
-                  (d) => d <= chatCeiling || d === chat.retention,
-                ).map((d) => ({
-                  value: String(d),
-                  label:
-                    d === 0 ? t('chat.settings.noHistory') : t('chat.settings.days', { count: d }),
-                }))}
-                value={String(chat.retention)}
-                onChange={(v) => {
-                  const days = RETENTION_OPTIONS.find((d) => String(d) === v);
-                  if (days !== undefined) setChat({ ...chat, retention: days });
-                }}
-              />
-            )}
-          </Labeled>
-          <SwitchRow
-            label={t('chat.settings.guestsCanWrite')}
-            hint={t('chat.settings.guestsCanWriteHint')}
-          >
-            <Toggle
-              label={t('chat.settings.guestsCanWrite')}
+          {quick ? (
+            <Group title={t('chat.settings.retention')}>
+              <ListRow icon={ClockCounterClockwise} title={t('chat.retention.quick')} />
+            </Group>
+          ) : (
+            <Group
+              title={t('chat.settings.retention')}
+              footnote={t(
+                chat.retention === 0
+                  ? 'chat.settings.noHistoryHint'
+                  : 'chat.settings.retentionHint',
+              )}
+              accessibilityRole="radiogroup"
+            >
+              {RETENTION_OPTIONS.filter((d) => d <= chatCeiling || d === chat.retention).map(
+                (d) => (
+                  <ChoiceRow
+                    key={d}
+                    title={
+                      d === 0 ? t('chat.settings.noHistory') : t('chat.settings.days', { count: d })
+                    }
+                    selected={d === chat.retention}
+                    onSelect={() => setChat({ ...chat, retention: d })}
+                  />
+                ),
+              )}
+            </Group>
+          )}
+          <Group>
+            <SwitchRow
+              title={t('chat.settings.guestsCanWrite')}
+              description={t('chat.settings.guestsCanWriteHint')}
               value={chat.guestsCanWrite}
               onValueChange={(on) => setChat({ ...chat, guestsCanWrite: on })}
             />
-          </SwitchRow>
+          </Group>
         </>
       ) : null}
       {endsStreams(stored, value, liveStreams) ? (
@@ -368,6 +382,7 @@ function AccessSheet({
   const { t } = useTranslation();
   return (
     <Sheet
+      grouped
       open={open}
       onClose={onClose}
       title={t('room.access.title', { name: room.name })}
@@ -381,6 +396,7 @@ function AccessSheet({
 /** The web's AccessList: who has a grant (guests can get the stream permission) and who to add. */
 function AccessList({ origin, room }: { origin: string; room: Room }) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   const access = useRoomAccess(origin, room.id);
   const members = useMembers(origin, room.spaceId);
   const actions = useRoomActions(origin, room);
@@ -403,67 +419,70 @@ function AccessList({ origin, room }: { origin: string; room: Room }) {
   return (
     <>
       <ErrorLine error={actions.grant.error ?? actions.revoke.error} />
-      <SectionLabel>{t('room.access.granted')}</SectionLabel>
-      {granted.length === 0 ? <Body muted>{t('room.access.none')}</Body> : null}
-      {granted.map((entry) => {
-        const member = byId.get(entry.userId);
-        const name = member?.displayName ?? t('room.access.roomGuest');
-        // Members stream anyway; the per-room stream permission is for guests.
-        const guest = !member || member.role === 'guest';
-        return (
-          <Card key={entry.userId}>
-            <Row>
-              <Avatar name={name} url={member?.avatarUrl ?? null} size={32} />
-              <Text style={[styles.name, styles.grow]} numberOfLines={1}>
-                {name}
-              </Text>
-              <Button
-                label={t('room.access.revoke')}
-                accessibilityLabel={t('room.access.revokeLabel', { name })}
-                variant="outline"
-                compact
-                disabled={busy}
-                onPress={() => actions.revoke.mutate(entry.userId)}
+      <Group title={t('room.access.granted')} leadingSize={granted.length > 0 ? 36 : 20}>
+        {granted.length === 0 ? <ListRow icon={Users} title={t('room.access.none')} /> : null}
+        {granted.map((entry) => {
+          const member = byId.get(entry.userId);
+          const name = member?.displayName ?? t('room.access.roomGuest');
+          // Members stream anyway; the per-room stream permission is for guests.
+          const guest = !member || member.role === 'guest';
+          return (
+            <Fragment key={entry.userId}>
+              <ListRow
+                leading={<Avatar name={name} url={member?.avatarUrl ?? null} size={36} />}
+                title={name}
+                description={member ? t(`roles.${member.role}`) : undefined}
+                truncate="title"
+                trailing={
+                  <IconButton
+                    icon={X}
+                    size={44}
+                    color={colors.mutedForeground}
+                    label={t('room.access.revokeLabel', { name })}
+                    disabled={busy}
+                    onPress={() => actions.revoke.mutate(entry.userId)}
+                  />
+                }
               />
-            </Row>
-            {guest ? (
-              <SwitchRow label={t('room.access.canStream')}>
-                <Toggle
-                  label={t('room.access.canStream')}
+              {guest ? (
+                <SwitchRow
+                  inset
+                  title={t('room.access.canStream')}
+                  accessibilityLabel={`${name}, ${t('room.access.canStream')}`}
                   value={entry.canStream}
                   onValueChange={(canStream) =>
                     !busy &&
                     actions.grant.mutate({ userId: entry.userId, canView: true, canStream })
                   }
                 />
-              </SwitchRow>
-            ) : null}
-          </Card>
-        );
-      })}
+              ) : null}
+            </Fragment>
+          );
+        })}
+      </Group>
       {candidates.length > 0 ? (
-        <>
-          <SectionLabel>{t('room.access.add')}</SectionLabel>
+        <Group title={t('room.access.add')} leadingSize={36}>
           {candidates.map((member) => (
-            <Card key={member.userId}>
-              <Row>
-                <Avatar name={member.displayName} url={member.avatarUrl} size={32} />
-                <Text style={[styles.name, styles.grow]} numberOfLines={1}>
-                  {member.displayName}
-                </Text>
-                <Button
-                  label={t('room.access.grant')}
-                  accessibilityLabel={t('room.access.grantLabel', { name: member.displayName })}
-                  variant="outline"
-                  compact
-                  icon={<Plus size={16} />}
+            <ListRow
+              key={member.userId}
+              leading={<Avatar name={member.displayName} url={member.avatarUrl} size={36} />}
+              title={member.displayName}
+              description={t(`roles.${member.role}`)}
+              truncate="title"
+              trailing={
+                <IconButton
+                  icon={Plus}
+                  size={44}
+                  weight="bold"
+                  color={colors.primary}
+                  label={t('room.access.grantLabel', { name: member.displayName })}
                   disabled={actions.grant.isPending}
                   onPress={() => actions.grant.mutate({ userId: member.userId, canView: true })}
                 />
-              </Row>
-            </Card>
+              }
+            />
           ))}
-        </>
+        </Group>
       ) : null}
     </>
   );
@@ -477,6 +496,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     padding: 12,
   },
-  grow: { flex: 1 },
-  name: { fontFamily: font.medium, fontSize: 15 },
 });

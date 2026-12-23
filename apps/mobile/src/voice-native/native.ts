@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { requireOptionalNativeModule } from 'expo';
-import { Alert, Linking, PermissionsAndroid, Platform, type Permission } from 'react-native';
-import { dialogs } from '../lib/dialogs.ts';
+import { Linking, PermissionsAndroid, Platform, type Permission } from 'react-native';
 import i18n from '../i18n/index.ts';
+import { micQuestion } from '../voice/mic-question.ts';
 import type {
   ActiveRoute,
   NativeEvent,
@@ -116,44 +116,29 @@ export const androidPermissions: PermissionsApi = {
   },
 
   explainMic: () =>
-    new Promise<boolean>((answer) => {
-      const closed = dialogs.opened();
-      const resolve = (yes: boolean) => {
-        closed();
-        answer(yes);
-      };
-      Alert.alert(
-        i18n.t('voice.permission.title'),
-        i18n.t('voice.permission.message'),
-        [
-          {
-            text: i18n.t('voice.permission.notNow'),
-            style: 'cancel',
-            onPress: () => resolve(false),
-          },
-          { text: i18n.t('voice.permission.continue'), onPress: () => resolve(true) },
-        ],
-        { cancelable: true, onDismiss: () => resolve(false) },
-      );
-    }),
+    new Promise<boolean>((resolve) =>
+      micQuestion.ask({
+        title: i18n.t('voice.permission.title'),
+        message: i18n.t('voice.permission.message'),
+        action: i18n.t('voice.permission.continue'),
+        cancel: i18n.t('voice.permission.notNow'),
+        destructive: false,
+        onConfirm: () => resolve(true),
+        onCancel: () => resolve(false),
+      }),
+    ),
 
   openSettings: () => void Linking.openSettings(),
 };
 
 /** The system will not ask again: says so and offers the app's settings. */
 export function explainBlockedMic(): void {
-  const closed = dialogs.opened();
-  const openSettings = () => {
-    closed();
-    androidPermissions.openSettings();
-  };
-  Alert.alert(
-    i18n.t('voice.permission.title'),
-    i18n.t('voice.permission.blockedMessage'),
-    [
-      { text: i18n.t('voice.permission.notNow'), style: 'cancel', onPress: closed },
-      { text: i18n.t('voice.permission.openSettings'), onPress: openSettings },
-    ],
-    { cancelable: true, onDismiss: closed },
-  );
+  micQuestion.ask({
+    title: i18n.t('voice.permission.title'),
+    message: i18n.t('voice.permission.blockedMessage'),
+    action: i18n.t('voice.permission.openSettings'),
+    cancel: i18n.t('voice.permission.notNow'),
+    destructive: false,
+    onConfirm: androidPermissions.openSettings,
+  });
 }

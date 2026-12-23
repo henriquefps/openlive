@@ -7,7 +7,7 @@ import * as NavigationBar from 'expo-navigation-bar';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BackHandler, Linking, View } from 'react-native';
+import { BackHandler, Linking } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { BUSTER, persister, queryClient, wireQueryEnvironment } from './cache/client.ts';
 import { MAX_AGE_MS, pruneUnknown } from './lib/cache.ts';
@@ -314,7 +314,9 @@ function Navigator() {
   return (
     <>
       <StatusBar style={dark ? 'light' : 'dark'} />
-      <View style={{ flex: 1, backgroundColor: colors.background }}>{screen}</View>
+      {/* A provider of its own: over the mini player the screen no longer touches the bottom edge,
+          and must not leave room for the system bar there. */}
+      <SafeAreaProvider style={{ backgroundColor: colors.background }}>{screen}</SafeAreaProvider>
       <MiniPlayer
         onOpenRoom={(room) =>
           push(roomRoute(room.origin, room.spaceId, room.roomId, room.roomName))

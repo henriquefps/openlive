@@ -22,6 +22,8 @@ import { font, radius, useTheme } from '../../theme.ts';
 // scrolls sideways, and the sheet to switch while watching.
 
 const COVER = 'cover';
+/** The width of the card of another live stream, at the usual text size. */
+const CARD = 264;
 
 /** Where a server's previews load from: they need the app token. */
 export interface PreviewSource {
@@ -164,6 +166,9 @@ export function MoreStreams({
 }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const { width, fontScale } = useWindowDimensions();
+  // Wider with large text, so that the names still fit beside the picture.
+  const cardWidth = Math.min(CARD * Math.max(1, fontScale), width - 16);
   return (
     <ScrollView
       horizontal
@@ -181,6 +186,7 @@ export function MoreStreams({
             onPress={() => onWatch(card)}
             style={({ pressed }) => [
               styles.card,
+              { width: cardWidth },
               { backgroundColor: colors.card, borderColor: colors.border },
               pressed && { opacity: 0.7 },
             ]}
@@ -238,6 +244,8 @@ export function MoreButton({
   const { t } = useTranslation();
   const { colors } = useTheme();
   const color = onVideo ? VIDEO.foreground : colors.foreground;
+  // With large text the word would leave no room for the streamer's name beside it.
+  const short = useWindowDimensions().fontScale > 1.3;
   if (count === 0) return null;
   return (
     <Pressable
@@ -253,7 +261,9 @@ export function MoreButton({
       ]}
     >
       <Broadcast size={18} color={color} />
-      <Text style={[styles.action, { color }]}>{t('mobile.room.moreLive', { count })}</Text>
+      <Text style={[styles.action, { color }]}>
+        {short ? count : t('mobile.room.moreLive', { count })}
+      </Text>
     </Pressable>
   );
 }
@@ -391,7 +401,6 @@ const styles = StyleSheet.create({
   more: { flexGrow: 0 },
   moreRow: { gap: 6, paddingHorizontal: 8, paddingBottom: 8 },
   card: {
-    width: 264,
     minHeight: 60,
     flexDirection: 'row',
     alignItems: 'center',

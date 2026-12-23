@@ -3,7 +3,7 @@ import type { Space } from '@openlive/client';
 import { ArrowClockwise, WarningCircle } from 'phosphor-react-native';
 import { type ComponentProps, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { Group, type GroupedPage, ListRow } from '../../components/ui/index.ts';
 import { errorText } from '../../i18n/errors.ts';
 import { isUnauthenticated } from '../../lib/api.ts';
@@ -56,48 +56,6 @@ export function Hint({ children }: { children: string }) {
   return <Text style={[styles.hint, { color: colors.mutedForeground }]}>{children}</Text>;
 }
 
-/** A label with an optional hint under a control. */
-export function Labeled({
-  label,
-  hint,
-  children,
-}: {
-  label: string;
-  hint?: string | undefined;
-  children: React.ReactNode;
-}) {
-  const { colors } = useTheme();
-  return (
-    <View style={styles.labeled}>
-      <Text style={[styles.label, { color: colors.foreground }]}>{label}</Text>
-      {children}
-      {hint ? <Hint>{hint}</Hint> : null}
-    </View>
-  );
-}
-
-/** A label and hint at the left, a control (a switch) at the right, for the room's menu. */
-export function SwitchRow({
-  label,
-  hint,
-  children,
-}: {
-  label: string;
-  hint?: string | undefined;
-  children: React.ReactNode;
-}) {
-  const { colors } = useTheme();
-  return (
-    <View style={styles.switchRow}>
-      <View style={styles.switchText}>
-        <Text style={[styles.label, { color: colors.foreground }]}>{label}</Text>
-        {hint ? <Hint>{hint}</Hint> : null}
-      </View>
-      {children}
-    </View>
-  );
-}
-
 export function ErrorLine({ error }: { error: unknown }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -111,8 +69,4 @@ export function ErrorLine({ error }: { error: unknown }) {
 
 const styles = StyleSheet.create({
   hint: { fontFamily: font.regular, fontSize: 13, lineHeight: 18 },
-  labeled: { gap: 6 },
-  label: { fontFamily: font.medium, fontSize: 14 },
-  switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  switchText: { flex: 1, gap: 2 },
 });

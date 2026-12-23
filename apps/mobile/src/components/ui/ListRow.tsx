@@ -53,7 +53,7 @@ function RowFrame({
   onPress?: (() => void) | undefined;
   /** What sits at the right end. */
   children?: ReactNode;
-} & Pick<AccessibilityProps, 'accessibilityRole' | 'accessibilityState'>) {
+} & Pick<AccessibilityProps, 'accessibilityRole' | 'accessibilityState' | 'accessibilityLabel'>) {
   const { colors } = useTheme();
   const leadingSize = useContext(LeadingSizeContext);
   const color =
@@ -202,11 +202,22 @@ export function ChoiceRow({
 export function SwitchRow({
   value,
   onValueChange,
+  accessibilityLabel,
+  inset = false,
   ...row
-}: RowText & { value: boolean; onValueChange: (next: boolean) => void }) {
+}: RowText & {
+  value: boolean;
+  onValueChange: (next: boolean) => void;
+  /** Whose switch it is, when the title alone does not say. */
+  accessibilityLabel?: string;
+  /** Belongs to the row above: starts where that row's text does. */
+  inset?: boolean;
+}) {
   return (
     <RowFrame
       {...row}
+      {...(accessibilityLabel ? { accessibilityLabel } : {})}
+      start={inset ? <View /> : null}
       onPress={() => onValueChange(!value)}
       accessibilityRole="switch"
       accessibilityState={{ checked: value }}
