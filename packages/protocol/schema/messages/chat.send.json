@@ -40,6 +40,15 @@
           "minLength": 1,
           "maxLength": 64,
           "description": "Chosen by the sending tab to match its optimistic copy; echoed in the chat.message that answers it."
+        },
+        "mentions": {
+          "type": "array",
+          "maxItems": 50,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "../common.json#/$defs/Id"
+          },
+          "description": "Since 1.28: the people the writer picked from the list (chat.people). Decides whom an @name means when several people share it; an id whose @name is not in the text counts for nothing."
         }
       },
       "required": ["text", "clientId"],

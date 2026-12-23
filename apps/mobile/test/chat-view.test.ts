@@ -7,7 +7,6 @@ import {
   canEdit,
   chatPeople,
   insertMention,
-  mentionSuggestions,
   mentionsYou,
   messageActions,
   messageTime,
@@ -99,16 +98,6 @@ describe('mentions', () => {
       msg('m_2', 'u2'),
     ]);
     expect(people.map((p) => p.name)).toEqual(['Henrique', 'Ana Souza', 'Mariana', 'Gone']);
-  });
-
-  it('suggests names that start with the query first, never the reader', () => {
-    const people = chatPeople(members, []);
-    expect(mentionSuggestions(people, 'ana', 'me').map((p) => p.name)).toEqual([
-      'Ana Souza',
-      'Mariana',
-    ]);
-    expect(mentionSuggestions(people, 'hen', 'me')).toEqual([]);
-    expect(mentionSuggestions(people, '', 'me', 2)).toHaveLength(2);
   });
 
   it('replaces the typed @query with the name and puts the caret after it', () => {

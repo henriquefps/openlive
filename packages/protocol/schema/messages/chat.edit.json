@@ -37,6 +37,15 @@
           "minLength": 1,
           "maxLength": 8000,
           "description": "Plain text. Trimmed by the room; above 2,000 characters (code points) it answers chat_message_too_long."
+        },
+        "mentions": {
+          "type": "array",
+          "maxItems": 50,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "../common.json#/$defs/Id"
+          },
+          "description": "Since 1.28: the people the writer picked from the list (chat.people). Decides whom an @name means when several people share it; an id whose @name is not in the text counts for nothing."
         }
       },
       "required": ["messageId", "text"],

@@ -20,6 +20,7 @@ export * from './room/connection.ts';
 export * from './hub/connection.ts';
 export * from './space/connection.ts';
 export * from './chat/client.ts';
+export * from './chat/mentions.ts';
 export * from './player/source.ts';
 export * from './player/stats.ts';
 export * from './player/automatic.ts';

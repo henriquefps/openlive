@@ -81,7 +81,7 @@ export function welcome(
   options: { you?: You; settings?: RoomSettings; chat?: PayloadOf<'welcome'>['chat'] } = {},
 ) {
   socket.receive('welcome', {
-    protocol: { major: 1, minor: 20 },
+    protocol: { major: 1, minor: 28 },
     minProtocol: { major: 1, minor: 0 },
     serverTime: Date.now(),
     you: options.you ?? you(),

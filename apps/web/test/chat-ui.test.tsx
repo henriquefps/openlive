@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Member, You } from '@openlive/protocol';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useSyncExternalStore } from 'react';
 import { describe, expect, it } from 'vitest';
@@ -88,13 +88,55 @@ describe('ChatPanel', () => {
       within(list)
         .getAllByRole('option')
         .map((o) => o.textContent),
-    ).toEqual(['BBia', 'BBruno']);
+    ).toEqual(['BBiaIn the room', 'BBrunoIn the room']);
     expect(input).toHaveAttribute('aria-expanded', 'true');
     await user.keyboard('{ArrowDown}{Enter}');
     expect(input).toHaveValue('hi @Bruno ');
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     await user.keyboard('there{Enter}');
     expect(socket.last('chat.send').payload).toMatchObject({ text: 'hi @Bruno there' });
+  });
+
+  it('offers people who are away as the room finds them, and sends which one was picked', async () => {
+    const { socket, user } = renderPanel();
+    const input = screen.getByRole('combobox', { name: 'Message' });
+    await user.type(input, '@');
+    const asked = socket.last('chat.people');
+    expect(asked.payload).toEqual({ query: '' });
+    const caio = (userId: string, role: 'member' | 'guest', since: number) =>
+      ({ userId, displayName: 'Caio', role, present: false, since }) as const;
+    act(() =>
+      socket.receive(
+        'chat.peopleFound',
+        {
+          people: [
+            { userId: 'u_bia', displayName: 'Bia', role: 'member', present: true, since: 1 },
+            caio('u_c1', 'member', 1_767_268_800_000),
+            caio('u_c2', 'guest', 1_769_947_200_000),
+          ],
+          more: false,
+        },
+        asked.id,
+      ),
+    );
+    await user.type(input, 'ca');
+    // Everyone came with the first answer: the room is not asked again.
+    expect(socket.sent.filter((s) => s.type === 'chat.people')).toHaveLength(1);
+    const options = screen.getAllByRole('option').map((o) => o.textContent);
+    expect(options[0]).toMatch(/^CCaioMember, since Jan 1, 2026.*Away$/);
+    expect(options[1]).toMatch(/^CCaioGuest, since Feb 1, 2026.*Away$/);
+    await user.keyboard('{ArrowDown}{Enter}');
+    await user.keyboard('hi{Enter}');
+    expect(socket.last('chat.send').payload).toMatchObject({
+      text: '@Caio hi',
+      mentions: ['u_c2'],
+    });
+  });
+
+  it('highlights someone mentioned whom the reader never saw', () => {
+    const mentionNames = [{ userId: 'u_new', displayName: 'Nina Reis' }];
+    renderPanel([message(1, { text: 'ask @Nina Reis', mentions: ['u_new'], mentionNames })]);
+    expect(screen.getByText('@Nina Reis')).toHaveClass('text-primary');
   });
 
   it('edits and deletes your own message', async () => {

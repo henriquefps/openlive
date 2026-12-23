@@ -5,6 +5,9 @@ import {
   type ChatEntry,
   type ChatState,
   charCount,
+  mentionedPeople,
+  type MentionOption,
+  mentionOptions,
   unreadLabel,
 } from '@openlive/client';
 import type { Member, You } from '@openlive/protocol';
@@ -35,9 +38,7 @@ import { segments } from '../lib/chat-text.ts';
 import {
   chatPeople,
   insertMention,
-  mentioned,
   mentionsYou,
-  mentionSuggestions,
   messageActions,
   messageTime,
   newestFirst,
@@ -52,15 +53,31 @@ import { font, radius, useTheme } from '../theme.ts';
 import { Badge, Button, Group, IconButton, ListRow, Sheet } from './ui/index.ts';
 import { Avatar, Banner, Body } from './ui.tsx';
 
+const MAX_SUGGESTIONS = 5;
+
 /** What is being written, kept by the room while the panel comes and goes. */
 export interface Draft {
   get: () => string;
   set: (text: string) => void;
+  /** Whom the writer picked from the list: tells apart people with the same name. */
+  pick: (userId: string) => void;
+  /** The picks so far, which start again. */
+  takePicks: () => string[];
 }
 
 export function createDraft(): Draft {
   let text = '';
-  return { get: () => text, set: (next) => void (text = next) };
+  let picks: string[] = [];
+  return {
+    get: () => text,
+    set: (next) => void (text = next),
+    pick: (userId) => void picks.push(userId),
+    takePicks: () => {
+      const taken = picks;
+      picks = [];
+      return taken;
+    },
+  };
 }
 
 /**
@@ -211,7 +228,10 @@ export function ChatPanel({
           // Starting an edit starts a new box, with the message's text in it.
           key={editing?.id ?? 'new'}
           chat={chat}
+          found={state.found}
           people={people}
+          members={members}
+          locale={locale}
           selfId={selfId}
           online={online}
           editing={editing}
@@ -410,7 +430,7 @@ const MessageRow = memo(function MessageRow({
   const { t } = useTranslation();
   const { colors } = useTheme();
   const pieces = useMemo(
-    () => segments(message.text, mentioned(message, people)),
+    () => segments(message.text, mentionedPeople(message, people)),
     [message, people],
   );
   const toYou = mentionsYou(message, selfId);
@@ -493,7 +513,10 @@ const MessageRow = memo(function MessageRow({
 
 function Composer({
   chat,
+  found,
   people,
+  members,
+  locale,
   selfId,
   online,
   editing,
@@ -503,7 +526,10 @@ function Composer({
   onDone,
 }: {
   chat: ChatClient;
+  found: ChatState['found'];
   people: readonly Person[];
+  members: readonly Member[];
+  locale: string;
   selfId: string | null;
   online: boolean;
   editing: ChatEntry | null;
@@ -523,14 +549,22 @@ function Composer({
   }, [draft, editing, text]);
 
   const query = mentionQuery(text, caret);
-  const suggestions = query ? mentionSuggestions(people, query.query, selfId) : [];
+  const typed = query?.query ?? null;
+  useEffect(() => chat.suggest(typed), [chat, typed]);
+  const present = useMemo(() => new Set(members.map((m) => m.userId)), [members]);
+  const suggestions = query
+    ? mentionOptions(found, people, present, query.query, selfId, MAX_SUGGESTIONS)
+    : [];
+  // An edit's picks are its own; the draft keeps the others while the panel comes and goes.
+  const [ofEdit] = useState(createDraft);
+  const picks = editing ? ofEdit : draft;
   const empty = text.trim() === '';
   const blocked = empty || overLimit(text) || (!editing && !online) || (editing && !online);
 
   const submit = () => {
     if (blocked) return;
-    if (editing) chat.edit(editing.id, text);
-    else chat.send(text);
+    if (editing) chat.edit(editing.id, text, picks.takePicks());
+    else chat.send(text, picks.takePicks());
     setText('');
     setCaret(0);
     onDone();
@@ -540,9 +574,10 @@ function Composer({
     setCaret(0);
     onDone();
   };
-  const pick = (person: Person) => {
+  const pick = (person: MentionOption) => {
     const next = insertMention(text, caret, person.name);
     if (!next) return;
+    picks.pick(person.userId);
     setText(next.value);
     setCaret(next.caret);
   };
@@ -572,8 +607,24 @@ function Composer({
               style={styles.suggestion}
             >
               <Avatar name={p.name} url={p.avatarUrl} size={24} />
-              <Text style={[styles.body, { color: colors.foreground }]} numberOfLines={1}>
-                {p.name}
+              <View style={styles.grow}>
+                <Text style={[styles.body, { color: colors.foreground }]} numberOfLines={1}>
+                  {p.name}
+                </Text>
+                {p.twin ? (
+                  <Text style={[styles.meta, { color: colors.mutedForeground }]}>
+                    {t('chat.mentionTwin', {
+                      role: t(`roles.${p.twin.role}`),
+                      date: new Date(p.twin.since).toLocaleString(locale, {
+                        dateStyle: 'medium',
+                        timeStyle: 'short',
+                      }),
+                    })}
+                  </Text>
+                ) : null}
+              </View>
+              <Text style={[styles.meta, { color: colors.mutedForeground }]}>
+                {t(p.present ? 'chat.mentionHere' : 'chat.mentionAway')}
               </Text>
             </Pressable>
           ))}

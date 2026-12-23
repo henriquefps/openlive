@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openlive.invalid/protocol/v1/messages/chat.people.json",
+  "title": "ChatPeopleMessage",
+  "description": "Ask who can be mentioned in the room's text chat (since 1.28), while writing an @name. Needs the text capability and canWriteChat.",
+  "x-openlive": {
+    "phase": 6,
+    "channels": ["room"],
+    "from": ["web"],
+    "to": ["server"],
+    "replies": ["chat.peopleFound", "error"]
+  },
+  "type": "object",
+  "properties": {
+    "type": {
+      "const": "chat.people"
+    },
+    "id": {
+      "$ref": "../envelope.json#/$defs/MessageId"
+    },
+    "payload": {
+      "$ref": "#/$defs/ChatPeoplePayload"
+    }
+  },
+  "required": ["type", "payload"],
+  "additionalProperties": false,
+  "$defs": {
+    "ChatPeoplePayload": {
+      "title": "ChatPeoplePayload",
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "What was typed after the @; empty for everyone."
+        }
+      },
+      "required": ["query"],
+      "additionalProperties": false
+    }
+  }
+}

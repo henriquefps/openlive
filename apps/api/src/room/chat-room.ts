@@ -3,6 +3,7 @@ import {
   type ChatSummary,
   ErrorCode,
   type ErrorPayload,
+  type MentionName,
   type Message,
   type MessageId,
   type MessageType,
@@ -20,11 +21,14 @@ import {
   CHAT_UNREAD_CAP,
   charCount,
   DEFAULT_CHAT_RETENTION_DAYS,
+  mayMention,
   normalizeText,
   parseMentions,
   retentionMs,
+  searchPeople,
 } from './chat';
 import { ChatStore, messageId, seqOf, toMessage } from './chat-store';
+import type { Mentionable } from './mentionable';
 import type { Attachment } from './types';
 
 // The room's text chat (PLANO-VOZ-TEXTO-E-CAMERA.md 11, docs/PROTOCOL.md 7.6). The RoomDO owns the
@@ -38,6 +42,7 @@ export const CHAT_MESSAGES: ReadonlySet<MessageType> = new Set<MessageType>([
   'chat.delete',
   'chat.history',
   'chat.read',
+  'chat.people',
 ]);
 
 /** What a deleted account's messages become (DELETE /api/admin/users/:userId). */
@@ -55,6 +60,9 @@ export interface ChatHost {
   roleOf(userId: string): Role | null;
   /** The user wrote here for the first time: the Worker records it (account deletion). */
   recordAuthor(userId: string): Promise<void>;
+  /** Everyone who may enter the room now, or those of `userIds` who may (D1, ADR 0068). */
+  mentionable(userIds?: readonly string[]): Promise<Mentionable[]>;
+  presentIds(): ReadonlySet<string>;
   /** The hub notice for a mention, to the user's web tabs. */
   notifyMention(userId: string, authorId: string): Promise<void>;
   /** The push of a mention, to the phones and browsers of the people mentioned (ADR 0063, 0066). */
@@ -63,11 +71,31 @@ export interface ChatHost {
 
 type ChatMessageIn = Extract<
   Message,
-  { type: 'chat.send' | 'chat.edit' | 'chat.delete' | 'chat.history' | 'chat.read' }
+  {
+    type: 'chat.send' | 'chat.edit' | 'chat.delete' | 'chat.history' | 'chat.read' | 'chat.people';
+  }
 >;
+
+/** How long the list of who can be mentioned is kept: each reading is D1 rows per person. */
+const EVERYONE_TTL_MS = 60_000;
+/** D1 slower than this does not hold the chat up: only people the room has seen count then. */
+const EVERYONE_WAIT_MS = 3_000;
+const PEOPLE_MAX = 50;
+
+const inTime = <T>(work: Promise<T>): Promise<T> => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('D1 took too long')), EVERYONE_WAIT_MS);
+  });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+};
 
 export class RoomChat {
   readonly store: ChatStore;
+  /** Who can be mentioned, as last read. In memory: a room that sleeps reads it again. */
+  private everyone: { people: Mentionable[]; at: number } | null = null;
+  /** Writes wait for the one before: reading who is mentioned must not let a later one pass it. */
+  private writing: Promise<void> = Promise.resolve();
 
   constructor(
     sql: SqlStorage,
@@ -79,15 +107,17 @@ export class RoomChat {
   async onMessage(ws: WebSocket, me: Attachment, msg: ChatMessageIn): Promise<void> {
     switch (msg.type) {
       case 'chat.send':
-        return this.onSend(ws, me, msg.payload, msg.id);
+        return this.inOrder(() => this.onSend(ws, me, msg.payload, msg.id));
       case 'chat.edit':
-        return this.onEdit(ws, me, msg.payload, msg.id);
+        return this.inOrder(() => this.onEdit(ws, me, msg.payload, msg.id));
       case 'chat.delete':
-        return this.onDelete(ws, me, msg.payload.messageId, msg.id);
+        return this.inOrder(() => this.onDelete(ws, me, msg.payload.messageId, msg.id));
       case 'chat.history':
         return this.onHistory(ws, msg.payload, msg.id);
       case 'chat.read':
         return this.onRead(ws, me, msg.payload.messageId, msg.id);
+      case 'chat.people':
+        return this.onPeople(ws, me, msg.payload.query, msg.id);
     }
   }
 
@@ -129,6 +159,12 @@ export class RoomChat {
   /** Removed, banned or lost access: no longer mentionable here. */
   forget(userId: string): void {
     this.store.forgetPerson(userId);
+    this.accessChanged();
+  }
+
+  /** Someone may enter, or no longer may: who can be mentioned is read again. */
+  accessChanged(): void {
+    this.everyone = null;
   }
 
   /** The last connection left: with no history, the chat goes (PLANO-VOZ-TEXTO 11). */
@@ -168,15 +204,18 @@ export class RoomChat {
     return this.host.settings()?.chatRetentionDays ?? DEFAULT_CHAT_RETENTION_DAYS;
   }
 
-  /** The text to store, or null after sending the error. Also takes from the rate limit. */
-  private accept(ws: WebSocket, me: Attachment, raw: string, id?: MessageId): string | null {
+  private mayWrite(me: Attachment): boolean {
     const settings = this.host.settings();
-    const write = canWriteChatAs(
+    return canWriteChatAs(
       me.role,
       settings?.capabilities ?? STREAM_ONLY,
       settings?.guestsCanWrite ?? true,
-    );
-    if (!write.allowed) {
+    ).allowed;
+  }
+
+  /** The text to store, or null after sending the error. Also takes from the rate limit. */
+  private accept(ws: WebSocket, me: Attachment, raw: string, id?: MessageId): string | null {
+    if (!this.mayWrite(me)) {
       this.host.sendError(ws, { code: ErrorCode.ChatWriteNotAllowed }, id);
       return null;
     }
@@ -197,11 +236,95 @@ export class RoomChat {
     return text;
   }
 
-  private mentions(text: string, authorId: string): string[] {
-    const people = this.store
+  private inOrder(write: () => void | Promise<void>): Promise<void> {
+    const done = this.writing.then(write);
+    this.writing = done.catch(() => undefined);
+    return done;
+  }
+
+  /** Who `me` can mention: all who may enter, or null when D1 does not answer. */
+  private async peopleFor(
+    me: Attachment,
+  ): Promise<{ people: Mentionable[]; fresh: boolean } | null> {
+    const now = Date.now();
+    let known = this.everyone;
+    // Without the writer in it, the list is older than their access.
+    const fresh =
+      !known ||
+      now - known.at > EVERYONE_TTL_MS ||
+      !known.people.some((p) => p.userId === me.userId);
+    if (fresh) {
+      try {
+        known = { people: await inTime(this.host.mentionable()), at: now };
+      } catch (err) {
+        console.error('chat: who can be mentioned could not be read', err);
+        return null;
+      }
+      this.everyone = known;
+    }
+    const people = known?.people ?? [];
+    if (people.find((p) => p.userId === me.userId)?.inSpace) return { people, fresh };
+    // Let into this room alone, the space's member list is closed to them: only who the room knows.
+    const seen = new Set(this.store.people().map((p) => p.user_id));
+    return { people: people.filter((p) => seen.has(p.userId)), fresh };
+  }
+
+  /** The people a text mentions. A text without an @name costs nothing. */
+  private async mentions(text: string, me: Attachment, picked: string[]): Promise<string[]> {
+    if (!mayMention(text)) return [];
+    const seen = this.store
       .people()
       .map((p) => ({ userId: p.user_id, displayName: p.display_name }));
-    return parseMentions(text, people, authorId);
+    const seenIds = new Set(seen.map((p) => p.userId));
+    const all = await this.peopleFor(me);
+    if (!all) return parseMentions(text, seen, me.userId, picked, seenIds);
+    let found = parseMentions(text, all.people, me.userId, picked, seenIds);
+    if (found.length > 0 && !all.fresh) {
+      // The list may be a minute old: whoever cannot enter any more is not mentioned.
+      const still = await inTime(this.host.mentionable(found)).catch(() => []);
+      found = found.filter((id) => still.some((p) => p.userId === id));
+    }
+    for (const id of found) {
+      const person = all.people.find((p) => p.userId === id);
+      if (person) this.store.rememberPerson(id, person.displayName);
+    }
+    return found;
+  }
+
+  /** The names of the people some messages mention, as far as the room knows them. */
+  private namesOf(rows: readonly { mentions: string[] }[]): (ids: string[]) => MentionName[] {
+    if (rows.every((r) => r.mentions.length === 0)) return () => [];
+    const names = new Map(this.store.people().map((p) => [p.user_id, p.display_name]));
+    return (ids) =>
+      ids.flatMap((userId) => {
+        const displayName = names.get(userId);
+        return displayName ? [{ userId, displayName }] : [];
+      });
+  }
+
+  private async onPeople(
+    ws: WebSocket,
+    me: Attachment,
+    query: string,
+    id?: MessageId,
+  ): Promise<void> {
+    if (!this.mayWrite(me)) {
+      return this.host.sendError(ws, { code: ErrorCode.ChatWriteNotAllowed }, id);
+    }
+    const all = await this.peopleFor(me);
+    if (!all) return this.host.sendError(ws, { code: ErrorCode.InternalError }, id);
+    const present = this.host.presentIds();
+    const others = all.people.filter((p) => p.userId !== me.userId);
+    const found = searchPeople(others, query, (p) => present.has(p.userId));
+    const people = found.slice(0, PEOPLE_MAX).map((p) => ({
+      userId: p.userId,
+      displayName: p.displayName,
+      ...(p.avatarUrl ? { avatarUrl: p.avatarUrl } : {}),
+      role: p.role,
+      present: present.has(p.userId),
+      since: p.since,
+    }));
+    this.host.send(ws, 'chat.peopleFound', { people, more: found.length > people.length }, id);
   }
 
   private async onSend(
@@ -212,7 +335,7 @@ export class RoomChat {
   ): Promise<void> {
     const text = this.accept(ws, me, p.text, id);
     if (text === null) return;
-    const mentions = this.mentions(text, me.userId);
+    const mentions = await this.mentions(text, me, p.mentions ?? []);
     const row = this.store.insert({
       user_id: me.userId,
       author_name: me.displayName,
@@ -223,7 +346,7 @@ export class RoomChat {
     });
     // Your own message is read.
     this.store.markRead(me.userId, row.seq);
-    const message = toMessage(row);
+    const message = toMessage(row, this.namesOf([row])(mentions));
     this.host.send(ws, 'chat.message', { message, clientId: p.clientId }, id);
     this.host.broadcastWeb('chat.message', { message }, ws);
     if (mentions.length > 0) this.host.pushMentions(mentions, me.userId, message.id, text);
@@ -245,10 +368,18 @@ export class RoomChat {
     if (row.user_id !== me.userId) return this.host.forbidden(ws, id);
     const text = this.accept(ws, me, p.text, id);
     if (text === null) return;
-    const mentions = this.mentions(text, me.userId);
+    // Whoever it mentioned stays the one meant by a shared name.
+    const mentions = await this.mentions(text, me, [...row.mentions, ...(p.mentions ?? [])]);
     const editedAt = Date.now();
     this.store.edit(row.seq, text, mentions, editedAt);
-    const payload = { messageId: p.messageId, text, editedAt, mentions };
+    const mentionNames = this.namesOf([{ mentions }])(mentions);
+    const payload = {
+      messageId: p.messageId,
+      text,
+      editedAt,
+      mentions,
+      ...(mentionNames.length > 0 ? { mentionNames } : {}),
+    };
     this.host.send(ws, 'chat.edited', payload, id);
     this.host.broadcastWeb('chat.edited', payload, ws);
     // Only people newly mentioned hear about it.
@@ -280,7 +411,9 @@ export class RoomChat {
     // An unknown `before` (expired, or not ours) pages from the newest.
     const before = p.before === undefined ? null : seqOf(p.before);
     const { rows, hasMore } = this.store.page(before, p.limit ?? CHAT_PAGE_DEFAULT);
-    this.host.send(ws, 'chat.page', { messages: rows.map(toMessage), hasMore }, id);
+    const names = this.namesOf(rows);
+    const messages = rows.map((row) => toMessage(row, names(row.mentions)));
+    this.host.send(ws, 'chat.page', { messages, hasMore }, id);
   }
 
   private onRead(ws: WebSocket, me: Attachment, id_: string, id?: MessageId): void {

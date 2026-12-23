@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openlive.invalid/protocol/v1/messages/chat.peopleFound.json",
+  "title": "ChatPeopleFoundMessage",
+  "description": "The people whose name matches (since 1.28): the reply to chat.people. Those in the room first, then the names with a word that starts with the query, by name; never the person who asks.",
+  "x-openlive": {
+    "phase": 6,
+    "channels": ["room"],
+    "from": ["server"],
+    "to": ["web"]
+  },
+  "type": "object",
+  "properties": {
+    "type": {
+      "const": "chat.peopleFound"
+    },
+    "id": {
+      "$ref": "../envelope.json#/$defs/MessageId"
+    },
+    "payload": {
+      "$ref": "#/$defs/ChatPeopleFoundPayload"
+    }
+  },
+  "required": ["type", "payload"],
+  "additionalProperties": false,
+  "$defs": {
+    "ChatPeopleFoundPayload": {
+      "title": "ChatPeopleFoundPayload",
+      "type": "object",
+      "properties": {
+        "people": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "../common.json#/$defs/MentionPerson"
+          }
+        },
+        "more": {
+          "type": "boolean",
+          "description": "More people match: a longer query finds them. False: a client can narrow the list down itself."
+        }
+      },
+      "required": ["people", "more"],
+      "additionalProperties": false
+    }
+  }
+}

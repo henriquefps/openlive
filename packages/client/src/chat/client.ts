@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ChatMessage, ErrorPayload, Message } from '@openlive/protocol';
+import { answers, type FoundPeople } from './mentions.ts';
 
 // The room's text chat (docs/PROTOCOL.md 7.6): the messages of the room socket turned
 // into a list the panel renders. It keeps the newest page and whatever older pages the reader
@@ -17,7 +18,11 @@ export interface ChatSocket {
   request(type: ChatRequest, payload: object): string | null;
 }
 
-export type ChatRequest = 'chat.send' | 'chat.edit' | 'chat.delete' | 'chat.history' | 'chat.read';
+export type ChatRequest =
+  'chat.send' | 'chat.edit' | 'chat.delete' | 'chat.history' | 'chat.read' | 'chat.people';
+
+/** The minor version from which a room answers chat.people. */
+const PEOPLE_SINCE = 28;
 
 /** Longest message (code points), as the room enforces it. */
 export const CHAT_MAX_CHARS = 2_000;
@@ -28,6 +33,8 @@ export interface ChatEntry extends ChatMessage {
   clientId?: string;
   pending?: true;
   failed?: ErrorPayload;
+  /** Whom its author picked from the mention list, until the room confirms it. */
+  picked?: string[];
 }
 
 export interface ChatState {
@@ -44,6 +51,8 @@ export interface ChatState {
   lastReadId: string | null;
   /** The last refusal of an edit or delete, for a toast. */
   error: ErrorPayload | null;
+  /** Who can be mentioned, for the @name being typed (`suggest`); null before the answer. */
+  found: FoundPeople | null;
 }
 
 export const INITIAL_CHAT: ChatState = {
@@ -54,6 +63,7 @@ export const INITIAL_CHAT: ChatState = {
   unread: 0,
   lastReadId: null,
   error: null,
+  found: null,
 };
 
 /** Ids ordered by the room: m_<seq>. */
@@ -84,8 +94,13 @@ export class ChatClient {
     string,
     | { kind: 'page'; initial: boolean }
     | { kind: 'send'; clientId: string }
+    | { kind: 'people'; query: string }
     | { kind: 'edit' | 'delete' | 'read' }
   >();
+  /** The room answers chat.people. */
+  private asksPeople = false;
+  /** What follows the @ being typed; null outside one. */
+  private typed: string | null = null;
   private readonly newClientId: () => string;
   private readonly now: () => number;
 
@@ -112,7 +127,24 @@ export class ChatClient {
     if (active) this.markRead();
   }
 
-  send(text: string): void {
+  /**
+   * The writer is typing `query` after an @, or stopped (null): asks the room who matches, unless
+   * the last answer already says. One question at a time, so fast typing asks for the last one.
+   */
+  suggest(query: string | null): void {
+    this.typed = query;
+    if (query === null) {
+      if (this.state.found) this.set({ found: null });
+      return;
+    }
+    if (!this.asksPeople || answers(this.state.found, query)) return;
+    if ([...this.requests.values()].some((r) => r.kind === 'people')) return;
+    const id = this.options.socket.request('chat.people', { query });
+    if (id !== null) this.requests.set(id, { kind: 'people', query });
+  }
+
+  /** `picked`: the people chosen from the mention list, in order. */
+  send(text: string, picked: readonly string[] = []): void {
     const trimmed = text.trim();
     if (trimmed === '' || this.selfId === null) return;
     const clientId = this.newClientId();
@@ -125,6 +157,7 @@ export class ChatClient {
       mentions: [],
       clientId,
       pending: true,
+      ...(picked.length > 0 ? { picked: [...picked] } : {}),
     };
     this.set({ messages: [...this.state.messages, entry] });
     this.sendEntry(entry);
@@ -145,10 +178,14 @@ export class ChatClient {
     this.set({ messages: this.state.messages.filter((m) => m.clientId !== clientId) });
   }
 
-  edit(messageId: string, text: string): void {
+  edit(messageId: string, text: string, picked: readonly string[] = []): void {
     const trimmed = text.trim();
     if (trimmed === '') return;
-    const id = this.options.socket.request('chat.edit', { messageId, text: trimmed });
+    const id = this.options.socket.request('chat.edit', {
+      messageId,
+      text: trimmed,
+      ...mentionsOf(picked),
+    });
     if (id !== null) this.requests.set(id, { kind: 'edit' });
   }
 
@@ -174,7 +211,11 @@ export class ChatClient {
 
   private sendEntry(entry: ChatEntry): void {
     const clientId = entry.clientId ?? '';
-    const id = this.options.socket.request('chat.send', { text: entry.text, clientId });
+    const id = this.options.socket.request('chat.send', {
+      text: entry.text,
+      clientId,
+      ...mentionsOf(entry.picked ?? []),
+    });
     if (id === null) {
       this.replace(entry.id, failedEntry(entry, { code: 'internal_error' }));
       return;
@@ -192,6 +233,8 @@ export class ChatClient {
         this.selfName =
           message.payload.members.find((m) => m.userId === you.userId)?.displayName ?? '';
         this.requests.clear();
+        const { major, minor } = message.payload.protocol;
+        this.asksPeople = major > 1 || minor >= PEOPLE_SINCE;
         const on = settings.capabilities?.text === true && you.permissions.canReadChat !== false;
         // Sends that never got an answer (the socket closed) can be retried.
         const unsent = this.state.messages
@@ -229,6 +272,14 @@ export class ChatClient {
         }
         return;
       }
+      case 'chat.peopleFound': {
+        if (request?.kind !== 'people') return;
+        if (this.typed === null) return;
+        this.set({ found: { query: request.query, ...message.payload } });
+        // Typed on meanwhile.
+        this.suggest(this.typed);
+        return;
+      }
       case 'chat.message': {
         const incoming = message.payload.message;
         if (request?.kind === 'send') {
@@ -257,9 +308,13 @@ export class ChatClient {
         return;
       }
       case 'chat.edited': {
-        const { messageId, text, editedAt, mentions } = message.payload;
+        const { messageId, text, editedAt, mentions, mentionNames } = message.payload;
         const current = this.state.messages.find((m) => m.id === messageId);
-        if (current) this.replace(messageId, { ...current, text, editedAt, mentions });
+        if (current) {
+          const next: ChatEntry = { ...current, text, editedAt, mentions };
+          delete next.mentionNames;
+          this.replace(messageId, mentionNames ? { ...next, mentionNames } : next);
+        }
         return;
       }
       case 'chat.deleted':
@@ -276,7 +331,7 @@ export class ChatClient {
           }
         } else if (request.kind === 'page') {
           this.set({ status: 'ready', loadingOlder: false });
-        } else if (request.kind !== 'read') {
+        } else if (request.kind !== 'read' && request.kind !== 'people') {
           this.set({ error: message.payload });
         }
         return;
@@ -314,6 +369,10 @@ export class ChatClient {
     for (const listener of this.listeners) listener();
   }
 }
+
+/** The last picks: chat.send takes 50. */
+const mentionsOf = (picked: readonly string[]) =>
+  picked.length > 0 ? { mentions: [...new Set([...picked].reverse())].slice(0, 50).reverse() } : {};
 
 /** The entry as the room refused (or never answered) it: no longer pending. */
 function failedEntry(entry: ChatEntry, error: ErrorPayload): ChatEntry {

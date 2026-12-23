@@ -1,0 +1,16 @@
+{
+  "type": "chat.peopleFound",
+  "id": "40",
+  "payload": {
+    "people": [
+      {
+        "userId": "u_ana",
+        "displayName": "Ana",
+        "role": "member",
+        "present": false,
+        "since": 1767225500000
+      }
+    ],
+    "more": false
+  }
+}

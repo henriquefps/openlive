@@ -55,7 +55,7 @@ async function openHub(userId: string, deviceId?: string): Promise<Client> {
   return Client.adopt(res);
 }
 
-const PROTOCOL = { major: 1, minor: 27 };
+const PROTOCOL = { major: 1, minor: 28 };
 
 async function tab(userId: string, tabId = `t_${crypto.randomUUID().slice(0, 8)}`) {
   const client = await openHub(userId);

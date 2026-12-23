@@ -3,7 +3,7 @@
 package protocol
 
 // CurrentProtocol is the protocol version implemented by this package.
-var CurrentProtocol = ProtocolVersion{Major: 1, Minor: 27}
+var CurrentProtocol = ProtocolVersion{Major: 1, Minor: 28}
 
 // ID: Opaque identifier (user, space, room, stream, device, slot, offer, connection). Clients never parse it.
 type ID = string
@@ -316,6 +316,24 @@ const (
 // ChatRetentionDaysValues lists every ChatRetentionDays in schema order.
 var ChatRetentionDaysValues = []ChatRetentionDays{ChatRetentionDays0, ChatRetentionDays7, ChatRetentionDays30, ChatRetentionDays90}
 
+// MentionName: The display name of someone a chat message mentions (since 1.28).
+type MentionName struct {
+	UserID      ID    `json:"userId"`
+	DisplayName Label `json:"displayName"`
+}
+
+// MentionPerson: Someone who can be mentioned in the room's text chat (since 1.28): they may enter the room, connected or not.
+type MentionPerson struct {
+	UserID      ID      `json:"userId"`
+	DisplayName Label   `json:"displayName"`
+	AvatarURL   *string `json:"avatarUrl,omitempty"`
+	Role        Role    `json:"role"`
+	// Connected to the room now.
+	Present bool `json:"present"`
+	// When they joined the space, or were given access to the room: tells apart two people with the same name.
+	Since UnixMs `json:"since"`
+}
+
 // ChatMessage: A message of the room's text chat (since 1.11). Plain text: clients never render it as HTML.
 type ChatMessage struct {
 	// Unique in the room; later messages sort after earlier ones.
@@ -330,6 +348,8 @@ type ChatMessage struct {
 	EditedAt *UnixMs `json:"editedAt,omitempty"`
 	// The users the text mentions (@name), resolved by the room.
 	Mentions []ID `json:"mentions"`
+	// Since 1.28: the names of the people in `mentions` the room knows, so a client can highlight someone it has not seen.
+	MentionNames []MentionName `json:"mentionNames,omitempty"`
 }
 
 // ChatSummary: This user's place in the room's text chat (since 1.11, welcome.chat).
@@ -1237,6 +1257,8 @@ type ChatEditPayload struct {
 	MessageID ID `json:"messageId"`
 	// Plain text. Trimmed by the room; above 2,000 characters (code points) it answers chat_message_too_long.
 	Text string `json:"text"`
+	// Since 1.28: the people the writer picked from the list (chat.people). Decides whom an @name means when several people share it; an id whose @name is not in the text counts for nothing.
+	Mentions []ID `json:"mentions,omitempty"`
 }
 
 type ChatEditedPayload struct {
@@ -1244,6 +1266,8 @@ type ChatEditedPayload struct {
 	Text      string `json:"text"`
 	EditedAt  UnixMs `json:"editedAt"`
 	Mentions  []ID   `json:"mentions"`
+	// Since 1.28: the names of the people in `mentions` the room knows, so a client can highlight someone it has not seen.
+	MentionNames []MentionName `json:"mentionNames,omitempty"`
 }
 
 type ChatHistoryPayload struct {
@@ -1265,6 +1289,17 @@ type ChatPagePayload struct {
 	HasMore bool `json:"hasMore"`
 }
 
+type ChatPeoplePayload struct {
+	// What was typed after the @; empty for everyone.
+	Query string `json:"query"`
+}
+
+type ChatPeopleFoundPayload struct {
+	People []MentionPerson `json:"people"`
+	// More people match: a longer query finds them. False: a client can narrow the list down itself.
+	More bool `json:"more"`
+}
+
 type ChatReadPayload struct {
 	MessageID ID `json:"messageId"`
 }
@@ -1274,6 +1309,8 @@ type ChatSendPayload struct {
 	Text string `json:"text"`
 	// Chosen by the sending tab to match its optimistic copy; echoed in the chat.message that answers it.
 	ClientID string `json:"clientId"`
+	// Since 1.28: the people the writer picked from the list (chat.people). Decides whom an @name means when several people share it; an id whose @name is not in the text counts for nothing.
+	Mentions []ID `json:"mentions,omitempty"`
 }
 
 type HelloPayload struct {
@@ -1685,6 +1722,8 @@ const (
 	MessageTypeChatHistory           MessageType = "chat.history"
 	MessageTypeChatMessage           MessageType = "chat.message"
 	MessageTypeChatPage              MessageType = "chat.page"
+	MessageTypeChatPeople            MessageType = "chat.people"
+	MessageTypeChatPeopleFound       MessageType = "chat.peopleFound"
 	MessageTypeChatRead              MessageType = "chat.read"
 	MessageTypeChatSend              MessageType = "chat.send"
 	MessageTypeError                 MessageType = "error"
@@ -1779,6 +1818,12 @@ func (ChatMessagePayload) Type() MessageType { return MessageTypeChatMessage }
 
 // Type implements Payload.
 func (ChatPagePayload) Type() MessageType { return MessageTypeChatPage }
+
+// Type implements Payload.
+func (ChatPeoplePayload) Type() MessageType { return MessageTypeChatPeople }
+
+// Type implements Payload.
+func (ChatPeopleFoundPayload) Type() MessageType { return MessageTypeChatPeopleFound }
 
 // Type implements Payload.
 func (ChatReadPayload) Type() MessageType { return MessageTypeChatRead }
@@ -2006,6 +2051,10 @@ func NewPayload(t MessageType) Payload {
 		return &ChatMessagePayload{}
 	case MessageTypeChatPage:
 		return &ChatPagePayload{}
+	case MessageTypeChatPeople:
+		return &ChatPeoplePayload{}
+	case MessageTypeChatPeopleFound:
+		return &ChatPeopleFoundPayload{}
 	case MessageTypeChatRead:
 		return &ChatReadPayload{}
 	case MessageTypeChatSend:
@@ -2158,6 +2207,8 @@ var Messages = map[MessageType]MessageInfo{
 	MessageTypeChatHistory:           {Phase: 6, Channels: []string{"room"}, From: []string{"web"}, To: []string{"server"}, Replies: []MessageType{MessageTypeChatPage, MessageTypeError}},
 	MessageTypeChatMessage:           {Phase: 6, Channels: []string{"room"}, From: []string{"server"}, To: []string{"web"}, Replies: []MessageType{}},
 	MessageTypeChatPage:              {Phase: 6, Channels: []string{"room"}, From: []string{"server"}, To: []string{"web"}, Replies: []MessageType{}},
+	MessageTypeChatPeople:            {Phase: 6, Channels: []string{"room"}, From: []string{"web"}, To: []string{"server"}, Replies: []MessageType{MessageTypeChatPeopleFound, MessageTypeError}},
+	MessageTypeChatPeopleFound:       {Phase: 6, Channels: []string{"room"}, From: []string{"server"}, To: []string{"web"}, Replies: []MessageType{}},
 	MessageTypeChatRead:              {Phase: 6, Channels: []string{"room"}, From: []string{"web"}, To: []string{"server"}, Replies: []MessageType{MessageTypeAck, MessageTypeError}},
 	MessageTypeChatSend:              {Phase: 6, Channels: []string{"room"}, From: []string{"web"}, To: []string{"server"}, Replies: []MessageType{MessageTypeChatMessage, MessageTypeError}},
 	MessageTypeError:                 {Phase: 1, Channels: []string{"room", "hub", "space"}, From: []string{"server"}, To: []string{"web", "helper"}, Replies: []MessageType{}},
