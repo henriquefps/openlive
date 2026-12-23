@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { ReactNode } from 'react';
+import { createContext, type ReactNode, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   KeyboardAvoidingView,
@@ -9,6 +9,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -18,6 +19,12 @@ const SLIDE = 'slide';
 const BOTTOM = ['bottom'] as const;
 
 /**
+ * How much of the top of the screen the sheets below this point neither darken nor cover: the
+ * video being watched. 0 for the rest of the app.
+ */
+export const SheetClearContext = createContext(0);
+
+/**
  * The web's ResponsiveDialog on a phone: from the bottom, a title, a description and a scrolling
  * body. Tapping outside or the system back closes it. New sheets are `grouped`: a handle, and
  * Groups on the background color, as a page. Without it, the card of the older forms.
@@ -25,6 +32,7 @@ const BOTTOM = ['bottom'] as const;
 export function Sheet({
   open,
   onClose,
+  onBack,
   title,
   description,
   grouped = false,
@@ -33,6 +41,8 @@ export function Sheet({
 }: {
   open: boolean;
   onClose: () => void;
+  /** The system back, when it does not close: a step of the sheet returns to the one before. */
+  onBack?: (() => void) | undefined;
   title: string;
   description?: string | undefined;
   /** The body is made of Groups. */
@@ -43,12 +53,16 @@ export function Sheet({
 }) {
   const { colors } = useTheme();
   const { t } = useTranslation();
+  const clear = useContext(SheetClearContext);
+  const { height } = useWindowDimensions();
+  // A video that fills the screen (landscape) cannot stay uncovered: the sheet goes over it.
+  const maxHeight = clear > 0 && clear < height * 0.6 ? height - clear : height * 0.9;
   return (
     <Modal
       visible={open}
       transparent
       animationType={SLIDE}
-      onRequestClose={onClose}
+      onRequestClose={onBack ?? onClose}
       statusBarTranslucent
     >
       <KeyboardAvoidingView
@@ -56,15 +70,18 @@ export function Sheet({
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <Pressable
-          style={[styles.backdrop, grouped && styles.groupedBackdrop]}
+          style={styles.fill}
           onPress={onClose}
           accessibilityRole="button"
           accessibilityLabel={t('common.close')}
-        />
+        >
+          <View style={[styles.backdrop, { top: clear }, grouped && styles.groupedBackdrop]} />
+        </Pressable>
         <SafeAreaView
           edges={BOTTOM}
           style={[
             styles.sheet,
+            { maxHeight },
             grouped
               ? [styles.groupedSheet, { backgroundColor: colors.background }]
               : { backgroundColor: colors.card, borderColor: colors.border },
@@ -106,13 +123,12 @@ export function Sheet({
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' },
+  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.45)' },
   sheet: {
     borderTopLeftRadius: radius.card + 4,
     borderTopRightRadius: radius.card + 4,
     borderWidth: 1,
     borderBottomWidth: 0,
-    maxHeight: '90%',
   },
   header: {
     paddingHorizontal: 16,

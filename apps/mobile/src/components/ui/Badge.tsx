@@ -29,7 +29,7 @@ export function Badge({ label, tone = 'primary' }: { label: string; tone?: Badge
 const styles = StyleSheet.create({
   badge: {
     minWidth: 22,
-    height: 22,
+    minHeight: 22,
     paddingHorizontal: 8,
     borderRadius: 11,
     borderWidth: 1,

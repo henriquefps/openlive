@@ -15,5 +15,5 @@ export { SectionSelect } from './SectionSelect.tsx';
 export { Separator } from './Separator.tsx';
 export { Skeleton } from './Skeleton.tsx';
 export { SwatchPicker } from './SwatchPicker.tsx';
-export { Sheet } from './Sheet.tsx';
+export { Sheet, SheetClearContext } from './Sheet.tsx';
 export { TopBar } from './TopBar.tsx';
