@@ -1,6 +1,6 @@
 # 0022. Notifications are optional in-app sounds with a toast; no push
 
-- Status: Accepted
+- Status: Accepted, amended by [0063](0063-android-push-through-each-instances-firebase.md) (push in the Android app)
 - Date: 2026-10-25
 - Source: PLANO.md §26 decision 22; §10 "Avisos sonoros"
 
