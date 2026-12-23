@@ -3,6 +3,66 @@
 All notable changes to Openlive. The server (Worker and web app) and the helper share one version.
 The wire protocol has its own version, in [docs/PROTOCOL.md](docs/PROTOCOL.md).
 
+## 0.2.0 (2026-12-23)
+
+**Added**
+
+- A **Deploy to Cloudflare** button in the README: it copies the repository to your GitHub account
+  and creates the Worker, the database and the bucket on your Cloudflare account. On the first
+  visit the install code creates the admin, and one pasted Cloudflare API token creates what the
+  instance needs of Realtime, TURN and Turnstile. Those credentials are stored encrypted in D1; a
+  Worker secret with the same name always wins. A workflow in the copy keeps it up to date with
+  this repository. One instance per Cloudflare account (protocol 1.25,
+  [docs/self-host.md](docs/self-host.md)).
+- Push notifications in the Android app, through a Firebase project that belongs to the instance's
+  admin: someone mentions you in a chat, or a stream starts in a room you can enter. Google
+  receives ids only, never a message or a name. The platform admin sets it up under Platform
+  settings › Android notifications and can send a test to their own phone (protocol 1.26,
+  [docs/push-notifications.md](docs/push-notifications.md)).
+- An instance has a name and an icon of its own, set under Platform settings › Name and icon and
+  announced in `/.well-known/openlive.json`. Without them it goes by its address and the Openlive
+  logo.
+- Cloudflare Turnstile on the e-mail login. The setup creates the widget when it may; without its
+  two keys the login has no challenge.
+
+**Changed**
+
+- On a phone the web room is one column, the same in every state: the stage, the people, the chat,
+  the voice. The app bar is hidden inside a room. A stream being watched is edge to edge with the
+  chat under it, controls are icons that fit 360 px, and sheets hold the quality, the people, the
+  voice options, the room menu and the other live streams. With the keyboard open the video
+  shrinks; sideways the chat opens beside the video. X stops watching and stays in the room; the
+  arrow leaves the room, which stops the stream; both ask first when the stream is full or has a
+  queue.
+- On the desktop the live streams take the stage with the people in a row under them, and the
+  devices and "You're on camera" are in the Voice connected panel.
+
+**Fixed**
+
+- Leaving a stream asks the SFU to stop sending once more when the first request is lost, so it
+  does not keep sending to nobody.
+
+**Android app (beta)**
+
+- A new look on every screen, with the same olive identity as the web app: servers, spaces, rooms,
+  members, invites and settings are grouped lists.
+- The room is one screen: the video on top, then the people, the chat and the voice controls. The
+  player's controls are icons, with a sheet for quality and one to switch between live streams.
+  Sideways, the video fills the screen and the chat opens beside it.
+- Going back keeps the stream playing in a mini player at the bottom of every screen; only its X
+  stops it. Voice in another room has a row of its own.
+- Picture-in-picture on Android 12 or later: leaving the app while a stream plays keeps it in
+  Android's window, with buttons for sound and your microphone. There is a switch for it in the
+  settings.
+- With the app away and no window, the video stops after 10 seconds and the viewer slot is
+  returned after a minute. These rules did not run before.
+- The video no longer stays black after the connection comes back.
+- Push notifications for mentions and stream starts, with a switch for each and one per server,
+  on servers whose admin has set them up.
+- Servers show the name and icon their admin chose, with the address next to it, and the app reads
+  them again whenever it opens. "Sign out of this server" and "Remove this server" are at the end
+  of the settings.
+
 ## 0.1.9 (2026-12-06)
 
 **Added**
