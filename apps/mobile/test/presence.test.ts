@@ -4,6 +4,7 @@ import type { RoomPresence } from '@openlive/protocol';
 import { describe, expect, it } from 'vitest';
 import {
   activity,
+  busyFirst,
   markRoomRead,
   namesWithMore,
   roomRows,
@@ -40,6 +41,15 @@ describe('roomRows', () => {
     expect(rows[1]?.voice).toHaveLength(2);
     expect(rows[1]?.live).toHaveLength(1);
     expect(rows[1]?.unread).toBe(0);
+  });
+
+  it('puts live rooms first, then voice, and keeps the order otherwise', () => {
+    const rows = roomRows(
+      [room('a'), room('b'), room('c'), room('d')],
+      { b: presence('b', 2, 0), c: presence('c', 1, 1) },
+      {},
+    );
+    expect(busyFirst(rows).map((r) => r.room.id)).toEqual(['c', 'b', 'a', 'd']);
   });
 
   it('sums the activity of a space', () => {

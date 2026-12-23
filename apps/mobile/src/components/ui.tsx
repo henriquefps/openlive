@@ -20,7 +20,7 @@ import { Switch } from './ui/Switch.tsx';
 export { Badge, Button, Card, Field, Group };
 
 // The screens' shell and smaller blocks, on the hfps tokens. The reusable kit (Button, Card, Badge,
-// Input, SectionSelect, PageHeader...) is in ./ui/.
+// Input, PageHeader...) is in ./ui/.
 
 export function Screen({
   title,
@@ -253,65 +253,6 @@ export function Empty({ title, hint }: { title: string; hint?: string | undefine
   return <EmptyState title={title} description={hint} />;
 }
 
-/**
- * The previous row of a Group (new screens use ListRow, ChoiceRow and SwitchRow): a label (with a small line under it), what is set at the right, and
- * optionally a control under them (`below`, for the choices that need the width).
- */
-export function SettingRow({
-  label,
-  hint,
-  right,
-  below,
-  onPress,
-  tone,
-  last = false,
-}: {
-  label: string;
-  hint?: string | undefined;
-  right?: ReactNode;
-  below?: ReactNode;
-  onPress?: (() => void) | undefined;
-  tone?: 'destructive' | undefined;
-  last?: boolean;
-}) {
-  const { colors } = useTheme();
-  const content = (
-    <View style={styles.settingRowLine}>
-      <View style={styles.rowText}>
-        <Text
-          style={[styles.rowLabel, { color: tone ? colors[tone] : colors.foreground }]}
-          numberOfLines={2}
-        >
-          {label}
-        </Text>
-        {hint ? (
-          <Text style={[styles.rowHint, { color: colors.mutedForeground }]}>{hint}</Text>
-        ) : null}
-      </View>
-      {right}
-    </View>
-  );
-  const style = [styles.settingRow, !last && { borderBottomWidth: 1, borderColor: colors.border }];
-  if (!onPress) {
-    return (
-      <View style={style}>
-        {content}
-        {below}
-      </View>
-    );
-  }
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [style, pressed && { opacity: 0.6 }]}
-    >
-      {content}
-      {below}
-    </Pressable>
-  );
-}
-
 /** The switch of a row, in the olive primary. */
 export function Toggle({
   value,
@@ -375,11 +316,6 @@ export function Row({ children }: { children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  settingRow: { minHeight: 56, paddingHorizontal: 14, paddingVertical: 10, gap: 10 },
-  settingRowLine: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  rowText: { flex: 1, gap: 2 },
-  rowLabel: { fontFamily: font.medium, fontSize: 15 },
-  rowHint: { fontFamily: font.regular, fontSize: 13 },
   segmented: { flexDirection: 'row', gap: 6 },
   segment: {
     minHeight: 36,

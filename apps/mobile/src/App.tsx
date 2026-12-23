@@ -14,6 +14,7 @@ import { MAX_AGE_MS, pruneUnknown } from './lib/cache.ts';
 import { parseAppLink, type AppLink } from './lib/deeplink.ts';
 import {
   addRoute,
+  back as backInStack,
   INITIAL_STACK,
   instanceRemoved,
   instanceRoute,
@@ -28,6 +29,7 @@ import {
   type Stack,
   top,
   withSection,
+  withSettingsPage,
 } from './lib/navigation.ts';
 import { AddInstanceScreen } from './screens/AddInstanceScreen.tsx';
 import { HomeScreen } from './screens/HomeScreen.tsx';
@@ -89,7 +91,6 @@ function Navigator() {
     NavigationBar.setStyle('auto');
     void SystemUI.setBackgroundColorAsync(colors.background).catch(() => {});
   }, [colors.background]);
-  const [current, setCurrent] = useState<string | null>(null);
   // Bumped when a room closes: the space behind it reads its unread counts again.
   const [roomsClosed, setRoomsClosed] = useState(0);
   const route = top(stack);
@@ -111,6 +112,10 @@ function Navigator() {
     setStack((s) => popStack(s));
     setRoomsClosed((n) => n + 1);
   }, []);
+  const back = useCallback(() => {
+    setStack(backInStack);
+    setRoomsClosed((n) => n + 1);
+  }, []);
   // A tapped toast opens its room.
   useEffect(() => {
     setRoomOpener((room) =>
@@ -123,7 +128,6 @@ function Navigator() {
   /** A room joined by its code opens at once, above the screen that asked. */
   const openJoined = useCallback(
     (origin: string, joined: JoinByCodeResult) => {
-      setCurrent(origin);
       push(roomRoute(origin, joined.room.spaceId, joined.room.id, joined.room.name));
     },
     [push],
@@ -139,7 +143,6 @@ function Navigator() {
 
   const open = useCallback(
     (origin: string, invite?: string) => {
-      setCurrent(origin);
       reset(instanceRoute(origin, invite));
     },
     [reset],
@@ -174,21 +177,14 @@ function Navigator() {
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      // Back from a section of a space goes to the space's rooms first, as the page's trail.
-      const at = top(stack);
-      if (at.name === 'space' && at.section) {
-        setStack((s) => withSection(s, 'rooms'));
-        return true;
-      }
       if (stack.length <= 1) return false;
-      pop();
+      back();
       return true;
     });
     return () => subscription.remove();
-  }, [stack, pop]);
+  }, [stack, back]);
 
   const removed = (origin: string) => {
-    setCurrent(null);
     setStack((s) => instanceRemoved(s, origin));
   };
 
@@ -199,10 +195,8 @@ function Navigator() {
     case 'home':
       screen = (
         <HomeScreen
-          current={current}
           onOpen={open}
           onAdd={() => push(ADD)}
-          onVoiceDebug={() => push(VOICE_DEBUG)}
           onSettings={() => push(settingsRoute())}
           onScan={() => push(SCAN)}
           onJoinedRoom={openJoined}
@@ -234,7 +228,10 @@ function Navigator() {
         <SettingsScreen
           key={route.origin ?? 'app'}
           origin={route.origin}
-          onBack={pop}
+          page={route.page}
+          onPage={(page) => setStack((s) => withSettingsPage(s, page))}
+          onBack={back}
+          onVoiceDebug={() => push(VOICE_DEBUG)}
           // Signing out on purpose: back to the server's screen before its session ends.
           onSignedOut={(origin) => reset(instanceRoute(origin))}
         />
@@ -266,7 +263,8 @@ function Navigator() {
           section={route.section}
           onSection={(section) => setStack((s) => withSection(s, section))}
           refreshKey={roomsClosed}
-          onBack={pop}
+          onBack={back}
+          onLeft={pop}
           onOpenRoom={(roomId, roomName) =>
             push(roomRoute(route.origin, route.spaceId, roomId, roomName))
           }

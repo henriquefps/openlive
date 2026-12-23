@@ -29,6 +29,12 @@ export function roomRows(
     }));
 }
 
+/** Live rooms first, then the ones with people in voice; the API's order within each. */
+export const busyFirst = (rows: readonly RoomRow[]): RoomRow[] => {
+  const rank = (row: RoomRow) => (row.live.length > 0 ? 0 : row.voice.length > 0 ? 1 : 2);
+  return [...rows].sort((a, b) => rank(a) - rank(b));
+};
+
 /** The first `max` names and how many more there are. */
 export function namesWithMore(
   names: readonly string[],

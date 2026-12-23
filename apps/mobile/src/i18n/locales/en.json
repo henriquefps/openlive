@@ -8,17 +8,18 @@
     "title": "Servers",
     "empty": "No server yet",
     "emptyHint": "Add the address of an Openlive server, scan its QR code, or open an invite on this phone.",
-    "add": "Add server",
+    "add": "Add a server",
     "signedInAs": "Signed in as {{name}}",
     "signedOut": "Not signed in",
     "update": {
       "title": "Update available",
       "version": "Version {{version}}",
       "versionSize": "Version {{version}} · {{size}} MB",
-      "download": "Download",
       "downloadLabel": "Download version {{version}}",
       "dismiss": "Dismiss this update notice"
-    }
+    },
+    "intro": "The Openlive servers on this phone.",
+    "codeHint": "A quick room's code looks like OL-4821-0937."
   },
   "add": {
     "title": "Add a server",
@@ -48,20 +49,24 @@
   },
   "instance": {
     "spaces": "Spaces",
-    "noSpaces": "You are not in any space on this server yet.",
     "signIn": "Sign in",
     "signingIn": "Signing in…",
     "signOut": "Sign out of this server",
     "signedOutHint": "Sign in to see your spaces on this server.",
     "expired": "Your session on this server ended. Sign in again.",
-    "remove": "Remove this server from the phone",
+    "remove": "Remove this server",
     "role": {
       "owner": "Owner",
       "admin": "Admin",
       "member": "Member",
       "guest": "Guest"
     },
-    "noSpacesHint": "Open an invite link on this phone to join one."
+    "intro": "The spaces you are in on this server, signed in as {{name}}.",
+    "join": "Join with a code or invite",
+    "signOutHint": "The server stays on the list, so you can sign in again.",
+    "removeHint": "Takes it off this phone, with your sign-in and everything saved from it. Your account on the server stays.",
+    "removeConfirm": "Remove {{server}}?",
+    "removeAction": "Remove"
   },
   "invite": {
     "title": "Invite to {{space}}",
@@ -89,19 +94,31 @@
     "generic": "Something went wrong ({{code}})."
   },
   "mobile": {
-    "loading": "Loading…",
     "space": {
-      "noRooms": "No rooms yet",
-      "noRoomsHint": "Rooms of this space show up here when someone creates one.",
       "quiet": "Nobody here",
       "live": "Live",
-      "streaming": "Streaming: {{names}}",
-      "inVoice": "In voice: {{names}}",
       "someone": "Someone",
       "reconnecting": "Connection lost. Who is here may be out of date until it is back.",
       "presenceEnded": "Live updates of this space stopped. Pull down to try again.",
       "share": "Share link",
-      "targetRoom": "One room"
+      "streaming_one": "{{names}} is streaming",
+      "streaming_other": "{{names}} are streaming",
+      "inVoice_one": "{{count}} in voice",
+      "inVoice_other": "{{count}} in voice",
+      "closesIn": "Closes in {{time}}",
+      "group": "Space",
+      "invitesValue_one": "{{count}} active",
+      "invitesValue_other": "{{count}} active",
+      "requestsValue_one": "{{count}} waiting",
+      "requestsValue_other": "{{count}} waiting",
+      "newRoom": "New room",
+      "permanentRoom": "Permanent room",
+      "permanentRoomHint": "Has its own address and stays until an owner or admin archives it.",
+      "quickRoomHint": "Opens now with a short code to share, and closes on its own.",
+      "membersIntro": "Who is in this space, and their role.",
+      "membersManage": "Who is in this space. Tap a person to change their role or remove them.",
+      "requestsIntro": "People who opened an invite that needs approval. They come in when you approve them.",
+      "limits": "Limits"
     },
     "room": {
       "tabLive": "Live",
@@ -190,8 +207,7 @@
       "networkWeak": "Weak connection: voice comes first, cameras are paused."
     },
     "nav": {
-      "backTo": "Back to {{name}}",
-      "sections": "Sections"
+      "backTo": "Back to {{name}}"
     },
     "join": {
       "entry": "Join a room with a code",
@@ -200,9 +216,9 @@
       "unknown": "That is not a room code or an invite link.",
       "unknownCode": "That is not a room code.",
       "otherServer": "That link is for {{host}}. Open it from that server.",
-      "noServer": "Sign in to a server first to join a room.",
       "server": "Server"
-    }
+    },
+    "discard": "Discard"
   },
   "voice": {
     "notification": {
@@ -223,7 +239,6 @@
     "debug": {
       "title": "Voice test",
       "open": "Voice test (debug)",
-      "version": "Version {{version}}",
       "unsupported": "This build has no native voice support (Android only).",
       "server": "Server",
       "room": "Room",
@@ -264,7 +279,6 @@
   },
   "summary": {
     "title": "While you were away",
-    "close": "Close",
     "stream": "{{who}} streamed at {{time}} in {{room}}",
     "mentions_one": "{{count}} mention in {{room}}",
     "mentions_other": "{{count}} mentions in {{room}}",
@@ -282,28 +296,50 @@
     "save": "Save",
     "nameSaved": "Name saved",
     "photo": {
-      "gallery": "Gallery",
-      "camera": "Camera",
+      "gallery": "Choose from the gallery",
+      "camera": "Take a photo",
       "remove": "Remove photo",
       "discord": "Use Discord photo",
       "saved": "Photo saved",
       "removed": "Photo removed",
       "tooBig": "That picture is too large (5 MB at most).",
       "unreadable": "Could not use that picture.",
-      "denied": "Allow the camera in the phone's settings to take a photo."
+      "denied": "Allow the camera in the phone's settings to take a photo.",
+      "title": "Photo"
     },
     "nameRequired": "Type a name.",
     "nameTooLong": "At most {{max}} characters.",
-    "app": "This phone",
     "language": "Language",
     "languageSystem": "System",
     "voice": "Voice",
     "pushToTalk": "Push to talk",
     "pushToTalkHint": "Hold the button to speak, in new calls.",
-    "account": "Server account",
-    "signOut": "Sign out of this server",
+    "signOut": "Sign out",
     "signOutConfirm": "Sign out of {{server}}?",
-    "open": "Settings"
+    "open": "Settings",
+    "introAccount": "Your account and this phone's preferences.",
+    "introPhone": "This phone's preferences, for every server.",
+    "profileHint": "Name and photo on this server",
+    "profileIntro": "Your name and photo, as the people on this server see them.",
+    "languageIntro": "The language of the app on this phone. It changes at once.",
+    "languageSystemHint": "Follows the phone's language.",
+    "appearanceIntro": "How Openlive looks on this phone.",
+    "voiceIntro": "How you speak in the rooms of every server.",
+    "about": "About",
+    "aboutIntro": "The Openlive app installed on this phone.",
+    "version": "Version",
+    "devicesAndHelp": "Devices and help",
+    "devices": {
+      "title": "Paired computers",
+      "none": "No paired computer"
+    },
+    "values": {
+      "sessions_one": "{{count}} signed in",
+      "sessions_other": "{{count}} signed in",
+      "notices_one": "{{count}} on",
+      "notices_other": "{{count}} on"
+    },
+    "signOutHint": "Signs this phone out of {{server}}. Your other servers stay."
   },
   "notices": {
     "settings": {
