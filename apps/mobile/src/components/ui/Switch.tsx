@@ -2,10 +2,9 @@
 import { useEffect, useState } from 'react';
 import { Animated, Pressable, StyleSheet } from 'react-native';
 import {
-  SWITCH_HEIGHT,
-  SWITCH_INSET,
-  SWITCH_THUMB,
-  SWITCH_WIDTH,
+  SWITCH,
+  SWITCH_BORDER,
+  SWITCH_SMALL,
   thumbOffset,
   toggleColors,
 } from '../../lib/toggle-colors.ts';
@@ -20,23 +19,28 @@ export function Switch({
   onValueChange,
   label,
   disabled = false,
+  small = false,
 }: {
   value: boolean;
   onValueChange: (next: boolean) => void;
   label: string;
   disabled?: boolean;
+  /** 44 x 26, for a row that is the touch target itself (SwitchRow). */
+  small?: boolean;
 }) {
   const { colors } = useTheme();
   const c = toggleColors(colors, value);
-  const [x] = useState(() => new Animated.Value(thumbOffset(value)));
+  const size = small ? SWITCH_SMALL : SWITCH;
+  const thumb = size.height - 2 * size.padding;
+  const [x] = useState(() => new Animated.Value(thumbOffset(size, value)));
 
   useEffect(() => {
     Animated.timing(x, {
-      toValue: thumbOffset(value),
+      toValue: thumbOffset(size, value),
       duration: 150,
       useNativeDriver: true,
     }).start();
-  }, [value, x]);
+  }, [size, value, x]);
 
   return (
     <Pressable
@@ -49,6 +53,10 @@ export function Switch({
       style={[
         styles.track,
         {
+          width: size.width,
+          height: size.height,
+          borderRadius: size.height / 2,
+          paddingLeft: size.padding - SWITCH_BORDER,
           backgroundColor: value ? c.trackOn : c.trackOff,
           borderColor: value ? c.trackOn : colors.border,
         },
@@ -56,25 +64,19 @@ export function Switch({
       ]}
     >
       <Animated.View
-        style={[styles.thumb, { backgroundColor: c.thumb, transform: [{ translateX: x }] }]}
+        style={{
+          width: thumb,
+          height: thumb,
+          borderRadius: thumb / 2,
+          backgroundColor: c.thumb,
+          transform: [{ translateX: x }],
+        }}
       />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  track: {
-    width: SWITCH_WIDTH,
-    height: SWITCH_HEIGHT,
-    borderRadius: SWITCH_HEIGHT / 2,
-    borderWidth: 2,
-    justifyContent: 'center',
-    paddingLeft: SWITCH_INSET,
-  },
-  thumb: {
-    width: SWITCH_THUMB,
-    height: SWITCH_THUMB,
-    borderRadius: SWITCH_THUMB / 2,
-  },
+  track: { borderWidth: SWITCH_BORDER, justifyContent: 'center' },
   disabled: { opacity: 0.5 },
 });

@@ -2,14 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { contrastRatio } from '../src/lib/color.ts';
 import { type Mode, PALETTES, paletteColors } from '../src/lib/palette.ts';
-import {
-  SWITCH_INSET,
-  SWITCH_THUMB,
-  SWITCH_TRAVEL,
-  SWITCH_WIDTH,
-  thumbOffset,
-  toggleColors,
-} from '../src/lib/toggle-colors.ts';
+import { SWITCH, SWITCH_SMALL, thumbOffset, toggleColors } from '../src/lib/toggle-colors.ts';
 
 const MODES: Mode[] = ['light', 'dark'];
 
@@ -33,10 +26,11 @@ describe('toggleColors', () => {
 });
 
 describe('thumbOffset', () => {
-  it('rests at the start when off and slides to the end when on', () => {
-    expect(thumbOffset(false)).toBe(0);
-    expect(thumbOffset(true)).toBe(SWITCH_TRAVEL);
-    // The thumb stays inside the track, with the same gap on both sides.
-    expect(SWITCH_INSET * 2 + SWITCH_THUMB + SWITCH_TRAVEL + 4).toBe(SWITCH_WIDTH);
-  });
+  for (const size of [SWITCH, SWITCH_SMALL]) {
+    it(`${size.width} px: rests at the start when off, with the same gap at the end when on`, () => {
+      const thumb = size.height - 2 * size.padding;
+      expect(thumbOffset(size, false)).toBe(0);
+      expect(size.width - size.padding - thumb - thumbOffset(size, true)).toBe(size.padding);
+    });
+  }
 });

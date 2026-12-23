@@ -20,17 +20,18 @@ export function toggleColors(colors: Colors, value: boolean): ToggleColors {
   };
 }
 
-export const SWITCH_WIDTH = 52;
-export const SWITCH_HEIGHT = 32;
-const SWITCH_PADDING = 4;
-const BORDER = 2;
+export interface SwitchSize {
+  width: number;
+  height: number;
+  /** Between the track's edge and the thumb. */
+  padding: number;
+}
 
-export const SWITCH_THUMB = SWITCH_HEIGHT - 2 * SWITCH_PADDING;
+export const SWITCH: SwitchSize = { width: 52, height: 32, padding: 4 };
+export const SWITCH_SMALL: SwitchSize = { width: 44, height: 26, padding: 3 };
+/** The track's border, inside its box. */
+export const SWITCH_BORDER = 2;
 
-/** How far the thumb slides from the off position to the on one. */
-export const SWITCH_TRAVEL = SWITCH_WIDTH - SWITCH_HEIGHT;
-
-/** The thumb's horizontal offset inside the track (the border is already inside the box). */
-export const thumbOffset = (value: boolean): number => (value ? SWITCH_TRAVEL : 0);
-
-export const SWITCH_INSET = SWITCH_PADDING - BORDER;
+/** How far the thumb is from its off position. */
+export const thumbOffset = (size: SwitchSize, value: boolean): number =>
+  value ? size.width - size.height : 0;
