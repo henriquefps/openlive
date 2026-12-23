@@ -238,7 +238,7 @@ describe('Breadcrumbs and back buttons', () => {
     });
   });
 
-  it('watch view: … › <Room> › <Streamer>, back to the room', async () => {
+  it('watching: the room is still the last level, so the arrow leaves it (ADR 0067)', async () => {
     const sockets = new Map<
       string,
       { receive: (type: string, payload: object) => void; open: () => void }
@@ -305,9 +305,9 @@ describe('Breadcrumbs and back buttons', () => {
       });
     });
     await expectHeader({
-      levels: ['Spaces', 'Friends', 'Game night', 'Bia'],
-      links: { Spaces: '/spaces', Friends: '/s/friends', 'Game night': '/s/friends/r/game-night' },
-      back: { name: 'Game night', href: '/s/friends/r/game-night' },
+      levels: ['Spaces', 'Friends', 'Game night'],
+      links: { Spaces: '/spaces', Friends: '/s/friends' },
+      back: { name: 'Friends', href: '/s/friends' },
     });
   });
 

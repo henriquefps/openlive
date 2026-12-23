@@ -2186,6 +2186,16 @@
       "continue": "Keep watching",
       "stop": "Stop watching",
       "short": "Watching stops in {{seconds}} s to free your slot for someone else."
+    },
+    "mini": {
+      "label": "Watching {{name}}",
+      "where": "{{name}}, {{room}}",
+      "mute": "Mute the stream",
+      "unmute": "Unmute the stream",
+      "inLine": "Number {{position}} of {{length}} in line",
+      "slotFree": "Slot free, {{seconds}} s",
+      "stopsIn": "Stops in {{seconds}} s",
+      "keep": "Keep"
     }
   },
   "golive": {

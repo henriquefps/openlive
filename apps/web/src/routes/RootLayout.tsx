@@ -38,10 +38,11 @@ import { UserMenu } from '../components/UserMenu.tsx';
 import { useProfileLanguage } from '../i18n/use-profile-language.ts';
 import { useTutorialScreen } from '../tutorial/context.ts';
 import { TutorialProvider } from '../tutorial/TutorialProvider.tsx';
-import { useIsMobile } from '../hooks/use-mobile.ts';
 import { useKeyboard } from '../hooks/use-phone.ts';
 import { useFullPage } from '../components/full-page.ts';
 import { cn } from '@/lib/utils';
+import { useAwayWatch } from '../player/watch-host.ts';
+import { MiniPlayer, useMiniDocked, WatchHostProvider, WatchOutlet } from '../player/WatchHost.tsx';
 import { VoiceConnected } from '../voice/VoiceConnected.tsx';
 import { VoiceSessionProvider } from '../voice/VoiceSessionProvider.tsx';
 import { VoiceGlobalShortcuts } from '../voice/VoiceGlobalShortcuts.tsx';
@@ -57,16 +58,22 @@ const UNDER_THE_VIDEO = {
   mobileOffset: { top: 'var(--phone-toast-top, 4rem)' },
 } as const;
 
+/** Above the shell's bottom bar, so its buttons stay free. */
+const OVER_THE_BARS = {
+  offset: { bottom: 'calc(24px + var(--shell-bottom, 0px))' },
+  mobileOffset: { bottom: 'calc(16px + var(--shell-bottom, 0px))' },
+} as const;
+
 // Inset layout (hfps-app-ui "Surfaces"): the top bar and the sidebar sit on --background, and all
 // content is one raised --card surface (SidebarInset). Below 768 px the sidebar is a sheet. The
 // voice session lives here, so the voice goes on while the user browses (voice/session.ts): its
 // "Voice connected" panel sits at the bottom of the sidebar, in the top bar while the sidebar is
 // folded, or above the bottom of the screen on
-// phones. The sound notices (notices/) sit inside it, to watch the rooms the tab has open.
+// phones. The stream being watched lives here too (player/watch-host.ts): outside its room it is a
+// card over that panel, or a row at the bottom while the sidebar is folded. The sound notices (notices/) sit inside it, to watch the rooms the tab has open.
 export function RootLayout() {
   const { t } = useTranslation();
   useProfileLanguage();
-  const mobile = useIsMobile();
   // The room on a phone is the whole screen: no top bar, sidebar or card around it. Above an open
   // keyboard it takes what is left, which the iPhone does not do by itself.
   const fullPage = useFullPage();
@@ -74,43 +81,46 @@ export function RootLayout() {
   return (
     <TooltipProvider delayDuration={300}>
       <VoiceSessionProvider>
-        <NoticeProvider>
-          <TutorialProvider>
-            <SidebarProvider className="flex-col pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] max-md:pb-[env(safe-area-inset-bottom)]">
-              <a
-                href="#content"
-                className="sr-only rounded-md bg-card px-3 py-2 text-sm focus-visible:not-sr-only focus-visible:absolute focus-visible:top-2 focus-visible:left-2 focus-visible:z-50 focus-visible:ring-3 focus-visible:ring-ring/50"
-              >
-                {t('app.skipToContent')}
-              </a>
-              <TopBar hidden={fullPage} />
-              <div className={cn('flex flex-1', fullPage && '*:data-[slot=sidebar]:hidden')}>
-                <AppSidebar />
-                <SidebarInset
-                  id="content"
-                  tabIndex={-1}
-                  className={
-                    fullPage
-                      ? 'fixed inset-x-0 top-0 z-30 m-0! h-dvh min-w-0 rounded-none! bg-background shadow-none! outline-none'
-                      : 'm-2 mt-0 min-w-0 rounded-xl border bg-card shadow-xs outline-none md:peer-data-[variant=inset]:mt-0 md:peer-data-[variant=inset]:shadow-xs'
-                  }
-                  style={
-                    fullPage && keyboard
-                      ? { top: keyboard.top, height: keyboard.height }
-                      : undefined
-                  }
+        <WatchHostProvider>
+          <NoticeProvider>
+            <TutorialProvider>
+              <SidebarProvider className="flex-col pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] max-md:pb-[env(safe-area-inset-bottom)]">
+                <a
+                  href="#content"
+                  className="sr-only rounded-md bg-card px-3 py-2 text-sm focus-visible:not-sr-only focus-visible:absolute focus-visible:top-2 focus-visible:left-2 focus-visible:z-50 focus-visible:ring-3 focus-visible:ring-ring/50"
                 >
-                  {!(fullPage && keyboard) && <QuotaBanner />}
-                  <Outlet />
-                  <ShellBottomBars show={mobile && !fullPage} />
-                </SidebarInset>
-              </div>
-            </SidebarProvider>
-          </TutorialProvider>
-        </NoticeProvider>
+                  {t('app.skipToContent')}
+                </a>
+                <WatchOutlet />
+                <TopBar hidden={fullPage} />
+                <div className={cn('flex flex-1', fullPage && '*:data-[slot=sidebar]:hidden')}>
+                  <AppSidebar />
+                  <SidebarInset
+                    id="content"
+                    tabIndex={-1}
+                    className={
+                      fullPage
+                        ? 'fixed inset-x-0 top-0 z-30 m-0! h-dvh min-w-0 rounded-none! bg-background shadow-none! outline-none'
+                        : 'm-2 mt-0 min-w-0 rounded-xl border bg-card shadow-xs outline-none md:peer-data-[variant=inset]:mt-0 md:peer-data-[variant=inset]:shadow-xs'
+                    }
+                    style={
+                      fullPage && keyboard
+                        ? { top: keyboard.top, height: keyboard.height }
+                        : undefined
+                    }
+                  >
+                    {!(fullPage && keyboard) && <QuotaBanner />}
+                    <Outlet />
+                    <ShellBottomBars show={!fullPage} />
+                  </SidebarInset>
+                </div>
+              </SidebarProvider>
+            </TutorialProvider>
+          </NoticeProvider>
+        </WatchHostProvider>
       </VoiceSessionProvider>
       {/* In the phone's room, under the video: the message field and the voice row stay free. */}
-      <Toaster {...(fullPage ? UNDER_THE_VIDEO : {})} />
+      <Toaster {...(fullPage ? UNDER_THE_VIDEO : OVER_THE_BARS)} />
     </TooltipProvider>
   );
 }
@@ -119,6 +129,7 @@ function TopBar({ hidden }: { hidden: boolean }) {
   const { t } = useTranslation();
   const me = useQuery(meQuery);
   const { state, isMobile } = useSidebar();
+  const away = useAwayWatch();
   useTutorialScreen('topbar', Boolean(me.data));
   return (
     <header
@@ -140,7 +151,7 @@ function TopBar({ hidden }: { hidden: boolean }) {
         <span>{t('app.name')}</span>
       </Link>
       {/* The sidebar's panel, while the sidebar is folded. The phone's room has its own voice row. */}
-      {!isMobile && !hidden && state === 'collapsed' && (
+      {!isMobile && !hidden && state === 'collapsed' && !away?.withVoice && (
         <div className="mx-auto min-w-0">
           <VoiceConnected variant="header" />
         </div>
@@ -200,6 +211,8 @@ function AppSidebar() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const me = useQuery(meQuery);
   const unread = useTotalUnread();
+  const away = useAwayWatch();
+  const docked = useMiniDocked();
   return (
     <Sidebar
       variant="inset"
@@ -254,8 +267,18 @@ function AppSidebar() {
       </SidebarContent>
       {/* The phone's room has its own voice row; folded, the top bar has the panel. */}
       {!isMobile && !fullPage && state === 'expanded' && (
-        <SidebarFooter className="empty:hidden">
-          <VoiceConnected variant="sidebar" />
+        <SidebarFooter className="has-[>div:empty]:hidden">
+          {/* The stream and the voice of one room are one card. */}
+          <div
+            className={
+              away?.withVoice && !docked
+                ? 'flex flex-col overflow-hidden rounded-lg border bg-card shadow-xs *:data-[slot=voice-panel]:rounded-none *:data-[slot=voice-panel]:border-0 *:data-[slot=voice-panel]:border-t *:data-[slot=voice-panel]:shadow-none'
+                : 'flex flex-col gap-2'
+            }
+          >
+            <MiniPlayer card />
+            <VoiceConnected variant="sidebar" />
+          </div>
         </SidebarFooter>
       )}
     </Sidebar>

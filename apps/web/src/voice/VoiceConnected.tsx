@@ -209,7 +209,10 @@ function Panel({
   );
   if (variant !== 'sidebar') return panel;
   return (
-    <div className="relative flex min-w-0 flex-col gap-2 rounded-lg border bg-card p-2 shadow-xs">
+    <div
+      data-slot="voice-panel"
+      className="relative flex min-w-0 flex-col gap-2 rounded-lg border bg-card p-2 shadow-xs"
+    >
       {panel}
       {devices}
       {onAir}

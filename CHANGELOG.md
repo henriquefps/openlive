@@ -14,6 +14,10 @@ The wire protocol has its own version, in [docs/PROTOCOL.md](docs/PROTOCOL.md).
   Screen (protocol 1.27, [ADR 0066](docs/adr/0066-web-push-with-the-instances-own-keys.md)).
 - How to install the web app, under Settings › Install the web app: a guide on an iPhone, a button
   where the browser has one. The installed app's icon shows how many mentions are unread.
+- A mini player on the web. Leaving a room, by the arrow, a link, the sidebar or the browser's back,
+  keeps the stream and your slot: a row at the bottom on a phone and with the sidebar folded, a card
+  in the open sidebar. A tap goes back to the room; only X stops it. "Still watching?", your place in
+  line and a slot offered to you are answered there.
 
 **Changed**
 
@@ -25,6 +29,10 @@ The wire protocol has its own version, in [docs/PROTOCOL.md](docs/PROTOCOL.md).
 
 **Fixed**
 
+- On the desktop the player's control bar covered part of "Watch now" when a slot was offered, so a
+  click there did nothing.
+- On a phone turned sideways, watching a stream in one room while in voice in another hid the voice
+  controls.
 - With a larger browser font, a window between the phone and the desktop widths had neither the
   sidebar nor the voice controls.
 

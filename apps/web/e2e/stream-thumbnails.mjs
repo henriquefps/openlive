@@ -55,14 +55,14 @@ try {
   });
   await page.goto(`${WEB}${ROOM_PATH}`);
 
-  // The card's image: src carries ?v=<thumbnailAt>, and it decodes as a 320 px JPEG.
+  // The tile's image: src carries ?v=<thumbnailAt>, and it decodes as a 320 px JPEG.
   const card = async () =>
     page.evaluate(() => {
-      const img = document.querySelector('[data-status] img');
+      const img = document.querySelector('[data-stream] img');
       return img ? { src: img.getAttribute('src'), width: img.naturalWidth } : null;
     });
   await page.waitForFunction(
-    () => document.querySelector('[data-status] img')?.naturalWidth > 0,
+    () => document.querySelector('[data-stream] img')?.naturalWidth > 0,
     null,
     {
       timeout: 30_000,
@@ -80,7 +80,7 @@ try {
   // It refreshes: a new version within ~10 s (stream.updated), and the new image loads.
   await page.waitForFunction(
     (src) => {
-      const img = document.querySelector('[data-status] img');
+      const img = document.querySelector('[data-stream] img');
       return img && img.getAttribute('src') !== src && img.complete && img.naturalWidth > 0;
     },
     first.src,

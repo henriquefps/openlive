@@ -2186,6 +2186,16 @@
       "continue": "Continuar assistindo",
       "stop": "Parar de assistir",
       "short": "Para em {{seconds}} s para liberar sua vaga."
+    },
+    "mini": {
+      "label": "Assistindo {{name}}",
+      "where": "{{name}}, {{room}}",
+      "mute": "Silenciar a transmissão",
+      "unmute": "Ativar o som da transmissão",
+      "inLine": "{{position}}º de {{length}} na fila",
+      "slotFree": "Vaga livre, {{seconds}} s",
+      "stopsIn": "Para em {{seconds}} s",
+      "keep": "Continuar"
     }
   },
   "golive": {

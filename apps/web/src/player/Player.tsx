@@ -56,8 +56,9 @@ import {
 } from './hooks.ts';
 import { type ScreenInput, screenFor, VIDEO_SCREENS } from '@openlive/client';
 import type { Layer, PlayerSource, Rid } from '@openlive/client';
+import { type MiniPlayerProps, MiniRow } from './MiniRow.tsx';
 import { PhoneControls, QualitySheet } from './PhoneControls.tsx';
-import { StateScreen } from './StateScreen.tsx';
+import { DEAD_ENDS, StateScreen } from './StateScreen.tsx';
 import { StatsOverlay } from './StatsOverlay.tsx';
 import { useViewerMetrics, type WatchStart } from './metrics.ts';
 import { watchStartOf } from './ttff.ts';
@@ -94,6 +95,8 @@ export interface PlayerProps {
   pointer?: { onPing: (x: number, y: number, style: PointerStyle) => boolean } | null;
   /** The phone's room (routes/room): its own controls, sized for a thumb. */
   phone?: PhonePlayer | undefined;
+  /** Outside its room: the picture small, with a few words and buttons (MiniRow.tsx). */
+  mini?: MiniPlayerProps | undefined;
 }
 
 export interface PhonePlayer {
@@ -117,6 +120,11 @@ export interface PhonePlayer {
   height: string | undefined;
 }
 
+const miniClass = ({ look, joined, divided }: MiniPlayerProps) =>
+  look === 'card'
+    ? cn('relative flex flex-col overflow-hidden bg-card', !joined && 'rounded-lg border shadow-xs')
+    : cn('relative flex min-h-18 items-center gap-2.5 py-1 pr-2 pl-3', divided && 'border-b');
+
 const HIDE_CONTROLS_MS = 3_000;
 /** How long the viewer's own click shows on the player, as long as the helper draws it. */
 export const PING_SHOW_MS = 2_000;
@@ -130,6 +138,9 @@ const pageRef: RefObject<HTMLElement | null> = {
   },
 };
 
+/** The mini player has no fullscreen, also when a phone turns sideways. */
+const noRef: RefObject<HTMLElement | null> = { current: null };
+
 interface PingMark {
   id: number;
   left: number;
@@ -142,7 +153,7 @@ interface PingMark {
  * of its own for every state. Transport-agnostic: it plays `stream` and talks to `source`.
  */
 export default function Player(props: PlayerProps) {
-  const { stream, source, streamer, hasAudio, theater, onTheaterChange, phone } = props;
+  const { stream, source, streamer, hasAudio, theater, onTheaterChange, phone, mini } = props;
   const { t } = useTranslation();
   const keyHintId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -188,7 +199,7 @@ export default function Player(props: PlayerProps) {
     fullscreen,
     toggle: toggleFullscreen,
     supported: fullscreenSupported,
-  } = useFullscreen(phone ? pageRef : rootRef, videoRef);
+  } = useFullscreen(mini ? noRef : phone ? pageRef : rootRef, videoRef);
 
   // A new connect or retry must show a frame again before the player says "live".
   const [epoch, setEpoch] = useState({ kind: snapshot.state.kind, source });
@@ -229,6 +240,26 @@ export default function Player(props: PlayerProps) {
   });
   const playing = VIDEO_SCREENS.has(kind);
   useWakeLock(playing && !pip);
+
+  // In the mini player an end closes it, with the reason in a toast; what was over before leaving
+  // the room says nothing.
+  const wasMini = useRef(false);
+  useEffect(() => {
+    const entered = mini !== undefined && !wasMini.current;
+    wasMini.current = mini !== undefined;
+    if (!mini) return;
+    const unheld = props.access?.kind === 'full' && props.access.queue === null;
+    if (!DEAD_ENDS.has(kind) && !(entered && unheld)) return;
+    const screen = kind as Exclude<typeof kind, 'live' | 'unstable'>;
+    const name = streamer.name;
+    mini.onOver(
+      entered
+        ? null
+        : kind === 'ended' && props.endedReason
+          ? t(`player.endReason.${props.endedReason}`, { name })
+          : t(`player.screen.${screen}.description`, { name }),
+    );
+  });
 
   // Click mode ends when pings go away (turned off, paused, not playing).
   const pointer = playing ? (props.pointer ?? null) : null;
@@ -502,7 +533,7 @@ export default function Player(props: PlayerProps) {
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (mini || event.altKey || event.ctrlKey || event.metaKey) return;
     const target = event.target as HTMLElement;
     if (!rootRef.current?.contains(target)) return;
     const onSlider = target.closest('[role="slider"]') !== null;
@@ -565,9 +596,10 @@ export default function Player(props: PlayerProps) {
         rootRef.current = element;
         setContainer(element);
       }}
-      tabIndex={0}
-      role="region"
-      aria-label={t('player.label', { name: streamer.name })}
+      tabIndex={mini ? undefined : 0}
+      role={mini ? undefined : 'region'}
+      aria-label={mini ? undefined : t('player.label', { name: streamer.name })}
+      data-testid={mini ? 'mini-player' : undefined}
       aria-keyshortcuts={pointer ? 'M ArrowUp ArrowDown F T I P' : 'M ArrowUp ArrowDown F T I'}
       data-screen={kind}
       data-ttff-ms={ttffMs ?? undefined}
@@ -577,23 +609,27 @@ export default function Player(props: PlayerProps) {
       onPointerDown={onPointerDown}
       onClickCapture={onClickCapture}
       onFocus={reveal}
-      className={cn(
-        // `dark` scopes the dark tokens: the video area is black in both themes (PLANO 10).
-        'dark group/player relative isolate w-full overflow-hidden bg-player text-player-foreground outline-none select-none',
-        'focus-visible:ring-3 focus-visible:ring-ring/50',
-        phone
-          ? phone.wide
-            ? 'flex min-h-0 flex-1 flex-col'
-            : // A state (queue offer, ended...) or larger letters may need more than 16:9.
-              'flex min-h-[56.25vw] shrink-0 flex-col'
-          : fullscreen
-            ? 'h-full'
-            : 'aspect-video rounded-xl',
-        // A state screen (queue offer, ended...) needs more room than 16:9 gives on a phone.
-        !phone && !playing && !fullscreen && 'min-h-80',
-        !phone && theater && !fullscreen && 'max-h-[calc(100dvh-8rem)]',
-        playing && !controlsVisible && 'cursor-none',
-      )}
+      className={
+        mini
+          ? miniClass(mini)
+          : cn(
+              // `dark` scopes the dark tokens: the video area is black in both themes (PLANO 10).
+              'dark group/player relative isolate w-full overflow-hidden bg-player text-player-foreground outline-none select-none',
+              'focus-visible:ring-3 focus-visible:ring-ring/50',
+              phone
+                ? phone.wide
+                  ? 'flex min-h-0 flex-1 flex-col'
+                  : // A state (queue offer, ended...) or larger letters may need more than 16:9.
+                    'flex min-h-[56.25vw] shrink-0 flex-col'
+                : fullscreen
+                  ? 'h-full'
+                  : 'aspect-video rounded-xl',
+              // A state screen (queue offer, ended...) needs more room than 16:9 gives on a phone.
+              !phone && !playing && !fullscreen && 'min-h-80',
+              !phone && theater && !fullscreen && 'max-h-[calc(100dvh-8rem)]',
+              playing && !controlsVisible && 'cursor-none',
+            )
+      }
       {...(phone
         ? {
             [KEEP_VISIBLE]: phone.wide ? undefined : '',
@@ -603,13 +639,54 @@ export default function Player(props: PlayerProps) {
     >
       <video
         ref={videoRef}
-        className={cn('size-full object-contain', phone && 'absolute inset-0')}
+        className={cn(
+          !mini
+            ? 'size-full object-contain'
+            : mini.look === 'card'
+              ? 'aspect-video w-full bg-player object-contain'
+              : 'h-[54px] w-24 shrink-0 rounded-lg bg-player object-cover',
+          phone && 'absolute inset-0',
+          // The row's questions need the width; the sound goes on.
+          mini?.look === 'row' &&
+            (mini.asking !== null || props.access?.kind === 'offer') &&
+            'hidden',
+        )}
         playsInline
         autoPlay
         muted
         disablePictureInPicture={!pipSupported}
         aria-hidden
       />
+
+      {mini && (
+        <>
+          {mini.poster && !playing && kind !== 'reconnecting' && (
+            <img
+              src={mini.poster}
+              alt=""
+              className={cn(
+                'pointer-events-none absolute opacity-60',
+                mini.look === 'card'
+                  ? 'inset-x-0 top-0 aspect-video w-full object-contain'
+                  : cn(
+                      'left-3 h-[54px] w-24 rounded-lg object-cover',
+                      (mini.asking !== null || props.access?.kind === 'offer') && 'hidden',
+                    ),
+              )}
+            />
+          )}
+          <MiniRow
+            mini={mini}
+            name={streamer.name}
+            kind={kind}
+            playing={playing}
+            access={props.access}
+            viewers={props.viewers}
+            sound={hasAudio ? { muted: effectiveMuted, toggle: toggleMute } : null}
+            onAccept={props.onAccept}
+          />
+        </>
+      )}
 
       {clickMode && pointer && (
         <div
@@ -648,7 +725,7 @@ export default function Player(props: PlayerProps) {
         </div>
       )}
 
-      {!playing && !phone?.question && (
+      {!playing && !phone?.question && !mini && (
         <StateScreen
           kind={kind as Exclude<typeof kind, 'live' | 'unstable'>}
           streamerName={streamer.name}
@@ -681,7 +758,7 @@ export default function Player(props: PlayerProps) {
           {t('player.unstable')}
         </span>
       )}
-      {playing && !phone && (
+      {playing && !phone && !mini && (
         <div className="pointer-events-none absolute top-2 left-2 flex flex-wrap gap-1.5 sm:top-3 sm:left-3">
           <span
             className={cn(
@@ -723,7 +800,7 @@ export default function Player(props: PlayerProps) {
         </div>
       )}
 
-      {playing && autoplayBlocked && hasAudio && (
+      {playing && autoplayBlocked && hasAudio && !mini && (
         <Button
           variant="secondary"
           className={cn(
@@ -737,7 +814,7 @@ export default function Player(props: PlayerProps) {
         </Button>
       )}
 
-      {statsOpen && !phone && (
+      {statsOpen && !phone && !mini && (
         <StatsOverlay
           sample={sample}
           layer={current}
@@ -748,7 +825,7 @@ export default function Player(props: PlayerProps) {
         />
       )}
 
-      {phone ? (
+      {mini ? null : phone ? (
         <>
           <PhoneControls
             phone={phone}
@@ -808,7 +885,9 @@ export default function Player(props: PlayerProps) {
         <div
           className={cn(
             'absolute inset-x-0 bottom-0 flex items-center gap-1 bg-linear-to-t from-player/90 via-player/60 to-transparent px-2 pt-8 pb-2 transition-opacity sm:gap-2 sm:px-3',
-            controlsVisible ? 'opacity-100' : 'pointer-events-none opacity-0',
+            // Its empty part lies over the buttons of a state (a slot offered): clicks go through.
+            'pointer-events-none',
+            controlsVisible ? 'opacity-100 *:pointer-events-auto' : 'opacity-0',
           )}
           data-slot="player-controls"
         >
