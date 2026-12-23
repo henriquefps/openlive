@@ -17,38 +17,27 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { MediaStream, type MediaStreamTrack, RTCView } from 'react-native-webrtc';
-import { Glyph, stateGlyph } from '../../components/Glyph.tsx';
+import { EarSlash, MicrophoneSlash } from 'phosphor-react-native';
 import { Avatar } from '../../components/ui.tsx';
-import { font, radius, useTheme } from '../../theme.ts';
-import { stateIcons } from '../view.ts';
+import { useVideoTheme, VIDEO } from '../../player/colors.ts';
+import { font, useTheme } from '../../theme.ts';
+import { peopleOrder, stateIcons } from '../view.ts';
 
 // The call's stage on a phone, laid out like a video call (packages/client voice/stage-layout.ts,
 // the web's RoomStage): cameras fill the stage as a gallery (portrait tiles, the video cropped to
 // fill), people without a camera sit in a compact strip below them, in a 1:1 call you float as a
-// small picture-in-picture, and a tap on a camera pins it: that one big, the others in a strip.
-// Long press (or the tile's menu button) opens the person's menu.
+// small picture-in-picture. A tap opens the person's sheet, which can show their camera large: that
+// one big, the others in a strip, until it is tapped again. While a stream has the stage, or the
+// chat is open, people are in PeopleStrip.tsx, with the same tiles.
 
 export const LAYER_DEBOUNCE_MS = 400;
 
-type Variant = 'tile' | 'compact' | 'spotlight' | 'pip';
+type Variant = 'tile' | 'compact' | 'pip';
 const TILE: Variant = 'tile';
-const COMPACT: Variant = 'compact';
-const SPOTLIGHT: Variant = 'spotlight';
+export const COMPACT: Variant = 'compact';
 const PIP: Variant = 'pip';
 const BOX_NONE = 'box-none';
 const COVER = 'cover';
-const WHITE = '#fff';
-const MENU_GLYPH = '⋯';
-
-/** The slash over a state icon: red for a moderator's mute, white over a camera picture. */
-function color(
-  server: boolean,
-  video: boolean,
-  colors: { destructive: string; foreground: string },
-) {
-  return server ? colors.destructive : video ? WHITE : colors.foreground;
-}
-
 const streams = new WeakMap<MediaStreamTrack, MediaStream>();
 /** react-native-webrtc's RTCView plays a MediaStream: one per track, made once. */
 function streamOf(track: MediaStreamTrack): MediaStream {
@@ -72,12 +61,13 @@ export interface CallStageProps {
   } | null;
   width: number;
   height: number;
-  onMenu: (userId: string) => void;
+  /** Someone else was tapped: their sheet. */
+  onPerson: (userId: string) => void;
 }
 
 export function CallStage(props: CallStageProps) {
   const { t } = useTranslation();
-  const { participants, members, selfId, cameras, width, height } = props;
+  const { members, selfId, cameras, width, height } = props;
   const who = (userId: string) => {
     const member = members.find((m) => m.userId === userId);
     return { name: member?.displayName ?? t('mobile.voice.someone'), url: member?.avatarUrl };
@@ -88,6 +78,8 @@ export function CallStage(props: CallStageProps) {
         ? cameras.state.preview
         : (cameras.state.remote[userId] ?? null)
       : null;
+  // You first, as in the strip.
+  const participants = peopleOrder(props.participants, selfId, (id) => trackOf(id) !== null);
   const tiles: LayoutTile[] = participants.map((p) => ({
     id: p.userId,
     video: trackOf(p.userId) !== null,
@@ -120,13 +112,13 @@ export function CallStage(props: CallStageProps) {
         speaking={props.speaking[userId] === true}
         box={box}
         variant={variant}
-        pinned={pinned === userId}
-        onPin={() => {
-          if (userId !== selfId && trackOf(userId))
-            cameras?.client.enlarge(pinned === userId ? null : userId);
-        }}
-        onMenu={() => props.onMenu(userId)}
-        self={userId === selfId}
+        onPress={
+          userId === selfId
+            ? undefined
+            : pinned === userId
+              ? () => cameras?.client.enlarge(null)
+              : () => props.onPerson(userId)
+        }
       />
     );
   };
@@ -135,7 +127,6 @@ export function CallStage(props: CallStageProps) {
   const rows: string[][] = [];
   const perRow = Math.max(1, layout.columns);
   for (let i = 0; i < layout.main.length; i += perRow) rows.push(layout.main.slice(i, i + perRow));
-  const spotlight = layout.mode === 'spotlight';
   const side = layout.stripSide === 'side';
 
   return (
@@ -155,7 +146,7 @@ export function CallStage(props: CallStageProps) {
                       width: Math.floor(widthsMain[r * perRow + i] ?? layout.tileWidth),
                       height: Math.floor(layout.tileHeight),
                     },
-                    spotlight ? SPOTLIGHT : TILE,
+                    TILE,
                   ),
                 )}
               </View>
@@ -187,7 +178,8 @@ export function CallStage(props: CallStageProps) {
   );
 }
 
-function PersonTile({
+/** One person: their camera, or their photo, with the speaking ring and their name. */
+export function PersonTile({
   participant,
   name,
   avatarName,
@@ -197,10 +189,7 @@ function PersonTile({
   speaking,
   box,
   variant,
-  pinned,
-  onPin,
-  onMenu,
-  self,
+  onPress,
 }: {
   participant: VoiceParticipant;
   name: string;
@@ -211,33 +200,31 @@ function PersonTile({
   speaking: boolean;
   box: { width: number; height: number };
   variant: Variant;
-  pinned: boolean;
-  onPin: () => void;
-  onMenu: () => void;
-  self: boolean;
+  /** Absent for your own tile. */
+  onPress?: (() => void) | undefined;
 }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const small = variant === COMPACT || variant === PIP;
+  const video = useVideoTheme();
   const icons = stateIcons(participant);
-  const avatar = small ? 36 : Math.max(48, Math.min(96, Math.min(box.width, box.height) * 0.4));
+  const off = icons.find((icon) => icon !== 'camera');
+  const Off = off === 'deafened' ? EarSlash : MicrophoneSlash;
+  const short = Math.min(box.width, box.height);
+  const avatar = variant === TILE ? Math.max(30, Math.min(96, short * 0.4)) : 30;
   const stream = useMemo(() => (track ? streamOf(track) : null), [track]);
   const label = [
     name,
-    ...icons.map((icon) => t(icon === 'camera' ? 'voice.state.camera' : `voice.state.${icon}`)),
+    ...icons.map((icon) => t(`voice.state.${icon}`)),
     speaking ? t('voice.state.speaking') : '',
   ]
     .filter(Boolean)
     .join(', ');
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={onPress ? 'button' : 'image'}
       accessibilityLabel={label}
-      accessibilityHint={
-        track && !self ? t(pinned ? 'mobile.voice.unpin' : 'mobile.voice.pin', { name }) : undefined
-      }
-      onPress={onPin}
-      onLongPress={self ? undefined : onMenu}
+      disabled={!onPress}
+      onPress={onPress}
       style={[
         styles.tile,
         {
@@ -259,46 +246,21 @@ function PersonTile({
         />
       ) : (
         <View style={styles.avatarBox}>
-          <Avatar name={avatarName} url={avatarUrl} size={avatar} ring={speaking} />
+          <Avatar name={avatarName} url={avatarUrl} size={avatar} />
         </View>
       )}
       <View style={styles.label}>
-        <Text
-          numberOfLines={1}
-          style={[
-            styles.flexName,
-            styles.name,
-            { color: stream ? '#fff' : colors.foreground },
-            small && styles.nameSmall,
-          ]}
-        >
+        <Text numberOfLines={1} style={styles.name}>
           {name}
         </Text>
-        {variant !== PIP
-          ? icons
-              .filter((icon) => icon !== 'camera')
-              .map((icon) => (
-                <Glyph
-                  key={icon}
-                  name={stateGlyph(icon)}
-                  size={13}
-                  slashed
-                  color={color(icon === 'serverMuted', stream !== null, colors)}
-                />
-              ))
-          : null}
+        {off ? (
+          <Off
+            size={12}
+            weight="fill"
+            color={off === 'serverMuted' ? video.destructive : VIDEO.foreground}
+          />
+        ) : null}
       </View>
-      {!self && variant !== PIP ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('voice.personMenu', { name })}
-          hitSlop={8}
-          onPress={onMenu}
-          style={[styles.menu, { backgroundColor: 'rgba(0,0,0,0.45)' }]}
-        >
-          <Text style={styles.menuText}>{MENU_GLYPH}</Text>
-        </Pressable>
-      ) : null}
     </Pressable>
   );
 }
@@ -359,22 +321,26 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', gap: GAP, justifyContent: 'center' },
   strip: { gap: GAP, alignItems: 'flex-start', flexGrow: 1, justifyContent: 'center' },
   pip: { position: 'absolute', right: 8, bottom: 8 },
-  tile: { borderRadius: radius.card, overflow: 'hidden', justifyContent: 'flex-end' },
-  avatarBox: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
-  label: { padding: 6, flexDirection: 'row', alignItems: 'center', gap: 4 },
-  flexName: { flexShrink: 1 },
-  name: { fontFamily: font.medium, fontSize: 13 },
-  nameSmall: { fontSize: 11 },
-  state: { fontFamily: font.regular, fontSize: 11 },
-  menu: {
-    position: 'absolute',
-    top: 6,
-    right: 6,
-    minWidth: 28,
-    height: 28,
-    borderRadius: 14,
+  tile: { borderRadius: 10, overflow: 'hidden' },
+  // The name sits below: the photo is centred in what is left.
+  avatarBox: {
+    ...StyleSheet.absoluteFill,
+    paddingBottom: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  menuText: { color: '#fff', fontSize: 18, lineHeight: 20, fontFamily: font.semibold },
+  label: {
+    position: 'absolute',
+    left: 4,
+    bottom: 4,
+    maxWidth: '92%',
+    minHeight: 20,
+    paddingHorizontal: 6,
+    borderRadius: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(0,0,0,0.68)',
+  },
+  name: { flexShrink: 1, color: VIDEO.foreground, fontFamily: font.medium, fontSize: 12 },
 });

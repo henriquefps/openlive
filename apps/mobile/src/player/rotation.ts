@@ -4,7 +4,7 @@
 // rotation is followed: landscape is full screen (video fills, bars hidden), portrait leaves it.
 // The full-screen button is a manual choice that wins over the sensor: it forces landscape (also
 // when the system's auto-rotate is off) and the way back is portrait. Pure, so the tests drive it;
-// StreamView turns `lock` into expo-screen-orientation calls.
+// WatchStage turns `lock` into expo-screen-orientation calls.
 
 export type DeviceOrientation = 'portrait' | 'landscape' | 'unknown';
 

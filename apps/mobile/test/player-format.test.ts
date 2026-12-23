@@ -1,9 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Layer, StatsSample } from '@openlive/client';
+import { resources as shared } from '@openlive/client/i18n';
+import type { Layer, StatsSample, WatchAccess } from '@openlive/client';
+import type { StreamInfo } from '@openlive/protocol';
 import { describe, expect, it } from 'vitest';
 import { layerLabel, qualityOptions, statsLines } from '../src/player/format.ts';
-import { playerTexts } from '../src/player/locales.ts';
-import { clampVolume, DEFAULT_VOLUME, effectiveVolume, stepVolume } from '../src/player/volume.ts';
+import en from '../src/i18n/locales/en.json';
+import { mergeTexts, type Texts } from '../src/i18n/merge.ts';
+import { stopCosts } from '../src/player/view.ts';
+import {
+  clampVolume,
+  DEFAULT_VOLUME,
+  effectiveVolume,
+  loadVolume,
+  saveVolume,
+} from '../src/player/volume.ts';
 
 const LAYERS: Layer[] = [
   { rid: 'f', height: 1440, fps: 120 },
@@ -66,13 +76,22 @@ describe('stats lines', () => {
 });
 
 describe('volume', () => {
-  it('clamps and steps; turning up unmutes, turning down keeps the mute', () => {
+  it('clamps', () => {
     expect(clampVolume(2)).toBe(1);
     expect(clampVolume(-1)).toBe(0);
     expect(clampVolume(Number.NaN)).toBe(1);
-    expect(stepVolume({ volume: 0.5, muted: true }, 1)).toEqual({ volume: 0.6, muted: false });
-    expect(stepVolume({ volume: 0.5, muted: true }, -1)).toEqual({ volume: 0.4, muted: true });
-    expect(stepVolume({ volume: 0, muted: false }, -1).volume).toBe(0);
+  });
+
+  it('is remembered per streamer, and starts at the default for a new one or a broken value', () => {
+    const saved = new Map<string, string>([['openlive.volume.u_bad', '{']]);
+    const storage = {
+      getItem: (key: string) => saved.get(key) ?? null,
+      setItem: (key: string, value: string) => void saved.set(key, value),
+    };
+    saveVolume('u_ana', { volume: 0.4, muted: true }, storage);
+    expect(loadVolume('u_ana', storage)).toEqual({ volume: 0.4, muted: true });
+    expect(loadVolume('u_bruno', storage)).toEqual(DEFAULT_VOLUME);
+    expect(loadVolume('u_bad', storage)).toEqual(DEFAULT_VOLUME);
   });
 
   it('is silent while muted', () => {
@@ -82,17 +101,9 @@ describe('volume', () => {
 });
 
 describe('player texts', () => {
-  const keys = (value: unknown, prefix = ''): string[] =>
-    typeof value === 'object' && value !== null
-      ? Object.entries(value).flatMap(([k, v]) => keys(v, prefix ? `${prefix}.${k}` : k))
-      : [prefix];
-
-  it('have the same keys in English and Portuguese', () => {
-    expect(keys(playerTexts['pt-BR']).sort()).toEqual(keys(playerTexts.en).sort());
-  });
-
   it('carry every screen the state overlay can show', () => {
-    const screens = playerTexts.en.player.screen as Record<string, unknown>;
+    const { player } = mergeTexts(shared.en.translation, en) as { player: { screen: Texts } };
+    const screens = player.screen;
     for (const key of [
       'connecting',
       'paused',
@@ -107,5 +118,25 @@ describe('player texts', () => {
     ]) {
       expect(screens[key], key).toBeDefined();
     }
+  });
+});
+
+describe('stopping, or going to another stream', () => {
+  const stream = { streamId: 'st_1' } as StreamInfo;
+  const granted: WatchAccess = { kind: 'granted', slotId: 's', expiresAt: 0, leaseMs: 1 };
+  const viewers = (used: number, queueLength = 0) => ({ used, limit: 6, queueLength });
+
+  it('asks only when coming back would mean the queue', () => {
+    expect(stopCosts({ access: granted, stream, viewers: viewers(2) })).toBe(false);
+    expect(stopCosts({ access: granted, stream, viewers: viewers(6) })).toBe(true);
+    expect(stopCosts({ access: granted, stream, viewers: viewers(5, 1) })).toBe(true);
+    const waiting: WatchAccess = { kind: 'full', queue: { position: 1, length: 2 } };
+    expect(stopCosts({ access: waiting, stream, viewers: viewers(6, 2) })).toBe(true);
+  });
+
+  it('does not ask without a slot or a place in line, or once the stream ended', () => {
+    const full: WatchAccess = { kind: 'full', queue: null };
+    expect(stopCosts({ access: full, stream, viewers: viewers(6) })).toBe(false);
+    expect(stopCosts({ access: granted, stream: null, viewers: viewers(6) })).toBe(false);
   });
 });

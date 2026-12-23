@@ -18,7 +18,6 @@ Assistir transmissões, chat e câmera já funcionam no navegador do celular (PW
 
 - **Notificações push** (seção 6).
 - **Transmitir a tela do celular.** O celular assiste, fala e usa câmera; quem transmite continua sendo o helper no computador.
-- **Picture-in-Picture** de uma transmissão fora do app.
 - Controle remoto ([PLANO-CONTROLE-REMOTO.md](PLANO-CONTROLE-REMOTO.md)).
 
 ---
@@ -90,6 +89,19 @@ Uma lista de instâncias, como as contas do Mastodon: cada uma com nome, ícone 
 - Português e inglês, temas claro e escuro, tokens hfps.
 
 Fica no web: admin da plataforma, configurações do space, criar instância.
+
+### A sala e o player
+
+Uma ordem só em todos os estados ([ADR 0060](../adr/0060-app-room-one-column-and-leaving-a-stream.md)): o palco
+em cima (a transmissão ou os rostos), as pessoas da voz numa faixa, o chat e a barra de voz embaixo, sob o polegar.
+Assistir não esconde o chat nem o próprio microfone.
+
+- **Deitado,** o vídeo ocupa a tela e o chat abre ao lado, com os controles de voz junto.
+- **Digitando,** ficam o vídeo e o chat, com o microfone ao lado do campo.
+- **Telas pequenas e letras grandes:** cedem, nesta ordem, o título do chat, a faixa (vira uma linha de fotos), a
+  prévia antes de assistir e, com o teclado aberto, o vídeo, até 120 px.
+- **A transmissão é do app** (`player/host.ts`), como a voz. Sair da sala ainda a encerra; o mini player fora da sala
+  e o Picture-in-Picture do Android são os próximos passos.
 
 ### Sem push: como não deixar ninguém perdido
 

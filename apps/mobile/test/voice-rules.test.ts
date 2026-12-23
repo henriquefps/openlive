@@ -9,7 +9,14 @@ import {
   reconnectOnNetwork,
 } from '../src/voice/rules.ts';
 import type { PhoneVoiceState } from '../src/voice/phone-voice.ts';
-import { micProblem, stateIcons, voiceControls } from '../src/voice/view.ts';
+import {
+  micProblem,
+  peopleOrder,
+  speakerOffScreen,
+  stateIcons,
+  voiceControls,
+  voiceNote,
+} from '../src/voice/view.ts';
 
 const base = {
   phase: 'joined',
@@ -257,5 +264,54 @@ describe('volume slider', () => {
     expect(sliderValue(260, 200, 200, 5)).toBe(200);
     expect(sliderValue(51, 200, 200, 5)).toBe(50);
     expect(sliderValue(10, 0, 200, 5)).toBe(0);
+  });
+});
+
+describe('the line above the voice bar', () => {
+  const camera = { error: null, refused: null, stopped: null, network: 'good' as const };
+
+  it('is empty while all is well', () => {
+    expect(voiceNote(base, camera)).toBeNull();
+  });
+
+  it('says first what stops the others from hearing you, then the camera', () => {
+    const poor = { ...camera, network: 'bad' as const };
+    expect(voiceNote(state({ phase: 'joining' }), poor)).toMatchObject({ busy: true });
+    expect(voiceNote(state({ serverMuted: true }), poor)?.text).toEqual({
+      key: 'voice.status.serverMuted',
+    });
+    expect(voiceNote(state({ micBlocked: true, micError: 'denied' }), poor)).toEqual({
+      text: { key: 'mobile.voice.micBlocked' },
+      settings: true,
+    });
+    expect(voiceNote(base, poor)?.text).toEqual({ key: 'mobile.voice.networkWeak' });
+  });
+
+  it('says why you are not in voice after being taken out, or when the call did not start', () => {
+    expect(voiceNote(state({ phase: 'idle', removed: 'kicked' }), null)?.text).toEqual({
+      key: 'voice.removed.kicked',
+    });
+    expect(voiceNote(state({ phase: 'idle', joinFailure: 'service_failed' }), null)?.text).toEqual({
+      key: 'mobile.voice.startFailed',
+    });
+  });
+});
+
+describe('the strip of people', () => {
+  const person = (userId: string) => ({ userId, muted: false, deafened: false }) as never;
+
+  it('puts you first, then cameras, then photos, each as they came in', () => {
+    const order = peopleOrder(['photo1', 'cam1', 'me', 'cam2', 'photo2'].map(person), 'me', (id) =>
+      id.startsWith('cam'),
+    );
+    expect(order.map((p) => p.userId)).toEqual(['me', 'cam1', 'cam2', 'photo1', 'photo2']);
+  });
+
+  it('finds who speaks out of sight, never you', () => {
+    const tiles = ['me', 'a', 'b', 'c', 'd', 'e'].map((id, i) => ({ id, x: i * 86, width: 80 }));
+    expect(speakerOffScreen(tiles, { a: true }, 'me', 0, 360)).toBeNull();
+    expect(speakerOffScreen(tiles, { e: true }, 'me', 0, 360)).toBe('e');
+    expect(speakerOffScreen(tiles, { a: true, me: true }, 'me', 200, 360)).toBe('a');
+    expect(speakerOffScreen(tiles, { me: true }, 'me', 200, 360)).toBeNull();
   });
 });

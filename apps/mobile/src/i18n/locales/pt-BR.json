@@ -104,68 +104,92 @@
       "targetRoom": "Uma sala"
     },
     "room": {
-      "tabLive": "Ao vivo",
       "paused": "Pausada",
-      "viewers": "{{count}}/{{limit}} assistindo",
       "replaced": "Esta sala foi aberta em outro lugar com a sua conta.",
       "menu": "Menu da sala",
-      "shareCode": "Código",
-      "shareLink": "Link",
       "shareCodeA11y": "Compartilhar código",
       "shareLinkA11y": "Compartilhar link",
       "endDone": "Sala encerrada.",
-      "archiveDone": "Sala arquivada."
+      "archiveDone": "Sala arquivada.",
+      "people": "Pessoas",
+      "peopleCount_one": "{{count}} aqui, {{voice}} na voz",
+      "peopleCount_other": "{{count}} aqui, {{voice}} na voz",
+      "othersHere": "Também aqui",
+      "status": {
+        "speaking": "Falando",
+        "streaming": "Transmitindo"
+      },
+      "access": "Quem vê esta sala",
+      "archiveAction": "Arquivar sala",
+      "endAction": "Encerrar sala",
+      "slots": "{{used}} de {{limit}}",
+      "slotHeld": "1 vaga guardada para você",
+      "moreLive_one": "Mais {{count}}",
+      "moreLive_other": "Mais {{count}}",
+      "moreLiveA11y_one": "Mais {{count}} transmissão ao vivo",
+      "moreLiveA11y_other": "Mais {{count}} transmissões ao vivo",
+      "liveIn": "Ao vivo em {{room}}",
+      "switchHint": "Ao trocar, você deixa a vaga da transmissão atual.",
+      "watching": "Assistindo",
+      "queue": "Fila",
+      "full": "Lotada",
+      "fullWaiting_one": "Lotada, {{count}} esperando",
+      "fullWaiting_other": "Lotada, {{count}} esperando",
+      "queueTitle": "Esperar pela transmissão de {{name}}?",
+      "queueBody": "Ela está lotada, então você entraria na fila. Você para de assistir {{name}} e deixa a vaga de lá.",
+      "stopTitle": "Parar de assistir?",
+      "stopFull": "Esta transmissão está lotada. Para voltar, você entraria na fila.",
+      "stopWaiting_one": "{{count}} pessoa está esperando uma vaga. Para voltar, você entraria no fim da fila.",
+      "stopWaiting_other": "{{count}} pessoas estão esperando uma vaga. Para voltar, você entraria no fim da fila."
     },
     "chat": {
-      "off": "O chat está desligado nesta sala."
+      "yourMessage": "Sua mensagem",
+      "copy": "Copiar texto",
+      "deleteForAll": "Apagar para todos",
+      "open": "Abrir o chat",
+      "fold": "Recolher o chat"
     },
     "player": {
-      "title": "Assistir",
-      "soon": "O player chega em breve",
-      "soonHint": "Assistir às transmissões no app é o próximo passo."
+      "landscape": "Tela cheia",
+      "portrait": "Voltar para retrato",
+      "quality": "Qualidade",
+      "qualityAndStats": "Qualidade e stats",
+      "cellularHint": "Nos dados móveis, o Automático começa na qualidade do meio para economizar.",
+      "autoNow": "Agora em {{layer}}. Acompanha a sua conexão.",
+      "autoHint": "Acompanha a sua conexão.",
+      "mute": "Silenciar a transmissão",
+      "unmute": "Ativar o som da transmissão",
+      "unstable": "Rede instável",
+      "slots": "{{used}} de {{limit}} vagas ocupadas",
+      "stillWatching": "Para em {{seconds}} s para liberar sua vaga.",
+      "background": {
+        "title": "Pausado enquanto o app esteve fora",
+        "description": "Sua vaga voltou para a sala. Pedindo de novo."
+      }
     },
     "offline": {
       "saved": "Sem conexão. Mostrando dados salvos."
     },
     "voice": {
-      "title": "Voz",
-      "join": "Entrar na voz",
       "nobody": "Ninguém na voz",
-      "preparing": "Iniciando a chamada…",
       "startFailed": "O celular não conseguiu iniciar a chamada. Tente de novo.",
       "unsupported": "Esta versão não consegue manter a chamada em segundo plano (só no Android).",
-      "micBlocked": "O microfone está bloqueado para o Openlive. Você está na voz, só ouvindo. Ative nas configurações do app para falar.",
-      "openSettings": "Abrir configurações",
+      "micBlocked": "Microfone bloqueado. Você só ouve.",
       "micError": {
-        "denied": "O microfone não foi permitido. Você está na voz, só ouvindo.",
-        "no_device": "Nenhum microfone encontrado. Você está na voz, só ouvindo.",
-        "device_lost": "O microfone foi tomado (uma ligação, ou foi desconectado). Você está só ouvindo.",
+        "denied": "Microfone não permitido. Você só ouve.",
+        "no_device": "Nenhum microfone encontrado. Você só ouve.",
+        "device_lost": "Outro app pegou o microfone. Você só ouve.",
         "unsupported": "Este celular não consegue usar o microfone aqui.",
-        "failed": "Não foi possível iniciar o microfone. Você está na voz, só ouvindo."
-      },
-      "status": {
-        "sending": "Microfone ligado",
-        "muted": "No mudo",
-        "deafened": "Áudio desativado",
-        "serverMuted": "Silenciado por um moderador",
-        "pushToTalk": "Segure para falar",
-        "listening": "Só ouvindo",
-        "connecting": "Conectando…"
+        "failed": "O microfone não iniciou. Você só ouve."
       },
       "talk": "Segure para falar",
       "talking": "Falando…",
       "mode": {
         "title": "Microfone",
         "open": "Microfone aberto",
-        "ptt": "Aperte para falar",
-        "hint": "No modo aperte para falar, o microfone fica fechado até você segurar o botão grande."
+        "ptt": "Aperte para falar"
       },
-      "settings": "Configurações de voz",
-      "close": "Fechar",
-      "camera": "Câmera",
-      "cameraOn": "Câmera ligada",
-      "flip": "Virar",
-      "routeTitle": "Saída de áudio",
+      "routeTitle": "O som sai por",
       "route": {
         "auto": "Automática",
         "autoHint": "Fone quando houver, senão o alto-falante",
@@ -175,19 +199,29 @@
         "bluetooth": "Bluetooth",
         "playingThrough": "Tocando em {{route}}"
       },
-      "pin": "Fixar {{name}}",
-      "unpin": "Soltar",
       "you": "Você",
       "someone": "Alguém",
       "voiceOnly": "Na voz",
       "barRoom": "Voltar para {{room}}",
       "kickConfirm": "Remover {{name}} da voz?",
       "cancel": "Cancelar",
-      "volumeLess": "Diminuir o volume",
-      "volumeMore": "Aumentar o volume",
       "reset": "Voltar para 100 %",
       "ended": "A chamada de voz terminou.",
-      "networkWeak": "Conexão fraca: a voz vem primeiro, as câmeras foram pausadas."
+      "networkWeak": "Conexão fraca: a voz vem primeiro, as câmeras foram pausadas.",
+      "settingsAction": "Configurações",
+      "options": "Opções de voz",
+      "optionsLandscape": "Opções de voz, desativar áudio e sair",
+      "leaveVoice": "Sair da voz",
+      "hold": "Segure",
+      "countInVoice_one": "{{count}} na voz",
+      "countInVoice_other": "{{count}} na voz",
+      "showSpeaker": "{{name}} está falando. Mostrar",
+      "flipCamera": "Virar câmera",
+      "cameraLarge": "Mostrar câmera grande",
+      "cameraSmall": "Voltar câmera ao tamanho normal",
+      "volumeForYou": "Volume para você",
+      "volumeHint": "Só muda o que você ouve. Até 200 %.",
+      "kickAgain": "Toque de novo para remover"
     },
     "nav": {
       "backTo": "Voltar para {{name}}",
@@ -260,6 +294,12 @@
       "granted": "concedida",
       "denied": "negada",
       "blocked": "bloqueada"
+    },
+    "camera": {
+      "error": {
+        "denied": "A câmera não foi permitida. Ative nas configurações do app.",
+        "unsupported": "Este celular não consegue usar a câmera aqui."
+      }
     }
   },
   "summary": {
@@ -308,6 +348,22 @@
   "notices": {
     "settings": {
       "description": "Sons curtos no app, cada um com uma mensagem na tela. Tocam enquanto o app está aberto."
+    }
+  },
+  "chat": {
+    "placeholder": "Mensagem para a sala",
+    "readOnly": "Você pode ler este chat, mas não escrever.",
+    "retention": {
+      "days_one": "Guardado por {{count}} dia",
+      "days_other": "Guardado por {{count}} dias",
+      "none": "Sem histórico"
+    }
+  },
+  "player": {
+    "screen": {
+      "helperOffline": {
+        "description": "Pode voltar em instantes."
+      }
     }
   }
 }

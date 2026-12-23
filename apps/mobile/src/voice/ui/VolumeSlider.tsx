@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useState } from 'react';
 import { type GestureResponderEvent, StyleSheet, View } from 'react-native';
+import { VIDEO } from '../../player/colors.ts';
 import { useTheme } from '../../theme.ts';
 import { sliderValue } from '../slider.ts';
 
@@ -15,12 +16,15 @@ export function VolumeSlider({
   max,
   step,
   label,
+  onVideo = false,
   onChange,
 }: {
   value: number;
   max: number;
   step: number;
   label: string;
+  /** Over the picture: white, and thinner. */
+  onVideo?: boolean;
   onChange: (value: number) => void;
 }) {
   const { colors } = useTheme();
@@ -28,6 +32,8 @@ export function VolumeSlider({
   const at = (e: GestureResponderEvent) =>
     onChange(sliderValue(e.nativeEvent.locationX, width, max, step));
   const fill = width * Math.min(1, value / max);
+  const color = onVideo ? VIDEO.foreground : colors.primary;
+  const thumb = onVideo ? 16 : 22;
   return (
     <View
       accessible
@@ -47,17 +53,24 @@ export function VolumeSlider({
       onResponderMove={at}
       style={styles.hit}
     >
-      <View style={[styles.track, { backgroundColor: colors.muted }]} pointerEvents={NONE}>
-        <View style={[styles.fill, { width: fill, backgroundColor: colors.primary }]} />
+      <View
+        style={[
+          styles.track,
+          { height: onVideo ? 4 : 6, backgroundColor: onVideo ? VIDEO.track : colors.muted },
+        ]}
+        pointerEvents={NONE}
+      >
+        <View style={[styles.fill, { width: fill, backgroundColor: color }]} />
       </View>
       <View
         pointerEvents={NONE}
         style={[
           styles.thumb,
           {
-            left: Math.max(0, fill - 11),
-            backgroundColor: colors.primary,
-            borderColor: colors.card,
+            left: Math.max(0, Math.min(width - thumb, fill - thumb / 2)),
+            width: thumb,
+            height: thumb,
+            backgroundColor: color,
           },
         ]}
       />
@@ -67,7 +80,7 @@ export function VolumeSlider({
 
 const styles = StyleSheet.create({
   hit: { height: 44, justifyContent: 'center' },
-  track: { height: 6, borderRadius: 3, overflow: 'hidden' },
+  track: { borderRadius: 3, overflow: 'hidden' },
   fill: { height: 6 },
-  thumb: { position: 'absolute', width: 22, height: 22, borderRadius: 11, borderWidth: 2 },
+  thumb: { position: 'absolute', borderRadius: 11 },
 });

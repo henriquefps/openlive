@@ -3,15 +3,16 @@ import { isManager, type Member, type Room, type Space } from '@openlive/client'
 import type { Role, RoomCapabilities } from '@openlive/protocol';
 import {
   Archive,
-  DotsThree,
+  DotsThreeVertical,
   Key,
   Plus,
   ShareNetwork,
   SlidersHorizontal,
+  Users,
 } from 'phosphor-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Share, StyleSheet, Text, View } from 'react-native';
+import { Share, StyleSheet, Text } from 'react-native';
 import {
   Avatar,
   Banner,
@@ -23,7 +24,7 @@ import {
   Segmented,
   Toggle,
 } from '../../components/ui.tsx';
-import { Sheet, Skeleton } from '../../components/ui/index.ts';
+import { Group, IconButton, ListRow, Sheet, Skeleton } from '../../components/ui/index.ts';
 import { toast } from '../../notices/notify.ts';
 import { useScope } from '../../queries.ts';
 import {
@@ -61,60 +62,96 @@ const FEATURES: View_ = 'features';
 const ACCESS: View_ = 'access';
 
 /**
- * The room's actions as a sheet from the header (the web's RoomView header buttons): the quick
- * room's code and link to share, the features, who sees a restricted room, and archiving or
- * ending the room. Nothing here touches the stream player or the voice session.
+ * The three dots of the room, in its header and in the line under the video: who is here, the quick
+ * room's code and link to share, the features, who sees a restricted room, and archiving or ending
+ * the room. Nothing here touches the stream player or the voice session.
  */
 export function RoomMenu({
   origin,
   spaceId,
   roomId,
+  title,
+  spaceName,
+  here,
   role,
   ended,
   liveStreams,
+  size,
+  onPeople,
   onClosed,
 }: {
   origin: string;
   spaceId: string;
   roomId: string;
+  title: string;
+  spaceName: string | undefined;
+  /** How many people are in the room. */
+  here: number;
   /** The caller's role in the room (the room socket's `you`), when known. */
   role: Role | null | undefined;
   ended: boolean;
   liveStreams: number;
+  size: 48 | 44;
+  onPeople: () => void;
   /** The room was archived or ended by this person: leave its screen. */
   onClosed: () => void;
 }) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
   const scope = useScope(origin);
   const info = useRoomInfo(origin, roomId);
   const space = useSpace(origin, spaceId);
   const [view, setView] = useState<View_ | null>(null);
   const room = info.data;
-  if (!room || !scope) return null;
-  const effectiveRole = role ?? space.data?.role ?? null;
-  const menu = roomMenu({ role: effectiveRole, selfId: scope.userId, room, ended });
-  if (menu.empty) return null;
+  const menu =
+    room && scope
+      ? roomMenu({ role: role ?? space.data?.role ?? null, selfId: scope.userId, room, ended })
+      : null;
   const close = () => setView(null);
   return (
     <>
-      <Button
-        size="icon"
-        variant="ghost"
+      <IconButton
+        icon={DotsThreeVertical}
+        weight="bold"
+        size={size}
         label={t('mobile.room.menu')}
-        icon={<DotsThree size={26} weight="bold" color={colors.foreground} />}
         onPress={() => setView(MENU)}
       />
-      <MenuSheet
-        open={view === MENU}
-        onClose={close}
-        origin={origin}
-        room={room}
-        menu={menu}
-        onView={setView}
-        onClosed={() => (close(), onClosed())}
-      />
-      {menu.features ? (
+      <Sheet open={view === MENU} grouped onClose={close} title={title} description={spaceName}>
+        <Group>
+          <ListRow
+            icon={Users}
+            title={t('mobile.room.people')}
+            value={t('room.present.title', { count: here })}
+            chevron
+            onPress={() => (close(), onPeople())}
+          />
+          {menu?.features ? (
+            <ListRow
+              icon={SlidersHorizontal}
+              title={t('room.features.title')}
+              chevron
+              onPress={() => setView(FEATURES)}
+            />
+          ) : null}
+          {menu?.access ? (
+            <ListRow
+              icon={Key}
+              title={t('mobile.room.access')}
+              chevron
+              onPress={() => setView(ACCESS)}
+            />
+          ) : null}
+        </Group>
+        {room && menu ? (
+          <RoomActions
+            origin={origin}
+            room={room}
+            menu={menu}
+            onClosed={() => (close(), onClosed())}
+          />
+        ) : null}
+      </Sheet>
+      {room && menu?.features ? (
         <FeaturesSheet
           open={view === FEATURES}
           onClose={close}
@@ -124,28 +161,23 @@ export function RoomMenu({
           liveStreams={liveStreams}
         />
       ) : null}
-      {menu.access ? (
+      {room && menu?.access ? (
         <AccessSheet open={view === ACCESS} onClose={close} origin={origin} room={room} />
       ) : null}
     </>
   );
 }
 
-function MenuSheet({
-  open,
-  onClose,
+/** The quick room's code to share, and archiving or ending the room. */
+function RoomActions({
   origin,
   room,
   menu,
-  onView,
   onClosed,
 }: {
-  open: boolean;
-  onClose: () => void;
   origin: string;
   room: Room;
   menu: ReturnType<typeof roomMenu>;
-  onView: (view: View_) => void;
   onClosed: () => void;
 }) {
   const { t } = useTranslation();
@@ -168,63 +200,36 @@ function MenuSheet({
     });
 
   return (
-    <Sheet open={open} onClose={onClose} title={room.name}>
+    <>
       {menu.code && room.code ? (
-        <>
-          <SectionLabel>{t('room.code.label')}</SectionLabel>
-          <Card>
-            <Text selectable style={[styles.code, { color: colors.foreground }]}>
-              {room.code}
-            </Text>
-            <View style={styles.row}>
-              <View style={styles.grow}>
-                <Button
-                  label={t('mobile.room.shareCode')}
-                  accessibilityLabel={t('mobile.room.shareCodeA11y')}
-                  variant="outline"
-                  icon={<ShareNetwork size={18} color={colors.foreground} />}
-                  onPress={() => share(room.code ?? '')}
-                />
-              </View>
-              <View style={styles.grow}>
-                <Button
-                  label={t('mobile.room.shareLink')}
-                  accessibilityLabel={t('mobile.room.shareLinkA11y')}
-                  variant="outline"
-                  icon={<ShareNetwork size={18} color={colors.foreground} />}
-                  onPress={() => share(joinLink(origin, room.code ?? ''))}
-                />
-              </View>
-            </View>
-          </Card>
-        </>
-      ) : null}
-      {menu.features ? (
-        <Button
-          label={t('room.features.action')}
-          variant="outline"
-          icon={<SlidersHorizontal size={18} color={colors.foreground} />}
-          onPress={() => onView(FEATURES)}
-        />
-      ) : null}
-      {menu.access ? (
-        <Button
-          label={t('room.access.action')}
-          variant="outline"
-          icon={<Key size={18} color={colors.foreground} />}
-          onPress={() => onView(ACCESS)}
-        />
+        <Group title={t('room.code.label')}>
+          <Text selectable style={[styles.code, { color: colors.foreground }]}>
+            {room.code}
+          </Text>
+          <ListRow
+            icon={ShareNetwork}
+            title={t('mobile.room.shareCodeA11y')}
+            onPress={() => share(room.code ?? '')}
+          />
+          <ListRow
+            icon={ShareNetwork}
+            title={t('mobile.room.shareLinkA11y')}
+            onPress={() => share(joinLink(origin, room.code ?? ''))}
+          />
+        </Group>
       ) : null}
       {menu.close ? (
-        <Button
-          label={t(`room.${kind}.action`)}
-          variant="destructive"
-          icon={<Archive size={18} color={colors.destructive} />}
-          busy={actions.close.isPending}
-          onPress={ask}
-        />
+        <Group>
+          <ListRow
+            icon={Archive}
+            tone="destructive"
+            title={t(`mobile.room.${kind}Action`)}
+            disabled={actions.close.isPending}
+            onPress={ask}
+          />
+        </Group>
       ) : null}
-    </Sheet>
+    </>
   );
 }
 
@@ -462,8 +467,13 @@ function AccessList({ origin, room }: { origin: string; room: Room }) {
 }
 
 const styles = StyleSheet.create({
-  code: { fontFamily: font.semibold, fontSize: 22, letterSpacing: 1, textAlign: 'center' },
-  row: { flexDirection: 'row', gap: 8 },
+  code: {
+    fontFamily: font.semibold,
+    fontSize: 22,
+    letterSpacing: 1,
+    textAlign: 'center',
+    padding: 12,
+  },
   grow: { flex: 1 },
   name: { fontFamily: font.medium, fontSize: 15 },
 });

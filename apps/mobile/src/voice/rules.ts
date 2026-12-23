@@ -34,7 +34,7 @@ export interface BackgroundActions {
 /**
  * What going to the background or coming back does. The voice keeps its room socket, its SFU
  * sessions and the foreground service with the screen locked or another app in front; only the
- * watch slot is released, as before voice existed (player/useWatch.ts).
+ * watch slot is released, as before voice existed (player/host.ts).
  */
 export function backgroundRules(input: BackgroundInput): BackgroundActions {
   const active = input.appState === 'active';
