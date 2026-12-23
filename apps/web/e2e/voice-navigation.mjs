@@ -24,6 +24,7 @@ process.env.SHOTS_WEB_PORT ??= '5194';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const { startStack, WEB } = await import(path.join(repo, 'scripts/screenshots/src/stack.ts'));
+const { loadAssets } = await import(path.join(repo, 'scripts/screenshots/src/assets.ts'));
 const { seed, setTutorial, USERS } = await import(
   path.join(repo, 'scripts/screenshots/src/seed.ts')
 );
@@ -129,7 +130,7 @@ const stack = await startStack(repo);
 let browser;
 try {
   if (!stack.live) throw new Error('no dev Realtime credentials: live voice cannot be checked');
-  const seeded = await seed(stack);
+  const seeded = await seed(stack, await loadAssets());
   for (const user of ['ana', 'bruno']) await setTutorial(user, false);
   browser = await chromium.launch({
     executablePath: process.env.CHROME ?? '/usr/bin/google-chrome-stable',
@@ -198,9 +199,11 @@ try {
   await joinVoice(phone, 'hangout');
   await waitFor(async () => (await inboundEnergy(bruno.page)) > 0, 'Bruno receives Ana (phone)');
   check(
-    (await phone.page.getByTestId('voice-connected-bar').getByRole('button').count()) === 4,
-    'on the room page itself the bottom bar is the panel with 4 buttons',
+    (await phone.page.getByTestId('voice-connected-bar').getByRole('button').count()) === 5,
+    'the room page has its own voice row, 5 buttons with the voice options',
   );
+  // The phone's room hides the top bar: its arrow goes back to the space.
+  await phone.page.getByRole('link', { name: 'Back to Friends' }).click();
   await phone.page.getByRole('button', { name: 'Toggle the sidebar' }).click();
   await phone.page.getByRole('link', { name: 'Settings' }).click();
   await phone.page.waitForURL(/\/settings$/);
