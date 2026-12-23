@@ -45,7 +45,7 @@
         "description": "Signs the login cookies. A long random string, for example from `openssl rand -hex 32`. Changing it later signs everybody out."
       },
       "INSTALL_CODE": {
-        "description": "Whoever enters it first becomes the platform admin. A long random string **only you know** (at least 20 characters; a shorter one is refused): until you claim the instance, anyone who finds its address could try it."
+        "description": "Whoever enters it first becomes the platform admin. A long random string only you know (at least 20 characters; a shorter one is refused): until you claim the instance, anyone who finds its address could try it."
       },
       "CREDENTIALS_KEY": {
         "description": "Encrypts the Realtime, Turnstile and login keys the first-run onboarding stores in D1. A long random string; keep a copy: without it those keys cannot be read."
