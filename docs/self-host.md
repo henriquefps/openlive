@@ -630,7 +630,8 @@ Settings → Sessions (`/settings/sessions`) as "Openlive app · <device>", wher
 the platform admin's powers: administer the instance from a browser.
 
 Give the instance a name and an icon of its own under **Platform settings**, **Name and icon**: the
-app shows them in place of the address and the Openlive logo, always with the address beside them.
+app shows them in place of the address and the Openlive logo, and the web shows them where people
+sign in, always with the address beside them.
 
 The app can notify people while it is closed, through a free Firebase project of yours:
 [push-notifications.md](push-notifications.md) has the steps. It is optional.

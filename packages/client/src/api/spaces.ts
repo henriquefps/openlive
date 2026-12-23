@@ -241,6 +241,12 @@ export interface JoinByCodeResult {
   granted: boolean;
 }
 
+/** A room the caller is a guest of, without seeing its space. */
+export type GuestRoom = Pick<Room, 'id' | 'name' | 'kind' | 'expiresAt'>;
+
+export const listGuestRooms = async (api: ApiClient) =>
+  (await api.get<{ rooms: GuestRoom[] }>('/api/me/rooms')).rooms;
+
 /** Enter a quick room by its code, in any form people type it (PLANO 6.4.7). */
 export const joinRoomByCode = (api: ApiClient, code: string) =>
   api.send<JoinByCodeResult>('POST', '/api/rooms/join', { code });

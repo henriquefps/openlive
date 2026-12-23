@@ -59,7 +59,8 @@ const UNDER_THE_VIDEO = {
 // Inset layout (hfps-app-ui "Surfaces"): the top bar and the sidebar sit on --background, and all
 // content is one raised --card surface (SidebarInset). Below 768 px the sidebar is a sheet. The
 // voice session lives here, so the voice goes on while the user browses (voice/session.ts): its
-// "Voice connected" panel sits at the bottom of the sidebar, or above the bottom of the screen on
+// "Voice connected" panel sits at the bottom of the sidebar, in the top bar while the sidebar is
+// folded, or above the bottom of the screen on
 // phones. The sound notices (notices/) sit inside it, to watch the rooms the tab has open.
 export function RootLayout() {
   const { t } = useTranslation();
@@ -116,11 +117,14 @@ export function RootLayout() {
 function TopBar({ hidden }: { hidden: boolean }) {
   const { t } = useTranslation();
   const me = useQuery(meQuery);
+  const { state, isMobile } = useSidebar();
   useTutorialScreen('topbar', Boolean(me.data));
   return (
     <header
       className={cn(
         'sticky top-0 z-20 flex h-(--header-height) shrink-0 items-center gap-2 bg-background px-2 md:px-4',
+        // Narrow, with the voice controls here: icons alone for the language and the person.
+        'max-lg:has-[[role=toolbar]]:**:data-[slot=select-value]:hidden max-lg:has-[[role=toolbar]]:**:data-[slot=user-name]:hidden',
         // The notices below stay mounted.
         hidden && 'hidden',
       )}
@@ -134,6 +138,12 @@ function TopBar({ hidden }: { hidden: boolean }) {
         <AppMark />
         <span>{t('app.name')}</span>
       </Link>
+      {/* The sidebar's panel, while the sidebar is folded. The phone's room has its own voice row. */}
+      {!isMobile && !hidden && state === 'collapsed' && (
+        <div className="mx-auto min-w-0">
+          <VoiceConnected variant="header" />
+        </div>
+      )}
       <div className="ml-auto flex items-center gap-1">
         <div className="flex items-center gap-1" data-tour="topbar-preferences">
           <LanguageSelect compact />
@@ -183,7 +193,7 @@ function adminNav(me: Me | null | undefined) {
 
 function AppSidebar() {
   const { t } = useTranslation();
-  const { setOpenMobile, isMobile } = useSidebar();
+  const { setOpenMobile, isMobile, state } = useSidebar();
   const fullPage = useFullPage();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const me = useQuery(meQuery);
@@ -240,8 +250,8 @@ function AppSidebar() {
         </SidebarGroup>
         <SidebarRooms pathname={pathname} onNavigate={() => setOpenMobile(false)} />
       </SidebarContent>
-      {/* The phone's room has its own voice row. */}
-      {!isMobile && !fullPage && (
+      {/* The phone's room has its own voice row; folded, the top bar has the panel. */}
+      {!isMobile && !fullPage && state === 'expanded' && (
         <SidebarFooter className="empty:hidden">
           <VoiceConnected variant="sidebar" />
         </SidebarFooter>

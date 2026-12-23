@@ -30,6 +30,7 @@ export type {
 
 export const spaceKeys = {
   all: ['spaces'] as const,
+  guestRooms: ['guestRooms'] as const,
   space: (spaceId: string) => ['space', spaceId] as const,
   members: (spaceId: string) => ['space', spaceId, 'members'] as const,
   rooms: (spaceId: string) => ['space', spaceId, 'rooms'] as const,
@@ -43,6 +44,12 @@ export const spaceKeys = {
 export const spacesQuery = queryOptions({
   queryKey: spaceKeys.all,
   queryFn: () => client.listSpaces(webApi),
+});
+
+/** The rooms the caller is a guest of, without seeing their space. */
+export const guestRoomsQuery = queryOptions({
+  queryKey: spaceKeys.guestRooms,
+  queryFn: () => client.listGuestRooms(webApi),
 });
 
 export const spaceQuery = (spaceId: string) =>

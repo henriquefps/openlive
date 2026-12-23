@@ -26,6 +26,7 @@ import { errorBodyOf } from '../api/client.ts';
 import { healthQuery } from '../api/health.ts';
 import { FirstRunForm } from '../components/admin/FirstRunForm.tsx';
 import { EmailSignIn, LinkOffer } from '../components/EmailSignIn.tsx';
+import { InstanceHeader } from '../components/InstanceHeader.tsx';
 import { OpenInApp } from '../components/OpenInApp.tsx';
 import { Page } from '../components/Page.tsx';
 import { StatusBadge } from '../components/StatusBadge.tsx';
@@ -53,6 +54,7 @@ export function HomePage() {
   return (
     <Page title={t('home.title')} description={t('home.intro')} actions={<ServerStatus />}>
       <section className="flex max-w-2xl flex-col gap-4">
+        {me.data === null && <InstanceHeader />}
         <p className="text-base">{t('home.description')}</p>
         {search.authError && (
           <Alert variant="destructive">

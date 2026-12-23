@@ -272,6 +272,43 @@ describe('Voice connected (desktop)', () => {
     expect(screen.getAllByRole('toolbar', { name: 'Voice controls' })).toHaveLength(1);
   });
 
+  it('with the sidebar folded, the top bar has the controls: in the room, in another and in Settings', async () => {
+    const { router, user } = await inVoiceInHangout();
+    await user.click(screen.getByRole('button', { name: 'Toggle the sidebar' }));
+    const inTopBar = () => {
+      const top = screen.getByTestId('voice-connected-header');
+      expect(top).toHaveAccessibleName('Voice connected in Hangout');
+      expect(
+        within(top)
+          .getAllByRole('button')
+          .map((b) => b.getAttribute('aria-label')),
+      ).toEqual([
+        'Mute',
+        'Deafen',
+        'Turn camera on',
+        'Audio devices and push-to-talk',
+        'Disconnect',
+      ]);
+      expect(screen.getAllByRole('toolbar', { name: 'Voice controls' })).toHaveLength(1);
+    };
+    inTopBar();
+    await go(router, '/s/friends/r/games');
+    await screen.findByRole('heading', { name: 'Games' });
+    inTopBar();
+    await go(router, '/settings');
+    inTopBar();
+
+    // Unfolded, the sidebar has them again.
+    await user.click(screen.getByRole('button', { name: 'Toggle the sidebar' }));
+    expect(screen.getByTestId('voice-connected-sidebar')).toBeInTheDocument();
+    expect(screen.queryByTestId('voice-connected-header')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Toggle the sidebar' }));
+    await user.click(screen.getByRole('button', { name: 'Disconnect' }));
+    expect(socketOf('rm_a').messages.some((m) => m.type === 'voice.leave')).toBe(true);
+    expect(screen.queryByTestId('voice-connected-header')).not.toBeInTheDocument();
+  });
+
   it('disconnect leaves and closes the room nobody shows', async () => {
     const { router, user } = await inVoiceInHangout();
     await go(router, '/settings');

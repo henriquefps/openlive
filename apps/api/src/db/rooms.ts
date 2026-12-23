@@ -173,6 +173,20 @@ export async function listRoomsForActor(
   return results.map(toRoomForActor);
 }
 
+/** The open rooms `userId` was let into without belonging to their space (no space_members row). */
+export async function listGuestRooms(db: D1Database, userId: string): Promise<RoomForActor[]> {
+  const { results } = await db
+    .prepare(
+      `${ROOM_SELECT}
+       WHERE a.can_view = 1 AND r.archived_at IS NULL AND s.suspended_at IS NULL
+         AND NOT EXISTS (SELECT 1 FROM space_members m WHERE m.space_id = s.id AND m.user_id = ?1)
+       ORDER BY a.granted_at DESC`,
+    )
+    .bind(userId)
+    .all<RoomRow & AccessColumns>();
+  return results.map(toRoomForActor);
+}
+
 /** Ids of the space's rooms that may have open sockets (not archived, not expired). */
 /** A room's own capabilities (settings_json): stream-only when it stored none (migration 0010). */
 export const roomCapabilities = (settings: Record<string, unknown>): RoomCapabilities =>
