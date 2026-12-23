@@ -918,6 +918,7 @@
       "description": "O que cada space e sala desta instância pode usar, o limite mensal de banda, quem pode entrar e o plano da Cloudflare. Mudanças que afetam o custo esperam o Salvar.",
       "listLabel": "Seções das configurações da plataforma",
       "groups": {
+        "instance": "Esta instância",
         "quality": "Qualidade ao vivo",
         "protection": "Proteção de custo",
         "access": "Acesso e notificações",
@@ -964,6 +965,10 @@
         "notifications": {
           "title": "Notificações no Android",
           "description": "Notificações push no app Android: alguém menciona você em um chat, ou uma transmissão começa em uma sala em que você pode entrar. O Google as entrega por um projeto Firebase gratuito seu, e vê apenas ids: nenhuma mensagem, nenhum nome."
+        },
+        "identity": {
+          "title": "Nome e ícone",
+          "description": "Como o app Openlive mostra esta instância: na lista de servidores, na tela dela e nas notificações. O endereço continua ao lado do nome na lista de servidores."
         }
       },
       "values": {
@@ -1599,6 +1604,18 @@
       },
       "removeTitle": "Remover o projeto Firebase?",
       "removeBody": "Os celulares param de receber notificações deste servidor. A chave não pode ser mostrada de novo: para reativar, você precisa dos dois arquivos."
+    },
+    "identity": {
+      "name": "Nome",
+      "nameHint": "O que as pessoas veem no app. Sem um nome, é o endereço, {{host}}.",
+      "useAddress": "Usar o endereço",
+      "icon": "Ícone",
+      "iconHint": "Uma imagem PNG, JPEG ou WebP, cortada em um quadrado. Sem uma, é o logo do Openlive.",
+      "iconAlt": "O ícone desta instância",
+      "defaultAlt": "O logo do Openlive",
+      "chooseIcon": "Escolher imagem",
+      "changeIcon": "Trocar imagem",
+      "useLogo": "Usar o logo do Openlive"
     }
   },
   "download": {

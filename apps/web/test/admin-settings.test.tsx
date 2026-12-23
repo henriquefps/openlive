@@ -122,6 +122,7 @@ describe('/admin/settings layout', () => {
         .getAllByRole('heading', { level: 2 })
         .map((h) => h.textContent),
     ).toEqual([
+      'This instance',
       'Live quality',
       'Cost protection',
       'Access and notifications',
@@ -129,6 +130,7 @@ describe('/admin/settings layout', () => {
       'Estimate',
     ]);
     const screens = [
+      'identity',
       'streams',
       'av1',
       'voice',
@@ -609,5 +611,33 @@ describe('Android notifications', () => {
     );
     await screen.findByText(/FIREBASE_SERVICE_ACCOUNT/);
     expect(screen.queryByLabelText('Service account key')).toBeNull();
+  });
+});
+
+describe('name and icon', () => {
+  it('saves a name, goes back to the address, and refuses a file that is not a picture', async () => {
+    let identity = { name: null as string | null, iconUrl: null };
+    const { user } = setup(
+      {
+        'GET /api/admin/identity': () => Response.json(identity),
+        'PUT /api/admin/identity': ({ body }) => {
+          identity = { ...identity, name: (body as { name: string | null }).name };
+          return Response.json(identity);
+        },
+      },
+      '/admin/settings/identity',
+    );
+    await user.type(await screen.findByLabelText('Name'), ' Movie club ');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await user.click(await screen.findByRole('button', { name: 'Use the address' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Use the address' })).toBeNull(),
+    );
+    expect(identity.name).toBeNull();
+    expect(screen.getByLabelText('Name')).toHaveProperty('value', '');
+
+    const svg = new File(['<svg/>'], 'icon.svg', { type: 'image/svg+xml' });
+    await userEvent.setup({ applyAccept: false }).upload(screen.getByTestId('icon-file'), svg);
+    await screen.findByText('Choose a PNG, JPEG or WebP image.');
   });
 });

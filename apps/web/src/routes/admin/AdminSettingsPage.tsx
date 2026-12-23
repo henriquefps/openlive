@@ -10,6 +10,7 @@ import {
   EyeSlashIcon,
   FilmStripIcon,
   HandPalmIcon,
+  IdentificationCardIcon,
   MicrophoneIcon,
   MonitorPlayIcon,
   ShieldCheckIcon,
@@ -64,6 +65,7 @@ import {
 } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
+  identityQuery,
   overviewQuery,
   type PlatformSettings,
   presetsFor,
@@ -99,6 +101,7 @@ import {
   useSettingsDraft,
   ViewerBrakeFields,
 } from '../../components/admin/SettingsFields.tsx';
+import { IdentitySettings } from '../../components/admin/IdentitySettings.tsx';
 import { PushSettings } from '../../components/admin/PushSettings.tsx';
 import { platformTrail } from '../../components/breadcrumbs.ts';
 import { CapabilityFields } from '../../components/capabilities/CapabilityFields.tsx';
@@ -214,6 +217,7 @@ function SettingsForm({
   const brake = useQuery(brakeQuery);
   const overview = useQuery(overviewQuery);
   const credentials = useQuery(credentialsQuery);
+  const identity = useQuery(identityQuery);
   const cycleDates = useCycleDates();
   const [saved, setSaved] = useState(initial);
   const savedPlan = limits.data?.plan.setting ?? null;
@@ -344,6 +348,12 @@ function SettingsForm({
     cycle: formScreen('cycle', <CycleFields {...fields} cycle={overview.data?.cycle} />),
     viewers: formScreen('viewers', <ViewerBrakeFields draft={draft} set={set} />),
     access: formScreen('access', <AccessFields draft={draft} set={set} />),
+    // Saved by its own buttons, like the notifications below.
+    identity: {
+      title: t('admin.settings.screens.identity.title'),
+      description: t('admin.settings.screens.identity.description'),
+      render: () => <IdentitySettings />,
+    },
     // Saved by its own button: a key is stored at once, never part of the draft.
     notifications: {
       title: t('admin.settings.screens.notifications.title'),
@@ -437,6 +447,16 @@ function SettingsForm({
     >;
     return (
       <SettingsList label={t('admin.settings.listLabel')}>
+        <SettingsGroup label={t('admin.settings.groups.instance')}>
+          <SettingsRow
+            icon={<IdentificationCardIcon />}
+            {...rows.identity}
+            value={identity.data && (identity.data.name ?? window.location.host)}
+          >
+            {t('admin.settings.screens.identity.title')}
+          </SettingsRow>
+        </SettingsGroup>
+
         <SettingsGroup label={t('admin.settings.groups.quality')}>
           <SettingsRow
             icon={<MonitorPlayIcon />}
