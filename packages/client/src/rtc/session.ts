@@ -564,7 +564,13 @@ export class RtcSession<T extends object = object> {
       )
         transceiver.stop();
     }
-    await pull?.close(live.sessionId).catch(() => undefined);
+    if (!pull) return;
+    // Once more, a second later, if it fails (a stale connection, a phone whose app was just left):
+    // until the SFU hears it, it keeps sending, and billing, the stream to nobody.
+    const close = () => pull.close(live.sessionId);
+    await close()
+      .catch(() => new Promise((resolve) => setTimeout(resolve, 1_000)).then(close))
+      .catch(() => undefined);
   }
 
   private setStatus(status: SessionStatus): void {
