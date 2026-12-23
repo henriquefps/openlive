@@ -86,6 +86,10 @@ public repository after 60 days without activity (re-enable it in the same scree
 ([step 6](#6-install-the-helper-and-stream)) needs a clone and the setup's files; a custom domain
 needs the setup too (or a route you add yourself, plus `APP_ORIGIN` as a Worker variable).
 
+**One instance per account.** The Analytics Engine dataset is named `openlive_metrics` in every
+instance, and datasets are shared by name across an account: a second Openlive in the same account
+writes into the first one's metrics and status page. Deploy it in an account of its own.
+
 **If the first build fails** with Analytics Engine error 10089, the account has not used Analytics
 Engine yet: open _Workers & Pages → Analytics Engine_ in the dashboard once, then retry the build.
 
