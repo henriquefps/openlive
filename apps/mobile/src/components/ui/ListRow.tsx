@@ -1,12 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { CaretRight, Check, type Icon } from 'phosphor-react-native';
 import { type ReactNode, useContext } from 'react';
-import { type AccessibilityProps, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  type AccessibilityProps,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { font, useTheme } from '../../theme.ts';
 import { LeadingSizeContext, ROW_PADDING } from './Group.tsx';
 import { Switch } from './Switch.tsx';
 
 const GAP = 12;
+/** Above this text size (the phone's setting) a value beside the title would break it in mid-word. */
+const LARGE_TEXT = 1.15;
 const NO_TOUCH = 'none';
 const HIDE = 'no-hide-descendants';
 
@@ -74,13 +83,8 @@ function RowFrame({
     start && description ? styles.tall : undefined,
     disabled && styles.disabled,
   ];
-  if (!onPress) {
-    return (
-      <View accessible style={style}>
-        {content}
-      </View>
-    );
-  }
+  // Not one accessible element: a button in `trailing` would be out of a screen reader's reach.
+  if (!onPress) return <View style={style}>{content}</View>;
   return (
     <Pressable
       accessibilityRole="button"
@@ -106,13 +110,14 @@ export function ListRow({
   trailing,
   chevron = false,
   tone = 'default',
+  description,
   ...row
 }: RowText & {
   /** A Phosphor icon, drawn in the row's tone. */
   icon?: Icon | undefined;
   /** In place of the icon: a 36 px picture (Avatar, InstanceIcon), in a Group with `leadingSize={36}`. */
   leading?: ReactNode;
-  /** The current value, muted, at the end. */
+  /** The current value, muted, at the end (under the title when the phone's text is large). */
   value?: string | undefined;
   /** After the value: a Badge, small avatars, a spinner. */
   trailing?: ReactNode;
@@ -123,6 +128,7 @@ export function ListRow({
   onPress?: (() => void) | undefined;
 }) {
   const { colors } = useTheme();
+  const valueBelow = useWindowDimensions().fontScale > LARGE_TEXT;
   const iconColor =
     tone === 'action'
       ? colors.primary
@@ -132,10 +138,13 @@ export function ListRow({
   return (
     <RowFrame
       {...row}
+      description={
+        valueBelow ? [description, value].filter(Boolean).join('\n') || undefined : description
+      }
       tone={tone}
       start={leading ?? (RowIcon ? <RowIcon size={20} color={iconColor} /> : null)}
     >
-      {value ? (
+      {value && !valueBelow ? (
         <Text style={[styles.value, { color: colors.mutedForeground }]} numberOfLines={1}>
           {value}
         </Text>

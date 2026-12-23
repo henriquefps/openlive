@@ -126,7 +126,14 @@ const styles = StyleSheet.create({
   description: { fontFamily: font.regular, fontSize: 14, lineHeight: 20 },
   body: { padding: 16, gap: 16 },
   groupedBackdrop: { backgroundColor: 'rgba(0,0,0,0.55)' },
-  groupedSheet: { borderWidth: 0, width: '100%', maxWidth: 640, alignSelf: 'center' },
+  groupedSheet: {
+    borderWidth: 0,
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
+    // Over the end of the backdrop, so its rounded corners show the dimmed page.
+    marginTop: -(radius.card + 4),
+  },
   handle: {
     width: 36,
     height: 4,
