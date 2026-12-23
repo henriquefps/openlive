@@ -1371,8 +1371,8 @@ the app exchanges for an **app token**. The helper's pairing (section 11.1) is u
 | `DELETE /api/me/sessions/:sessionId` | signed-in person or app        | —                     | `204`                         |
 
 1. **Instance description.** `GET /.well-known/openlive.json` is public and the same for everyone
-   (no cookie read, nothing about any person): `name` (the host name until instances can be
-   named), `iconUrl`, `version` and `commit` (as `/api/health`), `protocol { min, max }` (the app
+   (no cookie read, nothing about any person): `name` (what the admin typed, or the host
+   name) and `iconUrl` (section 11.9), `version` and `commit` (as `/api/health`), `protocol { min, max }` (the app
    speaks to the instance if its major is between the two; within a major, section 1's rules
    apply), and `features`: `app_login`, `ws_ticket`, `invite_deep_link`, and
    `capability:<stream|voice|camera|text>` for each room capability the platform allows. Clients
@@ -1466,6 +1466,20 @@ null, device: { id } | null }`: the project to register with (`null`: no notific
 6. **Test.** `POST /api/admin/push/test` (platform admin, `429 rate_limited` past 10 in 10 min) sends
    one to the caller's own phones → `{ devices, sent, code? }`, `code` being `not_configured`,
    `auth_failed` or `unreachable`.
+
+### 11.9 The instance's name and icon (docs/adr/0064, additive, no protocol bump)
+
+1. **Announced** in `/.well-known/openlive.json`: `name` is the admin's, at most 60 characters, or the
+   host name; `iconUrl` is `<origin>/api/instance/icon/<version>`, or `<origin>/icon-512.png`, the
+   Openlive logo. A new icon has a new address, so clients may keep a picture for good.
+2. **`GET /api/instance/icon/:version`**, public: the picture (PNG, JPEG or WebP), with `nosniff` and
+   `Cache-Control: public, max-age=31536000, immutable`; `404` once replaced or removed.
+3. **Setting them**, platform admin only: `GET /api/admin/identity` → `{ name, iconUrl }`, `null` for
+   each default; `PUT /api/admin/identity { name }`, `null` to go back to the host; `PUT
+/api/admin/identity/icon` with the picture as the body (`415 invalid_message` when its first bytes
+   are not one of the three formats, `413` over 512 KiB); `DELETE /api/admin/identity/icon`.
+4. **Clients** show the host wherever someone decides to trust the instance (adding it, signing in),
+   and load an icon only from the instance's own origin.
 
 ## 12. Changing the protocol
 
