@@ -109,6 +109,7 @@ import type {
 } from '../room/types';
 import { SessionQueue } from '../rtc/queue';
 import { chunks, Realtime, realtimeConfig, SfuError, type SfuTrack } from '../rtc/realtime';
+import { withStoredCredentials } from '../credentials/store';
 import { mediaKindOfMid, sendRidsOfMid } from '../rtc/sdp';
 import type { RoomPresenceUpdate } from '../space/types';
 import { streamRowStatements } from '../usage/live-streams';
@@ -1719,7 +1720,7 @@ export class RoomDO extends DurableObject<Env> {
     context: ConnectContext,
     fn: (rt: Realtime, now: number) => Promise<RtcResult<T>>,
   ): Promise<RtcResult<T>> {
-    const config = realtimeConfig(this.env);
+    const config = realtimeConfig(await withStoredCredentials(this.env));
     if (!config) return fail(503, { code: ErrorCode.RtcNotConfigured });
     this.begin();
     this.refresh(context);
@@ -1953,7 +1954,7 @@ export class RoomDO extends DurableObject<Env> {
     const jobs = this.pendingCloses;
     this.pendingCloses = [];
     if (jobs.length === 0) return;
-    const config = realtimeConfig(this.env);
+    const config = realtimeConfig(await withStoredCredentials(this.env));
     if (!config) return;
     const rt = new Realtime(config);
     await Promise.all(

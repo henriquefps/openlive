@@ -19,6 +19,7 @@ import { securityHeaders } from './security/headers';
 import { spaceSocket } from './space/route';
 import { wellKnown } from './well-known';
 import { scheduled } from './usage/scheduled';
+import { storedCredentials, withStoredCredentials } from './credentials/store';
 import {
   brakeResponse,
   guardObjectsWhileBraked,
@@ -30,6 +31,10 @@ export { SpaceDO } from './do/space';
 export { UserHubDO } from './do/user-hub';
 
 const app = new Hono<{ Bindings: Env }>();
+
+// Provider credentials the onboarding stored in D1, under the Worker's own secrets (ADR 0058).
+// First, so every handler and middleware below sees them.
+app.use('*', storedCredentials);
 
 // CSP, framing, HSTS and the rest on every Worker response (security/headers.ts); first, so it
 // also covers error answers.
@@ -72,4 +77,8 @@ app.onError((err, c) => {
   return errorResponse(c, 500, 'internal_error');
 });
 
-export default { fetch: app.fetch, scheduled } satisfies ExportedHandler<Env>;
+export default {
+  fetch: app.fetch,
+  scheduled: async (controller, env, ctx) =>
+    scheduled(controller, await withStoredCredentials(env), ctx),
+} satisfies ExportedHandler<Env>;
