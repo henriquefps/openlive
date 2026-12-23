@@ -2,7 +2,7 @@
 import type { JoinByCodeResult } from '@openlive/client';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useJoinByCode } from '../account-queries.ts';
 import { errorText } from '../i18n/errors.ts';
 import { hostOf } from '../lib/host.ts';
@@ -55,26 +55,28 @@ export function JoinForm({
   const error = problem ?? (join.error ? errorText(t, join.error) : null);
   return (
     <>
-      <Field
-        label={onInvite ? t('mobile.join.pasteLabel') : t('join.label')}
-        value={text}
-        onChangeText={(v) => {
-          setText(v);
-          setProblem(null);
-          if (join.isError) join.reset();
-        }}
-        placeholder={CODE_EXAMPLE}
-        autoCapitalize="none"
-        autoCorrect={false}
-        spellCheck={false}
-        invalid={error !== null}
-        returnKeyType="go"
-        onSubmitEditing={submit}
-      />
-      <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-        {onInvite ? t('mobile.join.hint') : t('join.hint')}
-      </Text>
-      {error ? <Text style={[styles.hint, { color: colors.destructive }]}>{error}</Text> : null}
+      <View style={styles.field}>
+        <Field
+          label={onInvite ? t('mobile.join.pasteLabel') : t('join.label')}
+          value={text}
+          onChangeText={(v) => {
+            setText(v);
+            setProblem(null);
+            if (join.isError) join.reset();
+          }}
+          placeholder={CODE_EXAMPLE}
+          autoCapitalize="none"
+          autoCorrect={false}
+          spellCheck={false}
+          invalid={error !== null}
+          returnKeyType="go"
+          onSubmitEditing={submit}
+        />
+        <Text style={[styles.hint, { color: colors.mutedForeground }]}>
+          {onInvite ? t('mobile.join.hint') : t('join.hint')}
+        </Text>
+        {error ? <Text style={[styles.hint, { color: colors.destructive }]}>{error}</Text> : null}
+      </View>
       <Button
         label={t('join.submit')}
         disabled={!text.trim()}
@@ -86,5 +88,6 @@ export function JoinForm({
 }
 
 const styles = StyleSheet.create({
+  field: { gap: 6 },
   hint: { fontFamily: font.regular, fontSize: 13, lineHeight: 18 },
 });

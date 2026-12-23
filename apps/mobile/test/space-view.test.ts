@@ -3,7 +3,6 @@ import { type Member, type Room, spaceAbilities } from '@openlive/client';
 import { describe, expect, it } from 'vitest';
 import { TEMPLATES } from '../src/lib/capabilities.ts';
 import {
-  backTarget,
   checkFixedRoom,
   currentLimits,
   currentSection,
@@ -14,9 +13,7 @@ import {
   isSpaceQuery,
   memberActions,
   openRooms,
-  pendingDot,
   quickCode,
-  sectionItems,
   settingsPatch,
   sortMembers,
   usesValid,
@@ -55,27 +52,6 @@ describe('sections by ability', () => {
     expect(currentSection(sections, 'invites')).toBe('invites');
     expect(currentSection(sections, undefined)).toBe('rooms');
   });
-  it('puts the pending count on requests only', () => {
-    const items = sectionItems(visibleSections(abilitiesOf('admin')), (s) => s, 3);
-    expect(items.find((i) => i.value === 'requests')?.badge).toBe(3);
-    expect(items.filter((i) => i.badge !== undefined)).toHaveLength(1);
-  });
-  it('goes back to the rooms from a section and to the spaces from the rooms', () => {
-    expect(backTarget('members')).toBe('rooms');
-    expect(backTarget('rooms')).toBe('spaces');
-  });
-});
-
-describe('pending dot', () => {
-  const sections = visibleSections(abilitiesOf('owner'));
-  it('shows while requests wait and another section is open', () => {
-    expect(pendingDot(sections, 'rooms', 2)).toBe(true);
-    expect(pendingDot(sections, 'requests', 2)).toBe(false);
-    expect(pendingDot(sections, 'rooms', 0)).toBe(false);
-  });
-  it('never shows for a role without the requests section', () => {
-    expect(pendingDot(visibleSections(abilitiesOf('member')), 'rooms', 2)).toBe(false);
-  });
 });
 
 const room = (over: Partial<Room>): Room =>
@@ -103,10 +79,11 @@ describe('rooms', () => {
     ];
     expect(openRooms(rooms, 500).map((r) => r.id)).toEqual(['a', 'd']);
   });
-  it('counts down', () => {
-    expect(formatRemaining(67_000)).toBe('1:07');
-    expect(formatRemaining(2 * 3600_000 + 5 * 60_000 + 9_000)).toBe('2:05:09');
-    expect(formatRemaining(-5)).toBe('0:00');
+  it('says what is left in hours and minutes, never zero', () => {
+    expect(formatRemaining(2 * 3600_000 + 9 * 60_000 + 9_000)).toBe('2 h 10 min');
+    expect(formatRemaining(12 * 3600_000)).toBe('12 h');
+    expect(formatRemaining(67_000)).toBe('2 min');
+    expect(formatRemaining(-5)).toBe('1 min');
   });
 });
 

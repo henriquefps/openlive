@@ -1,33 +1,37 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Space } from '@openlive/client';
 import type { TFunction } from 'i18next';
-import { useCallback, useEffect, useState } from 'react';
+import { ArrowClockwise, WarningCircle } from 'phosphor-react-native';
+import { type ComponentProps, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, StyleSheet, Text, View } from 'react-native';
-import { Body, Button, Card } from '../../components/ui.tsx';
+import { Group, type GroupedPage, ListRow } from '../../components/ui/index.ts';
 import { errorText } from '../../i18n/errors.ts';
 import { isUnauthenticated } from '../../lib/api.ts';
 import { toast } from '../../notices/notify.ts';
 import { font, useTheme } from '../../theme.ts';
 
-/** What every section of the space page gets. */
+/** What every section of a space gets. */
 export interface SectionProps {
   origin: string;
   space: Space;
   /** The caller's user id on this server. */
   selfId: string;
+  /** The page's title, its way back and pull to refresh: a section is a GroupedPage of its own. */
+  page: Omit<ComponentProps<typeof GroupedPage>, 'children'>;
 }
 
 /** A failed read: the message in the screen's language and a retry. */
 export function QueryFailure({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   const { t } = useTranslation();
   return (
-    <Card>
-      <Body tone="destructive">
-        {isUnauthenticated(error) ? t('errors.unauthenticated') : errorText(t, error)}
-      </Body>
-      <Button label={t('common.retry')} variant="outline" onPress={onRetry} />
-    </Card>
+    <Group>
+      <ListRow
+        icon={WarningCircle}
+        title={isUnauthenticated(error) ? t('errors.unauthenticated') : errorText(t, error)}
+      />
+      <ListRow icon={ArrowClockwise} title={t('common.retry')} tone="strong" onPress={onRetry} />
+    </Group>
   );
 }
 
@@ -37,7 +41,7 @@ export function useErrorToast(): (error: unknown) => void {
   return useCallback((error: unknown) => toast(errorText(t, error), { kind: 'warning' }), [t]);
 }
 
-/** A native confirm dialog: the web's AlertDialog. */
+/** A native confirm dialog, still used by the room's menu; new code uses ConfirmSheet. */
 export function confirmAction(
   t: TFunction,
   options: {
@@ -94,7 +98,7 @@ export function Labeled({
   );
 }
 
-/** A label and hint at the left, a control (a switch) at the right. */
+/** A label and hint at the left, a control (a switch) at the right, for the room's menu. */
 export function SwitchRow({
   label,
   hint,

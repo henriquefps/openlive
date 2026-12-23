@@ -127,6 +127,7 @@ export default tseslint.config(
               'returnKeyType',
               'facing',
               'weight',
+              'truncate',
             ],
           },
         },

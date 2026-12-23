@@ -8,17 +8,18 @@
     "title": "Servidores",
     "empty": "Nenhum servidor ainda",
     "emptyHint": "Adicione o endereço de um servidor Openlive, leia o QR code dele ou abra um convite neste celular.",
-    "add": "Adicionar servidor",
+    "add": "Adicionar um servidor",
     "signedInAs": "Conectado como {{name}}",
     "signedOut": "Não conectado",
     "update": {
       "title": "Atualização disponível",
       "version": "Versão {{version}}",
       "versionSize": "Versão {{version}} · {{size}} MB",
-      "download": "Baixar",
       "downloadLabel": "Baixar a versão {{version}}",
       "dismiss": "Dispensar o aviso de atualização"
-    }
+    },
+    "intro": "Os servidores Openlive deste celular.",
+    "codeHint": "O código de uma sala rápida é como OL-4821-0937."
   },
   "add": {
     "title": "Adicionar um servidor",
@@ -48,20 +49,24 @@
   },
   "instance": {
     "spaces": "Spaces",
-    "noSpaces": "Você ainda não está em nenhum space deste servidor.",
     "signIn": "Entrar",
     "signingIn": "Entrando…",
     "signOut": "Sair deste servidor",
     "signedOutHint": "Entre para ver os seus spaces neste servidor.",
     "expired": "Sua sessão neste servidor terminou. Entre de novo.",
-    "remove": "Remover este servidor do celular",
+    "remove": "Remover este servidor",
     "role": {
       "owner": "Dono",
       "admin": "Admin",
       "member": "Membro",
       "guest": "Convidado"
     },
-    "noSpacesHint": "Abra um link de convite neste celular para entrar em um."
+    "intro": "Os spaces em que você está neste servidor, conectado como {{name}}.",
+    "join": "Entrar com código ou convite",
+    "signOutHint": "O servidor continua na lista, para você entrar de novo.",
+    "removeHint": "Tira o servidor deste celular, com o seu login e tudo o que foi salvo dele. Sua conta no servidor continua.",
+    "removeConfirm": "Remover {{server}}?",
+    "removeAction": "Remover"
   },
   "invite": {
     "title": "Convite para {{space}}",
@@ -89,19 +94,31 @@
     "generic": "Algo deu errado ({{code}})."
   },
   "mobile": {
-    "loading": "Carregando…",
     "space": {
-      "noRooms": "Nenhuma sala ainda",
-      "noRoomsHint": "As salas deste space aparecem aqui quando alguém criar uma.",
       "quiet": "Ninguém aqui",
       "live": "Ao vivo",
-      "streaming": "Transmitindo: {{names}}",
-      "inVoice": "Na voz: {{names}}",
       "someone": "Alguém",
       "reconnecting": "Conexão perdida. Quem está aqui pode estar desatualizado até voltar.",
       "presenceEnded": "As atualizações ao vivo deste space pararam. Puxe para baixo para tentar de novo.",
       "share": "Compartilhar link",
-      "targetRoom": "Uma sala"
+      "streaming_one": "{{names}} está transmitindo",
+      "streaming_other": "{{names}} estão transmitindo",
+      "inVoice_one": "{{count}} na voz",
+      "inVoice_other": "{{count}} na voz",
+      "closesIn": "Fecha em {{time}}",
+      "group": "Space",
+      "invitesValue_one": "{{count}} ativo",
+      "invitesValue_other": "{{count}} ativos",
+      "requestsValue_one": "{{count}} esperando",
+      "requestsValue_other": "{{count}} esperando",
+      "newRoom": "Nova sala",
+      "permanentRoom": "Sala permanente",
+      "permanentRoomHint": "Tem endereço próprio e fica até um dono ou admin arquivar.",
+      "quickRoomHint": "Abre agora com um código curto para compartilhar e fecha sozinha.",
+      "membersIntro": "Quem está neste space, e o papel de cada pessoa.",
+      "membersManage": "Quem está neste space. Toque em uma pessoa para mudar o papel dela ou removê-la.",
+      "requestsIntro": "Quem abriu um convite que precisa de aprovação. A pessoa entra quando você aprovar.",
+      "limits": "Limites"
     },
     "room": {
       "tabLive": "Ao vivo",
@@ -190,8 +207,7 @@
       "networkWeak": "Conexão fraca: a voz vem primeiro, as câmeras foram pausadas."
     },
     "nav": {
-      "backTo": "Voltar para {{name}}",
-      "sections": "Seções"
+      "backTo": "Voltar para {{name}}"
     },
     "join": {
       "entry": "Entrar numa sala com código",
@@ -200,9 +216,9 @@
       "unknown": "Isso não é um código de sala nem um link de convite.",
       "unknownCode": "Isso não é um código de sala.",
       "otherServer": "Esse link é de {{host}}. Abra-o a partir desse servidor.",
-      "noServer": "Entre em um servidor antes de entrar numa sala.",
       "server": "Servidor"
-    }
+    },
+    "discard": "Descartar"
   },
   "voice": {
     "notification": {
@@ -223,7 +239,6 @@
     "debug": {
       "title": "Teste de voz",
       "open": "Teste de voz (debug)",
-      "version": "Versão {{version}}",
       "unsupported": "Esta versão não tem suporte nativo de voz (só Android).",
       "server": "Servidor",
       "room": "Sala",
@@ -264,7 +279,6 @@
   },
   "summary": {
     "title": "Enquanto você esteve fora",
-    "close": "Fechar",
     "stream": "{{who}} transmitiu às {{time}} em {{room}}",
     "mentions_one": "{{count}} menção em {{room}}",
     "mentions_other": "{{count}} menções em {{room}}",
@@ -282,28 +296,50 @@
     "save": "Salvar",
     "nameSaved": "Nome salvo",
     "photo": {
-      "gallery": "Galeria",
-      "camera": "Câmera",
+      "gallery": "Escolher da galeria",
+      "camera": "Tirar uma foto",
       "remove": "Remover foto",
       "discord": "Usar a foto do Discord",
       "saved": "Foto salva",
       "removed": "Foto removida",
       "tooBig": "Essa imagem é grande demais (5 MB no máximo).",
       "unreadable": "Não foi possível usar essa imagem.",
-      "denied": "Permita a câmera nas configurações do celular para tirar uma foto."
+      "denied": "Permita a câmera nas configurações do celular para tirar uma foto.",
+      "title": "Foto"
     },
     "nameRequired": "Digite um nome.",
     "nameTooLong": "No máximo {{max}} caracteres.",
-    "app": "Este celular",
     "language": "Idioma",
     "languageSystem": "Sistema",
     "voice": "Voz",
     "pushToTalk": "Apertar para falar",
     "pushToTalkHint": "Segure o botão para falar, nas próximas chamadas.",
-    "account": "Conta no servidor",
-    "signOut": "Sair deste servidor",
+    "signOut": "Sair",
     "signOutConfirm": "Sair de {{server}}?",
-    "open": "Configurações"
+    "open": "Configurações",
+    "introAccount": "Sua conta e as preferências deste celular.",
+    "introPhone": "As preferências deste celular, para todos os servidores.",
+    "profileHint": "Nome e foto neste servidor",
+    "profileIntro": "Seu nome e sua foto, como as pessoas deste servidor veem.",
+    "languageIntro": "O idioma do app neste celular. Muda na hora.",
+    "languageSystemHint": "Segue o idioma do celular.",
+    "appearanceIntro": "Como o Openlive aparece neste celular.",
+    "voiceIntro": "Como você fala nas salas de todos os servidores.",
+    "about": "Sobre",
+    "aboutIntro": "O app Openlive instalado neste celular.",
+    "version": "Versão",
+    "devicesAndHelp": "Dispositivos e ajuda",
+    "devices": {
+      "title": "Computadores pareados",
+      "none": "Nenhum computador pareado"
+    },
+    "values": {
+      "sessions_one": "{{count}} conectada",
+      "sessions_other": "{{count}} conectadas",
+      "notices_one": "{{count}} ligada",
+      "notices_other": "{{count}} ligadas"
+    },
+    "signOutHint": "Encerra a sessão deste celular em {{server}}. Seus outros servidores continuam."
   },
   "notices": {
     "settings": {

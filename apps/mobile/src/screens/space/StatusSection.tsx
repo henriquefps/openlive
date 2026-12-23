@@ -5,77 +5,73 @@ import {
   type StatusSummary,
   type StatusUnavailable,
 } from '@openlive/client';
-import { ChartLine, Key, Warning } from 'phosphor-react-native';
-import type { ReactNode } from 'react';
+import { ChartLine, Key, WarningCircle } from 'phosphor-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
-import { Card, Heading, Segmented } from '../../components/ui.tsx';
-import { Skeleton } from '../../components/ui/Skeleton.tsx';
+import { Badge } from '../../components/ui.tsx';
+import { ChoiceRow, Group, GroupedPage, ListRow, Skeleton } from '../../components/ui/index.ts';
 import { isEmptySummary, isSlowStart } from '../../lib/status-view.ts';
 import { useSpaceStatus } from '../../space-queries.ts';
-import { font, useTheme } from '../../theme.ts';
 import { Hint, QueryFailure, type SectionProps } from './shared.tsx';
 
 /** The space status (owners and admins): the same read-only numbers as the web's StatusTab. */
-export function StatusSection({ origin, space }: SectionProps) {
+export function StatusSection({ origin, space, page }: SectionProps) {
   const { t } = useTranslation();
   const [range, setRange] = useState<StatusRange>('24h');
   const status = useSpaceStatus(origin, space.id, range);
   return (
-    <>
-      <View style={styles.gap}>
-        <Heading>{t('metrics.spaceTitle')}</Heading>
-        <Hint>{t('metrics.spaceIntro')}</Hint>
-      </View>
-      <Segmented
-        options={STATUS_RANGES.map((r) => ({ value: r, label: t(`metrics.range.${r}`) }))}
-        value={range}
-        onChange={setRange}
-      />
+    <GroupedPage {...page} intro={t('metrics.spaceIntro')}>
+      <Group title={t('metrics.range.label')} accessibilityRole="radiogroup">
+        {STATUS_RANGES.map((r) => (
+          <ChoiceRow
+            key={r}
+            title={t(`metrics.range.${r}`)}
+            selected={r === range}
+            onSelect={() => setRange(r)}
+          />
+        ))}
+      </Group>
       {status.isError && status.data === undefined ? (
         <QueryFailure error={status.error} onRetry={() => void status.refetch()} />
       ) : !status.data ? (
         <Skeleton height={160} />
       ) : status.data.available ? (
-        <SummaryView summary={status.data.summary} />
+        <SummaryGroups summary={status.data.summary} />
       ) : (
-        <UnavailableCard status={status.data} />
+        <UnavailableGroup status={status.data} />
       )}
-    </>
+    </GroupedPage>
   );
 }
 
-function UnavailableCard({ status }: { status: StatusUnavailable }) {
+function UnavailableGroup({ status }: { status: StatusUnavailable }) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
   const [icon, title, hint] =
     status.reason === 'not_configured'
       ? ([
-          <ChartLine key="i" size={20} color={colors.foreground} />,
+          ChartLine,
           t('metrics.unavailable.notConfigured'),
           t('metrics.unavailable.notConfiguredHint', { missing: status.missing.join(', ') }),
         ] as const)
       : status.reason === 'permission'
         ? ([
-            <Key key="i" size={20} color={colors.foreground} />,
+            Key,
             t('metrics.unavailable.permission'),
             t('metrics.unavailable.permissionHint', { permission: status.permission }),
           ] as const)
         : ([
-            <Warning key="i" size={20} color={colors.destructive} />,
+            WarningCircle,
             t('metrics.unavailable.failed'),
             t('metrics.unavailable.failedHint'),
           ] as const);
   return (
-    <Card>
-      {icon}
-      <Text style={[styles.value, { color: colors.foreground, fontSize: 16 }]}>{title}</Text>
-      <Hint>{hint}</Hint>
-    </Card>
+    <Group>
+      <ListRow icon={icon} title={title} description={hint} />
+    </Group>
   );
 }
 
+/** One number; `bad` puts it in a warning badge. */
 function Metric({
   label,
   value,
@@ -87,34 +83,18 @@ function Metric({
   bad?: boolean;
   notes?: string[];
 }) {
-  const { colors } = useTheme();
   return (
-    <View style={styles.metric}>
-      <Text style={[styles.eyebrow, { color: colors.mutedForeground }]}>{label}</Text>
-      <Text style={[styles.value, { color: bad ? colors.warning : colors.foreground }]}>
-        {value}
-      </Text>
-      {notes.map((note) => (
-        <Text key={note} style={[styles.note, { color: colors.mutedForeground }]}>
-          {note}
-        </Text>
-      ))}
-    </View>
-  );
-}
-
-function Pair({ label, value }: { label: string; value: ReactNode }) {
-  const { colors } = useTheme();
-  return (
-    <View style={styles.pair}>
-      <Text style={[styles.pairLabel, { color: colors.mutedForeground }]}>{label}</Text>
-      <Text style={[styles.pairValue, { color: colors.foreground }]}>{value}</Text>
-    </View>
+    <ListRow
+      title={label}
+      description={notes.join('\n') || undefined}
+      value={bad ? undefined : value}
+      trailing={bad ? <Badge tone="warning" label={value} /> : undefined}
+    />
   );
 }
 
 /** One range's numbers (the web's StatusSummaryView). */
-function SummaryView({ summary }: { summary: StatusSummary }) {
+function SummaryGroups({ summary }: { summary: StatusSummary }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
   const number = (n: number, digits = 0) =>
@@ -122,13 +102,14 @@ function SummaryView({ summary }: { summary: StatusSummary }) {
   const percent = (fraction: number) =>
     new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }).format(fraction);
   const none = t('metrics.none');
+  const orNone = (n: number | null, digits = 0) => (n === null ? none : number(n, digits));
   const ms = (value: number | null) =>
     value === null ? none : t('metrics.ms', { value: number(value) });
   const { ttff, helper } = summary;
   return (
-    <View style={styles.summary}>
+    <>
       {isEmptySummary(summary) ? <Hint>{t('metrics.empty')}</Hint> : null}
-      <View style={styles.grid}>
+      <Group>
         <Metric
           label={t('metrics.ttff')}
           value={ms(ttff.medianMs)}
@@ -147,7 +128,7 @@ function SummaryView({ summary }: { summary: StatusSummary }) {
         />
         <Metric
           label={t('metrics.freezes')}
-          value={summary.freezesPerHour === null ? none : number(summary.freezesPerHour, 1)}
+          value={orNone(summary.freezesPerHour, 1)}
           notes={[t('metrics.reconnects', { count: summary.reconnects })]}
         />
         <Metric label={t('metrics.viewerMinutes')} value={number(summary.viewerMinutes)} />
@@ -162,26 +143,26 @@ function SummaryView({ summary }: { summary: StatusSummary }) {
             }),
           ]}
         />
-      </View>
-      <Card>
-        <Heading>{t('metrics.helper.title')}</Heading>
+      </Group>
+      <Group title={t('metrics.helper.title')}>
         {helper.minutes === 0 ? (
-          <Hint>{t('metrics.helper.none')}</Hint>
+          <ListRow title={t('metrics.helper.none')} />
         ) : (
           <>
-            <Pair label={t('metrics.helper.minutes')} value={number(helper.minutes)} />
-            <Pair
-              label={t('metrics.helper.fps')}
-              value={t('metrics.helper.fpsValue', {
-                sent: helper.sentFps === null ? none : number(helper.sentFps, 1),
-                captured: helper.capturedFps === null ? none : number(helper.capturedFps, 1),
+            <Metric label={t('metrics.helper.minutes')} value={number(helper.minutes)} />
+            {/* Too long for half a row, so under its label. */}
+            <ListRow
+              title={t('metrics.helper.fps')}
+              description={t('metrics.helper.fpsValue', {
+                sent: orNone(helper.sentFps, 1),
+                captured: orNone(helper.capturedFps, 1),
               })}
             />
-            <Pair
+            <Metric
               label={t('metrics.helper.bitrate')}
               value={helper.sentKbps === null ? none : formatKbps(helper.sentKbps, locale)}
             />
-            <Pair
+            <Metric
               label={t('metrics.helper.cpu')}
               value={
                 helper.cpuPct === null
@@ -189,15 +170,11 @@ function SummaryView({ summary }: { summary: StatusSummary }) {
                   : t('metrics.percentOfCore', { value: number(helper.cpuPct, 1) })
               }
             />
-            <Pair
+            <Metric
               label={t('metrics.helper.keyframes')}
-              value={
-                helper.keyframeRequestsPerHour === null
-                  ? none
-                  : number(helper.keyframeRequestsPerHour, 1)
-              }
+              value={orNone(helper.keyframeRequestsPerHour, 1)}
             />
-            <Pair
+            <Metric
               label={t('metrics.helper.idr')}
               value={
                 helper.idrMaxBytes === null || helper.idrMaxBytes === 0
@@ -207,19 +184,24 @@ function SummaryView({ summary }: { summary: StatusSummary }) {
             />
           </>
         )}
-      </Card>
-      <Card>
-        <Heading>{t('metrics.errors.title')}</Heading>
+      </Group>
+      <Group
+        title={t('metrics.errors.title')}
+        footnote={
+          summary.decodeErrors > 0
+            ? t('metrics.errors.decode', { count: summary.decodeErrors })
+            : undefined
+        }
+      >
         {summary.topErrors.length === 0 ? (
-          <Hint>{t('metrics.errors.none')}</Hint>
+          <ListRow title={t('metrics.errors.none')} />
         ) : (
-          summary.topErrors.map((e) => <Pair key={e.code} label={e.code} value={number(e.count)} />)
+          summary.topErrors.map((e) => (
+            <Metric key={e.code} label={e.code} value={number(e.count)} />
+          ))
         )}
-        {summary.decodeErrors > 0 ? (
-          <Hint>{t('metrics.errors.decode', { count: summary.decodeErrors })}</Hint>
-        ) : null}
-      </Card>
-    </View>
+      </Group>
+    </>
   );
 }
 
@@ -238,16 +220,3 @@ function formatKbps(kbps: number, locale: string): string {
         maximumFractionDigits: 0,
       }).format(bps / 1000);
 }
-
-const styles = StyleSheet.create({
-  gap: { gap: 2 },
-  summary: { gap: 16 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 16 },
-  metric: { width: '50%', gap: 2, paddingRight: 8 },
-  eyebrow: { fontFamily: font.medium, fontSize: 12, textTransform: 'uppercase' },
-  value: { fontFamily: font.semibold, fontSize: 24, fontVariant: ['tabular-nums'] },
-  note: { fontFamily: font.regular, fontSize: 12 },
-  pair: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-  pairLabel: { fontFamily: font.regular, fontSize: 14, flexShrink: 1 },
-  pairValue: { fontFamily: font.medium, fontSize: 14, fontVariant: ['tabular-nums'] },
-});

@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import {
   KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -51,10 +50,7 @@ export function Sheet({
       onRequestClose={onClose}
       statusBarTranslucent
     >
-      <KeyboardAvoidingView
-        style={styles.fill}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <KeyboardAvoidingView style={styles.fill} behavior="padding">
         <Pressable
           style={[styles.backdrop, grouped && styles.groupedBackdrop]}
           onPress={onClose}
