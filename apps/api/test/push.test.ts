@@ -130,7 +130,7 @@ async function appSocket(roomId: string, app: string): Promise<Client> {
     }),
   );
   await client.request('hello', {
-    protocol: { major: 1, minor: 27 },
+    protocol: { major: 1, minor: 28 },
     client: 'web',
     clientVersion: '0.0.0',
   });
@@ -201,12 +201,12 @@ const textRoom = () => {
 };
 
 describe('a mention', () => {
-  it('reaches the phone of whoever is mentioned; Google sees ids, the phone reads the words', async () => {
+  it('reaches the phone of someone who never opened the room; Google sees ids, the phone reads the words', async () => {
     const roomId = await textRoom();
     const ana = await phone(USERS.member1.id);
     await phone(USERS.admin.id);
     const text = `private words for @Name ${USERS.member1.id}`;
-    const ref = await write(roomId, USERS.member2.id, text, [USERS.member1.id]);
+    const ref = await write(roomId, USERS.member2.id, text, []);
     await settled(1);
     expect(tokens()).toEqual([ana.token]);
     expect(sent[0]?.data).toEqual({
@@ -572,7 +572,7 @@ async function socketOf(roomId: string, cookie: string): Promise<Client> {
     }),
   );
   await client.request('hello', {
-    protocol: { major: 1, minor: 27 },
+    protocol: { major: 1, minor: 28 },
     client: 'web',
     clientVersion: '0.0.0',
   });

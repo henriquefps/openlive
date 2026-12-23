@@ -296,14 +296,11 @@ describe('permissions', () => {
     expect((await send(guest, 'now I can')).type).toBe('chat.message');
   });
 
-  it('removal closes the chat for the person and makes them unmentionable', async () => {
+  it('removal closes the chat for the person', async () => {
     const roomId = await textRoom();
-    const { client: a } = await Client.join(roomId, USERS.member1.id);
     const { client: b } = await Client.join(roomId, USERS.member2.id);
     await roomStub(roomId).kick(USERS.member2.id, 'removed');
     expect((await b.closed).code).toBe(4004);
-    const message = await post(a, `@${name(USERS.member2.id)} are you there?`);
-    expect(message.mentions).toEqual([]);
   });
 });
 
@@ -395,7 +392,7 @@ describe('unread and mentions', () => {
     // An edit notifies only people newly mentioned.
     const edited = await a.request('chat.edit', {
       messageId: message.id,
-      text: `hey @${name(USERS.member2.id)} and @${name(USERS.admin.id)}`,
+      text: `hey @${name(USERS.member2.id)} and @${name(USERS.outsider.id)}`,
     });
     expect(edited).toMatchObject({ payload: { mentions: [USERS.member2.id] } });
     hub.close();

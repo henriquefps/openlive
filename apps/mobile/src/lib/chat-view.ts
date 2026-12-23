@@ -73,27 +73,6 @@ export function chatPeople(members: readonly Member[], messages: readonly ChatEn
   return [...seen.values()];
 }
 
-/** The people a message mentions, with the names the reader knows them by. */
-export function mentioned(message: ChatMessage, people: readonly Person[]): Person[] {
-  return people.filter((p) => message.mentions.includes(p.userId));
-}
-
-/** People whose name starts the typed query (then ones that contain it), without the reader. */
-export function mentionSuggestions(
-  people: readonly Person[],
-  query: string,
-  selfId: string | null,
-  limit = 5,
-): Person[] {
-  const q = query.toLocaleLowerCase();
-  const others = people.filter((p) => p.userId !== selfId && p.name.trim() !== '');
-  const starts = others.filter((p) => p.name.toLocaleLowerCase().startsWith(q));
-  const contains = others.filter(
-    (p) => !starts.includes(p) && p.name.toLocaleLowerCase().includes(q),
-  );
-  return [...starts, ...contains].slice(0, limit);
-}
-
 /** The text with the @query before the caret replaced by `@name `; the new caret goes with it. */
 export function insertMention(
   value: string,

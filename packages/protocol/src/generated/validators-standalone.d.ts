@@ -11,6 +11,8 @@ export declare const ChatEdited: ValidateFunction;
 export declare const ChatHistory: ValidateFunction;
 export declare const ChatMessage: ValidateFunction;
 export declare const ChatPage: ValidateFunction;
+export declare const ChatPeople: ValidateFunction;
+export declare const ChatPeopleFound: ValidateFunction;
 export declare const ChatRead: ValidateFunction;
 export declare const ChatSend: ValidateFunction;
 export declare const Error: ValidateFunction;

@@ -46,6 +46,14 @@
           "items": {
             "$ref": "../common.json#/$defs/Id"
           }
+        },
+        "mentionNames": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "../common.json#/$defs/MentionName"
+          },
+          "description": "Since 1.28: the names of the people in `mentions` the room knows, so a client can highlight someone it has not seen."
         }
       },
       "required": ["messageId", "text", "editedAt", "mentions"],

@@ -1,6 +1,6 @@
 # Openlive protocol
 
-Protocol version: **1.27**
+Protocol version: **1.28**
 
 This document is the contract between the web app, the Worker and its Durable Objects (`RoomDO`,
 `UserHubDO`, `SpaceDO`) and the native helper. Change this document first, then the schema in
@@ -12,7 +12,7 @@ Go test suites, so both sides read the schema the same way.
 
 ## 1. Versioning
 
-- A version is `major.minor`. This document describes **1.27**.
+- A version is `major.minor`. This document describes **1.28**.
 - 1.1 adds the REST bodies of device pairing and the SFU proxy (`packages/protocol/schema/rest.json`,
   section 11) and their error codes; no message changed.
 - 1.2 adds the optional `encoder` and `layers[]` (per simulcast layer) to `helper.stats`.
@@ -128,6 +128,10 @@ Go test suites, so both sides read the schema the same way.
   `GET /api/push/notice` and `POST /api/admin/push/test`, and `push` in the provider credentials.
 - 1.27 adds Web Push for the web app (docs/adr/0066, section 11.10): the routes `GET`, `PUT` and
   `DELETE /api/push/web`, and `room.viewing` from browser tabs too.
+- 1.28 lets a chat message mention anyone who may enter the room (docs/adr/0068, section 7.6): the
+  messages `chat.people` and `chat.peopleFound` (web connections only) with `MentionPerson`, the
+  optional `mentions[]` in `chat.send` and `chat.edit`, and the optional `mentionNames[]`
+  (`MentionName`) in `ChatMessage` and `chat.edited`.
 - Within a major version, changes are **additive only**: new message types, new optional fields,
   new enum values, new error codes. Nothing is removed, renamed, made required or given a new
   meaning. Each addition bumps the minor version and is marked "since 1.x" here.
@@ -620,11 +624,31 @@ the user's `chat.read`, capped at 100. The space's room list gets the same count
 /api/spaces/:spaceId/chat/unread` → `{ rooms: { [roomId]: number } }` (rooms with text the caller
 may see; rooms without unread messages are left out).
 
-**Mentions.** The room resolves `@name` server-side against the display names of the people who
-are, or were, connected to the room and still may see it, longest name first, case-insensitive,
-and lists them in `mentions[]` (never the author). Each mentioned user's web tabs get the hub
-notice `notice { event: chat_mention, roomId, userId }` (`userId` is the author), wherever they
-are in the app.
+**Mentions.** Anyone who may enter the room can be mentioned in it, connected or not, whether or not
+they ever opened it: the members of its space and the people given access to it, by the rule that
+lets them in (`can('room.view')`). The room resolves `@name` server-side against their display names,
+longest name first, case-insensitive, and lists them in `mentions[]` (never the author). When several
+people share the name, it means the ones the sender picked (`chat.send.mentions`, since 1.28), else
+the only one of them the room knows (they connected to it, or were mentioned in it), else nobody. An
+edit keeps whom the message already meant. Someone who can no longer enter is not mentioned by new
+messages; the old ones keep them.
+
+`mentionNames[]` (`{ userId, displayName }`, since 1.28) has the names of the people in `mentions[]`
+that the room still knows, so a client can highlight someone it has not seen.
+
+Each mentioned user's web tabs get the hub notice `notice { event: chat_mention, roomId, userId }`
+(`userId` is the author), wherever they are in the app, and their phones and browsers the push of
+sections 11.8 and 11.10.
+
+**Who can be mentioned** (since 1.28). `chat.people { query }` → `chat.peopleFound { people, more }`:
+at most 50 people whose name holds `query` (any case, accents ignored; empty for everyone), the ones
+in the room first, then the names with a word that starts with it, then by name, without the caller.
+`more` says that others match too; without it, a client narrows the list down itself. `since` (when
+they joined the space or were given access) and `role` tell apart people with the same name. Needs
+`canWriteChat` (`chat_write_not_allowed`). Someone let into this room without belonging to its space
+is offered, and can mention, only people the room knows: the space's member list is closed to them.
+The room reads the people from D1 at most once a minute, and only for `chat.people` and for messages
+with an `@name`.
 
 **Retention** (`RoomSettings.chatRetentionDays`): 0 (no history: every message is deleted when the
 last connection leaves the room), 7, 30 (default) or 90 days, chosen by the room within the
@@ -915,15 +939,17 @@ S→C DO to client, W→H web to helper relayed by the hub, H→W helper to web 
 | `voice.kick`            | 6     | C→S (web)                    | `userId`                                                                                                                                    | `ack` / `error`                             |
 | `voice.cameraOff`       | 6     | C→S (web)                    | `userId` (since 1.12)                                                                                                                       | `ack` / `error`                             |
 | `voice.cameraStopped`   | 6     | S→C (web in voice)           | `reason` (since 1.12)                                                                                                                       |                                             |
-| `chat.send`             | 6     | C→S (web)                    | `text`, `clientId` (since 1.11)                                                                                                             | `chat.message` / `error`                    |
+| `chat.send`             | 6     | C→S (web)                    | `text`, `clientId` (since 1.11), `mentions[]`? (since 1.28)                                                                                 | `chat.message` / `error`                    |
 | `chat.message`          | 6     | S→C (web)                    | `message`, `clientId`? (sender only)                                                                                                        |                                             |
-| `chat.edit`             | 6     | C→S (web)                    | `messageId`, `text`                                                                                                                         | `chat.edited` / `error`                     |
-| `chat.edited`           | 6     | S→C (web)                    | `messageId`, `text`, `editedAt`, `mentions[]`                                                                                               |                                             |
+| `chat.edit`             | 6     | C→S (web)                    | `messageId`, `text`, `mentions[]`? (since 1.28)                                                                                             | `chat.edited` / `error`                     |
+| `chat.edited`           | 6     | S→C (web)                    | `messageId`, `text`, `editedAt`, `mentions[]`, `mentionNames[]`? (since 1.28)                                                               |                                             |
 | `chat.delete`           | 6     | C→S (web)                    | `messageId`                                                                                                                                 | `chat.deleted` / `error`                    |
 | `chat.deleted`          | 6     | S→C (web)                    | `messageId`                                                                                                                                 |                                             |
 | `chat.history`          | 6     | C→S (web)                    | `before`?, `limit`?                                                                                                                         | `chat.page` / `error`                       |
 | `chat.page`             | 6     | S→C (web)                    | `messages[]`, `hasMore`                                                                                                                     |                                             |
 | `chat.read`             | 6     | C→S (web)                    | `messageId`                                                                                                                                 | `ack` / `error`                             |
+| `chat.people`           | 6     | C→S (web)                    | `query` (since 1.28)                                                                                                                        | `chat.peopleFound` / `error`                |
+| `chat.peopleFound`      | 6     | S→C (web)                    | `people[]`, `more` (since 1.28)                                                                                                             |                                             |
 
 Slots and the queue are part of the foundation (the first version): viewer slots and the priority
 queue are exercised against test streams until real ones exist.

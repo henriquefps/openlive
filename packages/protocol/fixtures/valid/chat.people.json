@@ -1,0 +1,7 @@
+{
+  "type": "chat.people",
+  "id": "40",
+  "payload": {
+    "query": "an"
+  }
+}

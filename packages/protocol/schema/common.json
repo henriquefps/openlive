@@ -118,8 +118,12 @@
       "description": "How a viewer's pointer ping looks (since 1.20).",
       "type": "object",
       "properties": {
-        "color": { "$ref": "#/$defs/PointerColor" },
-        "shape": { "$ref": "#/$defs/PointerShape" }
+        "color": {
+          "$ref": "#/$defs/PointerColor"
+        },
+        "shape": {
+          "$ref": "#/$defs/PointerShape"
+        }
       },
       "required": ["color", "shape"],
       "additionalProperties": false
@@ -424,6 +428,51 @@
       "type": "integer",
       "enum": [0, 7, 30, 90]
     },
+    "MentionName": {
+      "title": "MentionName",
+      "description": "The display name of someone a chat message mentions (since 1.28).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "$ref": "#/$defs/Id"
+        },
+        "displayName": {
+          "$ref": "#/$defs/Label"
+        }
+      },
+      "required": ["userId", "displayName"],
+      "additionalProperties": false
+    },
+    "MentionPerson": {
+      "title": "MentionPerson",
+      "description": "Someone who can be mentioned in the room's text chat (since 1.28): they may enter the room, connected or not.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "$ref": "#/$defs/Id"
+        },
+        "displayName": {
+          "$ref": "#/$defs/Label"
+        },
+        "avatarUrl": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "role": {
+          "$ref": "#/$defs/Role"
+        },
+        "present": {
+          "type": "boolean",
+          "description": "Connected to the room now."
+        },
+        "since": {
+          "$ref": "#/$defs/UnixMs",
+          "description": "When they joined the space, or were given access to the room: tells apart two people with the same name."
+        }
+      },
+      "required": ["userId", "displayName", "role", "present", "since"],
+      "additionalProperties": false
+    },
     "ChatMessage": {
       "title": "ChatMessage",
       "description": "A message of the room's text chat (since 1.11). Plain text: clients never render it as HTML.",
@@ -462,6 +511,14 @@
             "$ref": "#/$defs/Id"
           },
           "description": "The users the text mentions (@name), resolved by the room."
+        },
+        "mentionNames": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/MentionName"
+          },
+          "description": "Since 1.28: the names of the people in `mentions` the room knows, so a client can highlight someone it has not seen."
         }
       },
       "required": ["id", "authorName", "text", "createdAt", "mentions"],

@@ -60,6 +60,8 @@ import {
   type ChatEntry,
   type ChatState,
   charCount,
+  mentionedPeople,
+  mentionOptions,
 } from '@openlive/client';
 import { mentionQuery, segments } from './text.ts';
 
@@ -210,7 +212,14 @@ export function ChatPanel({
         phone={phone !== undefined}
       />
       {canWrite ? (
-        <Composer client={client} people={people} selfId={selfId} phone={phone} />
+        <Composer
+          client={client}
+          found={state.found}
+          people={people}
+          members={members}
+          selfId={selfId}
+          phone={phone}
+        />
       ) : (
         <p
           className={cn(
@@ -409,12 +418,6 @@ function MessageList({
     height.current = el.scrollHeight;
   }, [state.messages]);
 
-  const mentionNames = (ids: string[]) =>
-    ids.flatMap((id) => {
-      const person = people.find((p) => p.userId === id);
-      return person ? [{ userId: id, name: person.name }] : [];
-    });
-
   return (
     <div
       ref={scroller}
@@ -467,7 +470,7 @@ function MessageList({
                 grouped={grouped}
                 own={own}
                 mentioned={selfId !== null && message.mentions.includes(selfId)}
-                mentions={mentionNames(message.mentions)}
+                mentions={mentionedPeople(message, people)}
                 avatarUrl={people.find((p) => p.userId === message.userId)?.avatarUrl}
                 editing={editing === message.id}
                 onEdit={onEdit}
@@ -819,20 +822,26 @@ function EditBox({
 
 function Composer({
   client,
+  found,
   people,
+  members,
   selfId,
   phone,
 }: {
   client: ChatClient;
+  found: ChatState['found'];
   people: Person[];
+  members: Member[];
   selfId: string | null;
   phone: PhoneChat | undefined;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [value, setValue] = useState('');
   const [caret, setCaret] = useState(0);
   const [highlight, setHighlight] = useState(0);
   const [dismissed, setDismissed] = useState<number | null>(null);
+  /** Whom the writer picked from the list: tells apart people with the same name. */
+  const picked = useRef<string[]>([]);
   const input = useRef<HTMLTextAreaElement>(null);
   /** Where the caret goes once a picked mention is in the value. */
   const nextCaret = useRef<number | null>(null);
@@ -844,16 +853,23 @@ function Composer({
   const query = mentionQuery(value, caret);
   const suggestions =
     query && query.start !== dismissed
-      ? people
-          .filter((p) => p.userId !== selfId)
-          .filter((p) => p.name.toLocaleLowerCase().startsWith(query.query.toLocaleLowerCase()))
-          .slice(0, MAX_SUGGESTIONS)
+      ? mentionOptions(
+          found,
+          people,
+          new Set(members.map((m) => m.userId)),
+          query.query,
+          selfId,
+          MAX_SUGGESTIONS,
+        )
       : [];
+  const typed = query?.query ?? null;
+  useEffect(() => client.suggest(typed), [client, typed]);
   const open = suggestions.length > 0;
   const active = Math.min(highlight, suggestions.length - 1);
 
-  const pick = (person: Person) => {
+  const pick = (person: { userId: string; name: string }) => {
     if (!query) return;
+    picked.current.push(person.userId);
     const before = value.slice(0, query.start);
     const after = value.slice(caret);
     const inserted = `@${person.name} `;
@@ -871,7 +887,8 @@ function Composer({
 
   const submit = () => {
     if (value.trim() === '' || tooLong) return;
-    client.send(value);
+    client.send(value, picked.current);
+    picked.current = [];
     setValue('');
     setCaret(0);
     setDismissed(null);
@@ -939,8 +956,28 @@ function Composer({
                 pick(person);
               }}
             >
-              <MemberAvatar name={person.name} avatarUrl={person.avatarUrl} size="sm" />
-              <span className="truncate">{person.name}</span>
+              <MemberAvatar
+                name={person.name}
+                {...(person.avatarUrl ? { avatarUrl: person.avatarUrl } : {})}
+                size="sm"
+              />
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate">{person.name}</span>
+                {person.twin && (
+                  <span className="truncate text-[0.8125rem] text-muted-foreground">
+                    {t('chat.mentionTwin', {
+                      role: t(`roles.${person.twin.role}`),
+                      date: formatDate(person.twin.since, i18n.language, {
+                        dateStyle: 'medium',
+                        timeStyle: 'short',
+                      }),
+                    })}
+                  </span>
+                )}
+              </span>
+              <span className="shrink-0 text-[0.8125rem] text-muted-foreground">
+                {t(person.present ? 'chat.mentionHere' : 'chat.mentionAway')}
+              </span>
             </li>
           ))}
         </ul>

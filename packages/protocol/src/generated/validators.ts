@@ -14,6 +14,8 @@ export const messageValidators: { readonly [T in MessageType]: ValidateFunction 
   "chat.history": v.ChatHistory,
   "chat.message": v.ChatMessage,
   "chat.page": v.ChatPage,
+  "chat.people": v.ChatPeople,
+  "chat.peopleFound": v.ChatPeopleFound,
   "chat.read": v.ChatRead,
   "chat.send": v.ChatSend,
   "error": v.Error,

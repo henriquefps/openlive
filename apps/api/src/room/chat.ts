@@ -40,37 +40,74 @@ export const charCount = (text: string): number => [...text].length;
 const isWordChar = (ch: string | undefined): boolean =>
   ch !== undefined && /[\p{L}\p{N}_]/u.test(ch);
 
+/** Lower case without accents: how names are searched. */
+const fold = (text: string): string =>
+  text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase();
+
+/** Whether the text has an @ that could start a name: not the one inside an e-mail address. */
+export const mayMention = (text: string): boolean => /(?<![\p{L}\p{N}_])@\S/u.test(text);
+
 /**
- * The people `text` mentions with @name: every known person whose display name follows an @ (not
+ * People whose name holds `query`, for the list a writer picks from: whoever is in the room first,
+ * then the names with a word that starts with it, then by name.
+ */
+export function searchPeople<T extends { displayName: string }>(
+  people: readonly T[],
+  query: string,
+  isPresent: (person: T) => boolean,
+): T[] {
+  const q = fold(query);
+  return people
+    .map((person) => ({ person, name: fold(person.displayName) }))
+    .filter(({ name }) => name.includes(q))
+    .map((x) => ({
+      ...x,
+      rank: (isPresent(x.person) ? 0 : 2) + (` ${x.name}`.includes(` ${q}`) ? 0 : 1),
+    }))
+    .sort((a, b) => a.rank - b.rank || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+    .map(({ person }) => person);
+}
+
+/**
+ * The people `text` mentions with @name: a known person whose display name follows an @ (not
  * inside a word) and is not followed by a letter or digit, case-insensitive. Longer names win
- * where they overlap ("@Ana Maria" is Ana Maria, not Ana). The author is never mentioned.
+ * where they overlap ("@Ana Maria" is Ana Maria, not Ana). The author is never mentioned. When
+ * several people share the name it means the ones the writer `picked`, else the only one of them
+ * the room has `seen`, else nobody.
  */
 export function parseMentions(
   text: string,
   people: readonly { userId: string; displayName: string }[],
   authorId: string,
+  picked: readonly string[] = [],
+  seen: ReadonlySet<string> = new Set(),
 ): string[] {
   const lower = text.toLocaleLowerCase();
-  const candidates = people
-    .filter((p) => p.userId !== authorId && p.displayName.trim() !== '')
-    .map((p) => ({ userId: p.userId, name: p.displayName.trim().toLocaleLowerCase() }))
-    .sort((a, b) => b.name.length - a.name.length);
+  const byName = new Map<string, string[]>();
+  for (const { userId, displayName } of people) {
+    const name = displayName.trim().toLocaleLowerCase();
+    if (userId === authorId || name === '') continue;
+    byName.set(name, [...(byName.get(name) ?? []), userId]);
+  }
   const taken: [number, number][] = [];
   const found: string[] = [];
-  for (const { userId, name } of candidates) {
-    let from = 0;
-    for (;;) {
-      const at = lower.indexOf(`@${name}`, from);
-      if (at === -1) break;
-      from = at + 1;
+  for (const [name, ids] of [...byName].sort(([a], [b]) => b.length - a.length)) {
+    let times = 0;
+    for (let at = lower.indexOf(`@${name}`); at !== -1; at = lower.indexOf(`@${name}`, at + 1)) {
       const end = at + 1 + name.length;
       if (isWordChar(lower[at - 1]) || isWordChar(lower[end])) continue;
       if (taken.some(([s, e]) => at < e && end > s)) continue;
       taken.push([at, end]);
-      if (!found.includes(userId)) found.push(userId);
-      break;
+      times += 1;
     }
+    if (times === 0) continue;
+    const known = ids.filter((id) => seen.has(id));
+    // Picked more often than written: some were deleted again, and the last ones stand.
+    const chosen = picked.filter((id) => ids.includes(id)).slice(-times);
+    if (chosen.length > 0) found.push(...chosen);
+    else if (ids.length === 1) found.push(...ids);
+    else if (known.length === 1) found.push(...known);
     if (found.length >= MAX_MENTIONS) break;
   }
-  return found;
+  return found.slice(0, MAX_MENTIONS);
 }

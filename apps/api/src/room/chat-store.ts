@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { ChatMessage, Role } from '@openlive/protocol';
+import type { ChatMessage, MentionName, Role } from '@openlive/protocol';
 
 // The text chat's durable state, in the RoomDO's SQLite next to the rest of the room
 // (PLANO-VOZ-TEXTO-E-CAMERA.md 11): messages, each user's read position, the people the room knows
@@ -27,7 +27,8 @@ CREATE TABLE IF NOT EXISTS chat_reads (
   user_id  TEXT PRIMARY KEY,
   read_seq INTEGER NOT NULL
 );
--- Everyone who connected to the room and may still see it, by display name (mentions). wrote = 1
+-- Everyone who connected to the room, or was mentioned in it, and may still see it, by display
+-- name (mentions; docs/adr/0068: the others who may enter come from D1). wrote = 1
 -- once they sent a message here (the Worker then knows this room holds their messages).
 CREATE TABLE IF NOT EXISTS chat_people (
   user_id      TEXT PRIMARY KEY,
@@ -60,7 +61,7 @@ export function seqOf(id: string): number | null {
   return match ? Number(match[1]) : null;
 }
 
-export function toMessage(row: ChatRow): ChatMessage {
+export function toMessage(row: ChatRow, mentionNames: MentionName[] = []): ChatMessage {
   return {
     id: messageId(row.seq),
     ...(row.user_id !== null ? { userId: row.user_id } : {}),
@@ -69,6 +70,7 @@ export function toMessage(row: ChatRow): ChatMessage {
     createdAt: row.created_at,
     ...(row.edited_at !== null ? { editedAt: row.edited_at } : {}),
     mentions: row.mentions,
+    ...(mentionNames.length > 0 ? { mentionNames } : {}),
   };
 }
 
@@ -280,7 +282,7 @@ export class ChatStore {
 
   // --- People (mentions) ---
 
-  /** Remembers a connected user's name (no write when it is the same). */
+  /** Remembers the name of someone connected or mentioned (no write when it is the same). */
   rememberPerson(userId: string, displayName: string): void {
     this.sql.exec(
       `INSERT INTO chat_people (user_id, display_name) VALUES (?, ?)

@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { type Actor, can } from '../auth/can';
-import type { Role, RoomVisibility } from '@openlive/protocol';
 import { withStoredCredentials } from '../credentials/store';
-import { ALL_CAPABILITIES } from '../room/capabilities';
+import { type EntryColumns, mayEnter } from '../room/mentionable';
 import type { EmailLocale } from '../auth/email';
 import type { UserHubDO } from '../do/user-hub';
 import { accessToken, type PushData, type PushKind, pushConfig, sendMessage } from './fcm';
@@ -66,17 +64,8 @@ interface Browser extends BrowserKeys {
   locale: EmailLocale;
 }
 
-interface TargetRow {
-  user_id: string;
+interface TargetRow extends EntryColumns {
   viewer: string;
-  role: Role | null;
-  banned_at: number | null;
-  can_view: number | null;
-  can_stream: number | null;
-  access_expires_at: number | null;
-  visibility: RoomVisibility;
-  archived_at: number | null;
-  expires_at: number | null;
 }
 
 /** Where each kind of device is registered, and the login that keeps it registered. */
@@ -124,30 +113,7 @@ async function targets<T>(
   const viewing = new Set(event.viewing);
   return results.filter((row) => {
     if (viewing.has(row.viewer)) return false;
-    const actor: Actor = {
-      userId: row.user_id,
-      isPlatformAdmin: false,
-      membership: row.role
-        ? { spaceId: event.spaceId, role: row.role, bannedAt: row.banned_at }
-        : null,
-    };
-    const room = {
-      id: event.roomId,
-      spaceId: event.spaceId,
-      visibility: row.visibility,
-      archivedAt: row.archived_at,
-      expiresAt: row.expires_at,
-      actorAccess:
-        row.can_view === null
-          ? null
-          : {
-              canView: row.can_view === 1,
-              canStream: row.can_stream === 1,
-              expiresAt: row.access_expires_at,
-            },
-      capabilities: ALL_CAPABILITIES,
-    };
-    return can(actor, 'room.view', { room }, now).allowed;
+    return mayEnter(row, event, now);
   });
 }
 

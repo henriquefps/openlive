@@ -77,6 +77,7 @@ import { platformSettings } from '../db/platform';
 import { metricsDataset, writeStreamEnd } from '../metrics/points';
 import { STREAM_ONLY } from '../room/capabilities';
 import { CHAT_MESSAGES, type ChatErase, RoomChat } from '../room/chat-room';
+import { mentionable } from '../room/mentionable';
 import { CONNECT_PATH, decodeConnectContext } from '../room/connect';
 import {
   accrue,
@@ -327,6 +328,11 @@ export class RoomDO extends DurableObject<Env> {
         return ws ? attachmentOf(ws).role : null;
       },
       recordAuthor: (userId) => this.recordChatAuthor(userId),
+      mentionable: async (userIds) => {
+        const room = this.store.room();
+        return room ? mentionable(this.env.DB, room, userIds) : [];
+      },
+      presentIds: () => new Set(this.presentMembers().map((m) => m.userId)),
       notifyMention: (userId, authorId) => this.notifyMention(userId, authorId),
       pushMentions: (userIds, actorId, ref, text) =>
         this.push({ kind: 'mention', ref, actorId, userIds, text }),
@@ -462,6 +468,7 @@ export class RoomDO extends DurableObject<Env> {
       case 'chat.delete':
       case 'chat.history':
       case 'chat.read':
+      case 'chat.people':
         await this.chat.onMessage(ws, me, msg);
         break;
       case 'voice.join':
@@ -757,6 +764,7 @@ export class RoomDO extends DurableObject<Env> {
     this.begin();
     const room = this.store.room();
     if (room) this.store.setRoom({ ...room, visibility });
+    this.chat.accessChanged();
     await this.finish();
   }
 
@@ -771,6 +779,7 @@ export class RoomDO extends DurableObject<Env> {
   /** A user's role or permissions changed in D1: tell their connections and everyone else. */
   async permissionsChanged(userId: string, change: PermissionChange): Promise<void> {
     this.begin();
+    this.chat.accessChanged();
     const sockets = this.userSockets(userId);
     for (const ws of sockets) {
       const a = { ...attachmentOf(ws), role: change.role, permissions: change.permissions };
