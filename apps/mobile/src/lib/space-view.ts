@@ -13,7 +13,6 @@ import {
 import type { RoomCapabilities, Role } from '@openlive/protocol';
 import { aboveCeiling, isValidCapabilities } from './capabilities.ts';
 import { SLUG_PATTERN, slugify } from './slug.ts';
-import type { Section } from './section-select.ts';
 
 // The rules of the space page's sections (SpaceScreen and screens/space/), pure so they are
 // tested without a device. They follow the web's SpacePage and space/*Tab.tsx.
@@ -45,33 +44,6 @@ export const currentSection = (
   sections: readonly SpaceSection[],
   asked: string | undefined,
 ): SpaceSection => sections.find((s) => s === asked) ?? 'rooms';
-
-/** The items of the section switcher; Requests carries the pending count. */
-export function sectionItems(
-  sections: readonly SpaceSection[],
-  label: (section: SpaceSection) => string,
-  pending: number,
-): Section<SpaceSection>[] {
-  return sections.map((value) => ({
-    value,
-    label: label(value),
-    badge: value === 'requests' ? pending : undefined,
-  }));
-}
-
-/** A dot on the switcher: requests are waiting and another section is on screen. */
-export const pendingDot = (
-  sections: readonly SpaceSection[],
-  current: SpaceSection,
-  pending: number,
-): boolean => pending > 0 && current !== 'requests' && sections.includes('requests');
-
-/**
- * Where back goes from a section, as the web's trail (Spaces > Space > Section): from any section
- * but Rooms to the space itself (Rooms), from Rooms to the list of spaces.
- */
-export const backTarget = (current: SpaceSection): 'rooms' | 'spaces' =>
-  current === 'rooms' ? 'spaces' : 'rooms';
 
 // --- rooms ---
 
@@ -256,15 +228,14 @@ export function settingsPatch(
 
 // --- time ---
 
-/** A countdown without a language: "2:05:09" from an hour up, "4:07" below. */
+/** What is left of a quick room, up to the minute: "2 h 10 min" (the same in both languages). */
 export function formatRemaining(ms: number): string {
-  const total = Math.max(0, Math.floor(ms / 1000));
-  const hours = Math.floor(total / 3600);
-  const minutes = Math.floor((total % 3600) / 60);
-  const seconds = String(total % 60).padStart(2, '0');
-  return hours > 0
-    ? `${hours}:${String(minutes).padStart(2, '0')}:${seconds}`
-    : `${minutes}:${seconds}`;
+  const total = Math.max(1, Math.ceil(ms / 60_000));
+  const hours = Math.floor(total / 60);
+  const minutes = total % 60;
+  return [hours > 0 ? `${hours} h` : '', minutes > 0 ? `${minutes} min` : '']
+    .filter(Boolean)
+    .join(' ');
 }
 
 /**

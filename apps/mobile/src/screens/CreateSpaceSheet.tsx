@@ -2,6 +2,7 @@
 import type { Space } from '@openlive/client';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { StyleSheet, View } from 'react-native';
 import { useCreateSpace } from '../account-queries.ts';
 import { Button, Field } from '../components/ui.tsx';
 import { Sheet } from '../components/ui/index.ts';
@@ -45,6 +46,7 @@ export function CreateSpaceSheet({
 
   return (
     <Sheet
+      grouped
       open={open}
       onClose={close}
       title={t('spaces.create.title')}
@@ -57,16 +59,18 @@ export function CreateSpaceSheet({
         maxLength={80}
         autoFocus
       />
-      <Field
-        label={t('spaces.create.slug')}
-        value={check.slug}
-        onChangeText={(v) => setSlug(v.toLowerCase())}
-        maxLength={48}
-        autoCapitalize="none"
-        autoCorrect={false}
-        invalid={check.slug !== '' && !check.slugValid}
-      />
-      <Hint>{t('spaces.create.slugHint', { path: `/s/${check.slug || '…'}` })}</Hint>
+      <View style={styles.address}>
+        <Field
+          label={t('spaces.create.slug')}
+          value={check.slug}
+          onChangeText={(v) => setSlug(v.toLowerCase())}
+          maxLength={48}
+          autoCapitalize="none"
+          autoCorrect={false}
+          invalid={check.slug !== '' && !check.slugValid}
+        />
+        <Hint>{t('spaces.create.slugHint', { path: `/s/${check.slug || '…'}` })}</Hint>
+      </View>
       <ErrorLine error={create.error} />
       <Button
         label={t('spaces.create.submit')}
@@ -77,3 +81,5 @@ export function CreateSpaceSheet({
     </Sheet>
   );
 }
+
+const styles = StyleSheet.create({ address: { gap: 6 } });

@@ -6,14 +6,28 @@
 
 import type { SpaceSection } from './space-view.ts';
 
+/** One screen per subject, opened from the settings' list. */
+export type SettingsPage =
+  | 'profile'
+  | 'sessions'
+  | 'language'
+  | 'appearance'
+  | 'voice'
+  | 'notifications'
+  | 'devices'
+  | 'about';
+
 export type Route =
   | { name: 'home' }
   | { name: 'add'; origin?: string; invite?: string }
   | { name: 'scan' }
   | { name: 'voice-debug' }
   | { name: 'kit-gallery' }
-  /** The settings of the app, with the profile on `origin` when opened from a server. */
-  | { name: 'settings'; origin?: string }
+  /**
+   * The settings of the app, with the account on `origin` when opened from a server. `page`: the
+   * screen open over the list.
+   */
+  | { name: 'settings'; origin?: string; page?: SettingsPage }
   | { name: 'instance'; origin: string; invite?: string; expired?: true }
   | {
       name: 'space';
@@ -42,7 +56,7 @@ export function spaceRoute(origin: string, spaceId: string, spaceName: string): 
   return { name: 'space', origin, spaceId, spaceName };
 }
 
-/** The top space screen shows `section` (Rooms is the absence of one, as the web's ?tab=). */
+/** The top space screen shows `section` (Rooms, the space itself, is the absence of one). */
 export function withSection(stack: Stack, section: SpaceSection): Stack {
   const route = top(stack);
   if (route.name !== 'space') return stack;
@@ -66,12 +80,31 @@ export function settingsRoute(origin?: string): Route {
   return origin ? { name: 'settings', origin } : { name: 'settings' };
 }
 
+/** The top settings screen opens one of its pages. */
+export function withSettingsPage(stack: Stack, page: SettingsPage): Stack {
+  const route = top(stack);
+  return route.name === 'settings' ? [...stack.slice(0, -1), { ...route, page }] : stack;
+}
+
 export const top = (stack: Stack): Route => stack[stack.length - 1] ?? HOME;
 
 export const push = (stack: Stack, route: Route): Stack => [...stack, route];
 
-/** Back: one screen down; the bottom one stays. */
+/** One screen down; the bottom one stays. */
 export const pop = (stack: Stack): Stack => (stack.length > 1 ? stack.slice(0, -1) : stack);
+
+/**
+ * The back arrow and Android's back: from a section of a space to the space, from a page of the
+ * settings to their list, else one screen down.
+ */
+export function back(stack: Stack): Stack {
+  const route = top(stack);
+  if (route.name === 'space' && route.section) return withSection(stack, 'rooms');
+  if (route.name === 'settings' && route.page) {
+    return [...stack.slice(0, -1), settingsRoute(route.origin)];
+  }
+  return pop(stack);
+}
 
 /** The home screen with `route` above it (a deep link, an instance picked from the list). */
 export const reset = (route: Route): Stack => [HOME, route];

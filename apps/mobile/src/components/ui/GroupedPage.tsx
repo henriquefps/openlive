@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ComponentProps, ReactNode } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Text } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { font, type Palette, useTheme } from '../../theme.ts';
 import { TopBar } from './TopBar.tsx';
@@ -30,6 +37,7 @@ export function GroupedPage({
   intro,
   refreshing,
   onRefresh,
+  footer,
   children,
   ...bar
 }: ComponentProps<typeof TopBar> & {
@@ -37,22 +45,30 @@ export function GroupedPage({
   /** Pull to refresh. */
   refreshing?: boolean | undefined;
   onRefresh?: (() => void) | undefined;
+  /** Pinned under the page: the buttons of a form with unsaved changes. */
+  footer?: ReactNode;
   children: ReactNode;
 }) {
   const { colors } = useTheme();
   return (
     <SafeAreaView style={[styles.page, { backgroundColor: colors.background }]}>
       <TopBar {...bar} />
-      <ScrollView
-        contentContainerStyle={styles.body}
-        keyboardShouldPersistTaps="handled"
-        refreshControl={refreshControl(colors, onRefresh, refreshing)}
-      >
-        {intro ? (
-          <Text style={[styles.intro, { color: colors.mutedForeground }]}>{intro}</Text>
+      {/* The app draws edge to edge, so Android does not make room for the keyboard by itself. */}
+      <KeyboardAvoidingView behavior="padding" style={styles.page}>
+        <ScrollView
+          contentContainerStyle={styles.body}
+          keyboardShouldPersistTaps="handled"
+          refreshControl={refreshControl(colors, onRefresh, refreshing)}
+        >
+          {intro ? (
+            <Text style={[styles.intro, { color: colors.mutedForeground }]}>{intro}</Text>
+          ) : null}
+          {children}
+        </ScrollView>
+        {footer ? (
+          <View style={[styles.footer, { borderColor: colors.border }]}>{footer}</View>
         ) : null}
-        {children}
-      </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -67,6 +83,15 @@ const styles = StyleSheet.create({
     paddingTop: 2,
     paddingBottom: 16,
     gap: 16,
+  },
+  footer: {
+    borderTopWidth: 1,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'flex-end',
+    gap: 8,
   },
   intro: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, paddingHorizontal: 4 },
 });

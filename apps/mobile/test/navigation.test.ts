@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vitest';
 import {
+  back,
   INITIAL_STACK,
   instanceRemoved,
   instanceRoute,
@@ -8,9 +9,11 @@ import {
   push,
   reset,
   sessionLost,
+  settingsRoute,
   top,
   type Route,
   withSection,
+  withSettingsPage,
 } from '../src/lib/navigation.ts';
 
 const A = 'https://a.example.com';
@@ -48,6 +51,20 @@ describe('navigation', () => {
     expect(instanceRemoved(stack, A)).toEqual([{ name: 'home' }]);
     expect(instanceRemoved(stack, B)).toEqual(stack);
     expect(instanceRemoved([instanceRoute(A)], A)).toEqual(INITIAL_STACK);
+  });
+});
+
+describe('back', () => {
+  it('goes from a section to the space, and from the space to its server', () => {
+    const inSpace = push(reset(instanceRoute(A)), space);
+    expect(back(withSection(inSpace, 'members'))).toEqual(inSpace);
+    expect(top(back(inSpace))).toEqual(instanceRoute(A));
+  });
+  it('goes from a page of the settings to their list, and from the list out', () => {
+    const list = push(reset(instanceRoute(A)), settingsRoute(A));
+    expect(back(withSettingsPage(list, 'language'))).toEqual(list);
+    expect(top(back(list))).toEqual(instanceRoute(A));
+    expect(withSettingsPage(INITIAL_STACK, 'language')).toBe(INITIAL_STACK);
   });
 });
 

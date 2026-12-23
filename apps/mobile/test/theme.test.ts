@@ -94,6 +94,7 @@ const TEXT = [
   ['primary', 'card'],
   ['primaryForeground', 'primary'],
   ['liveForeground', 'live'],
+  ['liveForeground', 'destructive'],
   ['destructive', 'card'],
   ['destructive', 'muted'],
 ] as const;

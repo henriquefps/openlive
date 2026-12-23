@@ -38,8 +38,12 @@ one screen (below).
 
 ## Profile and settings
 
-- Open them from the avatar at the top right of a server's screen (the profile of that server), or
-  from the gear on the server list (the settings of this phone only).
+- Open them from the avatar at the top right of a server's screen (with the account on that server),
+  or from the gear on the server list (the settings of this phone only).
+- A list with one page per subject and the current value on each row (`screens/SettingsScreen.tsx`):
+  profile, sessions, language, appearance, voice, notifications, paired computers and about. The
+  page on screen is in the route (`SettingsPage` in `src/lib/navigation.ts`), so back returns to the
+  list where it was scrolled. Tapping the version in About five times shows the voice test.
 - **Profile**, per server (`GET/PUT /api/me`, `PUT/DELETE /api/me/avatar`, `POST /api/me/avatar/discord`
   through `@openlive/client`): the name, and the photo from the gallery (the system photo picker) or
   the camera, cropped square by the system and sent as 256 x 256 WebP (JPEG outside Android), the
@@ -52,7 +56,7 @@ one screen (below).
   `openlive.language`, and the push-to-talk default (the shared
   voice prefs, `openlive.voice`). They live in `voicePrefsStore` (`src/voice/store.ts`), so other
   personal prefs (the notices) can use the same store.
-- **Sign out of this server** asks first.
+- **Sign out**, alone at the end, asks first, as signing out and **Remove this server** do on the server's screen.
 
 ## Spaces list, join by code and room menu
 
@@ -60,14 +64,16 @@ one screen (below).
   hidden when the server restricts creation: `canCreateSpace`), skeletons while it loads, an error
   with retry, `/s/slug` under each name. **Join** takes a quick room's code or `/join` link, or an
   invite link or token pasted in the same field (`src/lib/join-input.ts`).
-- **Home**: "Join a room with a code" opens a sheet (pick the server when several are signed in,
-  type the code, or scan a QR code); a joined room opens at once.
-- **Room menu** (the dots in the room's header and under the video, `src/screens/room/RoomMenu.tsx`): the quick room's
+- **Home**: "Join a room with a code" opens a sheet (pick the server when several are signed in, then
+  type the code); a joined room opens at once. "Scan a QR code" reads a server's address or an invite.
+- **A space** (`screens/SpaceScreen.tsx`): its rooms, live ones first, the open quick rooms, and a row
+  per section the role may open (members, invites, requests, status, settings), each a page of its
+  own. The plus opens a permanent room or a quick one.
+- **Room menu** (the dots in the room's header and under the video,
+  `src/screens/room/RoomMenu.tsx`): the quick room's
   code and link to share (the system share sheet; no clipboard module yet), features, access of a
   restricted room, archive or end. Permissions from `canManageRoom` and `isManager` of
   `@openlive/client` (`src/lib/room-menu.ts`). It never touches the player or the voice session.
-- **Settings**: notices on or off per kind, and, per server, the sessions (revoke) and the paired
-  helpers (revoke).
 
 ## Theme and UI kit
 
@@ -81,25 +87,24 @@ one screen (below).
   `live`, `destructive` and `warning` are the same in every palette. `test/theme.test.ts` checks
   the conversion, that every palette has every token, the saved-value fallback and WCAG contrast.
 - **Kit** (`src/components/ui/`, import from `components/ui/index.ts`), all themed and typed:
-  - `Button`: `variant` default / outline / ghost / destructive, `size` default / sm / icon, `icon`, `busy`.
+  - `Button`: `variant` default / outline / ghost / destructive (filled red, for the confirm of something hard to undo), `size` default / sm / icon, `icon`, `busy`.
   - `Card`: radius 12, hairline border, lighter than the background in dark; `onPress` makes it a button.
   - `Badge`: tones primary / secondary / muted / destructive / live / warning / outline.
   - `Input` and `Field` (with a label): 44 px, ring color while focused, `invalid`.
-  - `SectionSelect`: the phone's SpaceSectionSwitcher. `sections` with optional `badge`; 2 or 3 are a
-    segmented control, 4 or more a full-width select that opens a bottom sheet. Rules in `src/lib/section-select.ts`.
-  - `SwatchPicker`: choices with a color (the palette picker).
   - `EmptyState` (icon, title, description, actions), `Skeleton`, `Separator`.
   - `PageHeader`: a compact "‹ Parent" line that is the back control, then title (or a skeleton while
     it loads), description and actions. Back goes to the PARENT level, which in the stack is the screen below.
   - **Grouped pages** (new screens and sheets are made of these):
     - `GroupedPage`: `TopBar` (56 px: back, title, subtitle, `IconButton`s), an `intro` line, then groups on the
-      background, with pull to refresh.
+      background, with pull to refresh. It makes room for the keyboard; `footer` pins the buttons of a form.
     - `Group`: a card of rows with an `Eyebrow` title and a footnote. `leadingSize={36}` when a row starts with a
       picture; `accessibilityRole="radiogroup"` around choices.
     - `ListRow`: `icon` or `leading` (an `Avatar`, an `InstanceIcon` with `inRow`), title, description, `value`,
       `trailing`, `chevron` when it opens a screen, `tone` action / strong / destructive. `ChoiceRow`: a check at the
       end of the chosen one. `SwitchRow`: the whole row toggles. Rows draw their own hairlines.
+      `truncate` ends a name people typed in "…"; other text wraps.
     - `Sheet` with `grouped`: a handle and groups on the background; `leading` puts a photo by the title.
+    - `ConfirmSheet`: the question before something hard to undo, cancel first.
     - `IconButton`: a 24 px icon in a 48 px target (44 where several share a row).
     - See them all in a development build: `adb shell am start -a android.intent.action.VIEW -d openlive://debug/kit`
       (`src/screens/KitGalleryScreen.tsx`).

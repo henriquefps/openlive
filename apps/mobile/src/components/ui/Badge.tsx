@@ -29,6 +29,7 @@ export function Badge({ label, tone = 'primary' }: { label: string; tone?: Badge
 const styles = StyleSheet.create({
   badge: {
     minWidth: 22,
+    // Grows with the phone's text size.
     minHeight: 22,
     paddingHorizontal: 8,
     borderRadius: 11,

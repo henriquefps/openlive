@@ -1,12 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { type Invite, spaceAbilities } from '@openlive/client';
+import { type Invite, type Space, spaceAbilities } from '@openlive/client';
 import { EnvelopeSimple, Plus, ShareNetwork } from 'phosphor-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Share, StyleSheet, Text, View } from 'react-native';
-import { Badge, Body, Button, Card, Field, Segmented, Toggle } from '../../components/ui.tsx';
-import { EmptyState, Sheet } from '../../components/ui/index.ts';
-import { Skeleton } from '../../components/ui/Skeleton.tsx';
+import { Share, StyleSheet, Text } from 'react-native';
+import { Button, Field } from '../../components/ui.tsx';
+import {
+  ChoiceRow,
+  EmptyState,
+  Group,
+  GroupedPage,
+  ListRow,
+  Sheet,
+  Skeleton,
+  SwitchRow,
+} from '../../components/ui/index.ts';
 import {
   EXPIRY_HOURS,
   type InviteForm,
@@ -18,20 +26,7 @@ import {
 import { useRooms } from '../../queries.ts';
 import { useInvites, useSpaceActions } from '../../space-queries.ts';
 import { font, useTheme } from '../../theme.ts';
-import {
-  ErrorLine,
-  Hint,
-  Labeled,
-  QueryFailure,
-  type SectionProps,
-  SwitchRow,
-  useErrorToast,
-} from './shared.tsx';
-
-const SPACE = 'space';
-const ROOM = 'room';
-const GUEST = 'guest';
-const MEMBER = 'member';
+import { ErrorLine, QueryFailure, type SectionProps, useErrorToast } from './shared.tsx';
 
 const INITIAL: InviteForm = {
   roomId: '',
@@ -43,8 +38,8 @@ const INITIAL: InviteForm = {
 };
 
 /** Active invites: list, create (and share the link, shown once) and revoke. */
-export function InvitesSection({ origin, space }: SectionProps) {
-  const { t, i18n } = useTranslation();
+export function InvitesSection({ origin, space, page }: SectionProps) {
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const abilities = spaceAbilities(space);
   const canCreate = abilities.inviteGuests || abilities.inviteMembers;
@@ -52,94 +47,99 @@ export function InvitesSection({ origin, space }: SectionProps) {
   const rooms = useRooms(origin, space.id);
   const [creating, setCreating] = useState(false);
   return (
-    <>
-      <Hint>{t('space.invites.intro')}</Hint>
-      {canCreate ? (
-        <Button
-          label={t('space.invites.create.action')}
-          icon={<Plus size={18} color={colors.primaryForeground} />}
-          onPress={() => setCreating(true)}
-        />
-      ) : null}
-      {invites.isPending && invites.fetchStatus !== 'paused' ? <Skeleton height={112} /> : null}
-      {invites.data === undefined && invites.isError ? (
-        <QueryFailure error={invites.error} onRetry={() => void invites.refetch()} />
-      ) : null}
-      {invites.data?.length === 0 ? (
+    <GroupedPage {...page} intro={t('space.invites.intro')}>
+      {invites.data === undefined ? (
+        invites.isError ? (
+          <QueryFailure error={invites.error} onRetry={() => void invites.refetch()} />
+        ) : (
+          <Skeleton height={112} />
+        )
+      ) : invites.data.length === 0 ? (
         <EmptyState
           icon={<EnvelopeSimple size={22} color={colors.mutedForeground} />}
           title={t('space.invites.empty.title')}
           description={t('space.invites.empty.description')}
         />
-      ) : null}
-      {invites.data?.map((invite) => (
-        <InviteCard
-          key={invite.id}
-          origin={origin}
-          spaceId={space.id}
-          invite={invite}
-          roomName={inviteRoomName(invite, rooms.data)}
-          locale={i18n.language}
-        />
-      ))}
+      ) : (
+        <Group>
+          {invites.data.map((invite) => (
+            <InviteRow
+              key={invite.id}
+              origin={origin}
+              spaceId={space.id}
+              invite={invite}
+              roomName={inviteRoomName(invite, rooms.data)}
+            />
+          ))}
+        </Group>
+      )}
       {canCreate ? (
-        <CreateInviteSheet
-          open={creating}
-          onClose={() => setCreating(false)}
-          origin={origin}
-          space={space}
-        />
+        <>
+          <Group>
+            <ListRow
+              icon={Plus}
+              title={t('space.invites.create.action')}
+              tone="action"
+              onPress={() => setCreating(true)}
+            />
+          </Group>
+          <CreateInviteSheet
+            open={creating}
+            onClose={() => setCreating(false)}
+            origin={origin}
+            space={space}
+          />
+        </>
       ) : null}
-    </>
+    </GroupedPage>
   );
 }
 
-function InviteCard({
+function InviteRow({
   origin,
   spaceId,
   invite,
   roomName,
-  locale,
 }: {
   origin: string;
   spaceId: string;
   invite: Invite;
   roomName: string | null;
-  locale: string;
 }) {
-  const { t } = useTranslation();
-  const { colors } = useTheme();
+  const { t, i18n } = useTranslation();
   const { revokeInvite } = useSpaceActions(origin, spaceId);
   const onError = useErrorToast();
+  const extras = [
+    ...(invite.canStream ? [t('space.invites.canStream')] : []),
+    ...(invite.requiresApproval ? [t('space.invites.approval')] : []),
+  ];
+  const meta = t('space.invites.meta', {
+    uses: invite.uses,
+    maxUses: invite.maxUses,
+    date: new Intl.DateTimeFormat(i18n.language, {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }).format(invite.expiresAt),
+  });
   return (
-    <Card>
-      <View style={styles.badges}>
-        <Text style={[styles.name, { color: colors.foreground }]}>
-          {roomName
-            ? t('space.invites.toRoom', { room: roomName })
-            : t(`space.invites.toSpace.${invite.role}`)}
-        </Text>
-        {invite.canStream ? <Badge tone="outline" label={t('space.invites.canStream')} /> : null}
-        {invite.requiresApproval ? (
-          <Badge tone="outline" label={t('space.invites.approval')} />
-        ) : null}
-      </View>
-      <Hint>
-        {t('space.invites.meta', {
-          uses: invite.uses,
-          maxUses: invite.maxUses,
-          date: new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(
-            invite.expiresAt,
-          ),
-        })}
-      </Hint>
-      <Button
-        label={t('space.invites.revoke')}
-        variant="outline"
-        busy={revokeInvite.isPending}
-        onPress={() => revokeInvite.mutate(invite.id, { onError })}
-      />
-    </Card>
+    <ListRow
+      title={
+        roomName
+          ? t('space.invites.toRoom', { room: roomName })
+          : t(`space.invites.toSpace.${invite.role}`)
+      }
+      description={[meta, ...(extras.length > 0 ? [extras.join(' · ')] : [])].join('\n')}
+      truncate={roomName ? 'title' : undefined}
+      trailing={
+        <Button
+          size="sm"
+          label={t('space.invites.revoke')}
+          variant="outline"
+          busy={revokeInvite.isPending}
+          onPress={() => revokeInvite.mutate(invite.id, { onError })}
+        />
+      }
+    />
   );
 }
 
@@ -153,7 +153,7 @@ function CreateInviteSheet({
   open: boolean;
   onClose: () => void;
   origin: string;
-  space: SectionProps['space'];
+  space: Space;
 }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -162,26 +162,10 @@ function CreateInviteSheet({
   const { createInvite } = useSpaceActions(origin, space.id);
   const [form, setForm] = useState<InviteForm>(INITIAL);
   const [token, setToken] = useState<string | null>(null);
-  const set = <K extends keyof InviteForm>(key: K, value: InviteForm[K]) =>
-    setForm((f) => ({ ...f, [key]: value }));
+  const set = (change: Partial<InviteForm>) => setForm((f) => ({ ...f, ...change }));
   const roomInvite = form.roomId !== '';
   const fixedRooms = rooms.data?.filter((r) => r.kind === 'fixed' && r.archivedAt === null) ?? [];
-  const targetOptions = [
-    { value: SPACE, label: t('space.invites.create.wholeSpace') },
-    ...(fixedRooms.length > 0 ? [{ value: ROOM, label: t('mobile.space.targetRoom') }] : []),
-  ];
-  const roleOptions = [
-    { value: GUEST, label: t('roles.guest') },
-    ...(abilities.inviteMembers ? [{ value: MEMBER, label: t('roles.member') }] : []),
-  ];
-  const pickTarget = (target: string) =>
-    set('roomId', target === SPACE ? '' : (fixedRooms[0]?.id ?? ''));
-  const pickRoom = (roomId: string) => set('roomId', roomId);
-  const pickRole = (role: string) => set('role', role === MEMBER ? MEMBER : GUEST);
-  const setCanStream = (on: boolean) => set('canStream', on);
-  const setApproval = (on: boolean) => set('requiresApproval', on);
-  const setMaxUses = (text: string) => set('maxUses', text);
-  const pickExpiry = (hours: string) => set('expiresInHours', Number(hours));
+  const roles = (abilities.inviteMembers ? ['guest', 'member'] : ['guest']) as InviteForm['role'][];
 
   const close = () => {
     onClose();
@@ -197,116 +181,109 @@ function CreateInviteSheet({
   if (token) {
     return (
       <Sheet
+        grouped
         open={open}
         onClose={close}
         title={t('space.invites.created.title')}
         description={t('space.invites.created.description')}
       >
-        <Labeled label={t('space.invites.created.link')}>
+        <Group
+          title={t('space.invites.created.onceTitle')}
+          footnote={t('space.invites.created.once')}
+        >
           <Text
             selectable
-            accessibilityLabel={t('space.invites.created.link')}
-            style={[
-              styles.link,
-              {
-                color: colors.foreground,
-                backgroundColor: colors.muted,
-                borderColor: colors.border,
-              },
-            ]}
+            accessibilityLabel={`${t('space.invites.created.link')}: ${link}`}
+            style={[styles.link, { color: colors.foreground }]}
           >
             {link}
           </Text>
-        </Labeled>
+        </Group>
         <Button
           label={t('mobile.space.share')}
           icon={<ShareNetwork size={18} color={colors.primaryForeground} />}
           onPress={share}
         />
-        <Card>
-          <Text style={[styles.name, { color: colors.foreground }]}>
-            {t('space.invites.created.onceTitle')}
-          </Text>
-          <Body muted>{t('space.invites.created.once')}</Body>
-        </Card>
         <Button label={t('common.done')} variant="outline" onPress={close} />
       </Sheet>
     );
   }
   return (
     <Sheet
+      grouped
       open={open}
       onClose={close}
       title={t('space.invites.create.title')}
       description={t('space.invites.create.description')}
     >
-      <Labeled
-        label={t('space.invites.create.target')}
-        hint={roomInvite ? t('space.invites.create.roomHint') : t('space.invites.create.spaceHint')}
+      <Group
+        title={t('space.invites.create.target')}
+        footnote={
+          roomInvite ? t('space.invites.create.roomHint') : t('space.invites.create.spaceHint')
+        }
+        accessibilityRole="radiogroup"
       >
-        <Segmented
-          options={targetOptions}
-          value={roomInvite ? ROOM : SPACE}
-          onChange={pickTarget}
+        <ChoiceRow
+          title={t('space.invites.create.wholeSpace')}
+          selected={!roomInvite}
+          onSelect={() => set({ roomId: '' })}
         />
-        {roomInvite
-          ? fixedRooms.map((room) => (
-              <Button
-                key={room.id}
-                size="sm"
-                variant={form.roomId === room.id ? 'default' : 'outline'}
-                label={t('space.invites.toRoom', { room: room.name })}
-                onPress={() => pickRoom(room.id)}
-              />
-            ))
-          : null}
-      </Labeled>
-      {!roomInvite ? (
-        <Labeled
-          label={t('space.invites.create.role')}
-          hint={t(`space.invites.create.roleHint.${form.role}`)}
-        >
-          <Segmented options={roleOptions} value={form.role} onChange={pickRole} />
-        </Labeled>
-      ) : (
-        <SwitchRow
-          label={t('space.invites.create.canStream')}
-          hint={t('space.invites.create.canStreamHint')}
-        >
-          <Toggle
-            label={t('space.invites.create.canStream')}
-            value={form.canStream}
-            onValueChange={setCanStream}
+        {fixedRooms.map((room) => (
+          <ChoiceRow
+            key={room.id}
+            title={t('space.invites.toRoom', { room: room.name })}
+            truncate="title"
+            selected={form.roomId === room.id}
+            onSelect={() => set({ roomId: room.id })}
           />
-        </SwitchRow>
-      )}
-      <SwitchRow
-        label={t('space.invites.create.approval')}
-        hint={t('space.invites.create.approvalHint')}
-      >
-        <Toggle
-          label={t('space.invites.create.approval')}
+        ))}
+      </Group>
+      {!roomInvite ? (
+        <Group title={t('space.invites.create.role')} accessibilityRole="radiogroup">
+          {roles.map((role) => (
+            <ChoiceRow
+              key={role}
+              title={t(`roles.${role}`)}
+              description={t(`space.invites.create.roleHint.${role}`)}
+              selected={form.role === role}
+              onSelect={() => set({ role })}
+            />
+          ))}
+        </Group>
+      ) : null}
+      <Group>
+        {roomInvite ? (
+          <SwitchRow
+            title={t('space.invites.create.canStream')}
+            description={t('space.invites.create.canStreamHint')}
+            value={form.canStream}
+            onValueChange={(on) => set({ canStream: on })}
+          />
+        ) : null}
+        <SwitchRow
+          title={t('space.invites.create.approval')}
+          description={t('space.invites.create.approvalHint')}
           value={form.requiresApproval}
-          onValueChange={setApproval}
+          onValueChange={(on) => set({ requiresApproval: on })}
         />
-      </SwitchRow>
+      </Group>
       <Field
         label={t('space.invites.create.maxUses')}
         value={form.maxUses}
-        onChangeText={setMaxUses}
+        onChangeText={(text) => set({ maxUses: text })}
         keyboardType="number-pad"
         invalid={!usesValid(form.maxUses)}
       />
-      <Labeled label={t('space.invites.create.expiry')}>
-        <Segmented
-          options={EXPIRY_HOURS.map((h) => ({
-            value: String(h),
-            label: t(`space.invites.create.expiryOption.${h}`),
-          }))}
-          value={String(form.expiresInHours)}
-          onChange={pickExpiry}
-        />
-      </Labeled>
+      <Group title={t('space.invites.create.expiry')} accessibilityRole="radiogroup">
+        {EXPIRY_HOURS.map((hours) => (
+          <ChoiceRow
+            key={hours}
+            title={t(`space.invites.create.expiryOption.${hours}`)}
+            selected={form.expiresInHours === hours}
+            onSelect={() => set({ expiresInHours: hours })}
+          />
+        ))}
+      </Group>
       <ErrorLine error={createInvite.error} />
       <Button
         label={t('space.invites.create.submit')}
@@ -321,13 +298,5 @@ function CreateInviteSheet({
 }
 
 const styles = StyleSheet.create({
-  badges: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-  name: { fontFamily: font.medium, fontSize: 15 },
-  link: {
-    fontFamily: font.regular,
-    fontSize: 13,
-    borderWidth: 1,
-    borderRadius: 8,
-    padding: 10,
-  },
+  link: { fontFamily: font.regular, fontSize: 14, lineHeight: 20, padding: 14 },
 });
