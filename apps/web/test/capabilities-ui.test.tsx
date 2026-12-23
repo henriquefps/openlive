@@ -443,7 +443,7 @@ const liveStream = (userId: string, streamId = 'st_1') => ({
   },
 });
 
-describe('The phone room: leaving and switching streams (ADR 0058)', () => {
+describe('The phone room: leaving and switching streams (ADR 0059)', () => {
   const viewers = (streamId: string, used: number, queueLength: number) => ({
     streamId,
     viewerUserIds: [USER.id],

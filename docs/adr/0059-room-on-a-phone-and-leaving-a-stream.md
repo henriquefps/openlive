@@ -1,4 +1,4 @@
-# 0058. The web room on a phone: one column, and what back, the arrow and X do
+# 0059. The web room on a phone: one column, and what back, the arrow and X do
 
 - Status: Accepted
 - Date: 2026-12-23
