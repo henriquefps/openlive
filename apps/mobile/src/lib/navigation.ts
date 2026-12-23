@@ -13,6 +13,7 @@ export type SettingsPage =
   | 'language'
   | 'appearance'
   | 'voice'
+  | 'player'
   | 'notifications'
   | 'devices'
   | 'about';

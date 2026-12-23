@@ -182,7 +182,11 @@
       "background": {
         "title": "Paused while the app was away",
         "description": "Your slot went back to the room. Asking for it again."
-      }
+      },
+      "stopsIn": "Stops in {{seconds}} s",
+      "keep": "Keep",
+      "inLine": "Number {{position}} of {{length}} in line",
+      "slotFree": "Slot free, {{seconds}} s"
     },
     "offline": {
       "saved": "Offline. Showing saved data."
@@ -238,7 +242,8 @@
       "cameraSmall": "Make camera small",
       "volumeForYou": "Volume for you",
       "volumeHint": "Only changes what you hear. Up to 200 %.",
-      "kickAgain": "Tap again to remove"
+      "kickAgain": "Tap again to remove",
+      "youAreIn": "You are in voice"
     },
     "nav": {
       "backTo": "Back to {{name}}"
@@ -379,7 +384,16 @@
       "notices_one": "{{count}} on",
       "notices_other": "{{count}} on"
     },
-    "signOutHint": "Signs this phone out of {{server}}. Your other servers stay."
+    "signOutHint": "Signs this phone out of {{server}}. Your other servers stay.",
+    "player": {
+      "title": "Picture in picture",
+      "on": "Opens by itself",
+      "off": "Off",
+      "intro": "The small window Android keeps over other apps.",
+      "opens": "Open when you leave the app",
+      "opensHint": "Only while a stream is playing.",
+      "footnote": "Off, the video stops 10 seconds after you leave the app, and your slot goes back after a minute. Voice goes on either way. Your camera turns off whenever you leave the app."
+    }
   },
   "notices": {
     "settings": {

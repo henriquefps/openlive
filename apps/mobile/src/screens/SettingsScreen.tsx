@@ -12,11 +12,12 @@ import {
   Info,
   Microphone,
   Palette,
+  PictureInPicture,
   SignOut,
   Translate,
   Trash,
 } from 'phosphor-react-native';
-import { type ComponentProps, useState } from 'react';
+import { type ComponentProps, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useDevices, useSessions } from '../account-queries.ts';
@@ -38,6 +39,7 @@ import { paletteColors } from '../lib/palette.ts';
 import { LANGUAGES, type LanguageChoice, PALETTES, THEMES } from '../lib/settings.ts';
 import { toast } from '../notices/notify.ts';
 import { CAMERA, choosePhoto, GALLERY, type PhotoSource } from '../photo.ts';
+import { pipSetting, pipSupported } from '../player/pip.ts';
 import { useMe, useProfileActions } from '../queries.ts';
 import { setLanguage, setPalette, setTheme, useSettings } from '../settings.ts';
 import { useInstances } from '../state.tsx';
@@ -88,6 +90,7 @@ export function SettingsScreen({
   const sessions = useSessions(origin ?? '', account !== undefined);
   const devices = useDevices(origin ?? '', account !== undefined);
   const notices = useNoticeSettings();
+  const pip = useSyncExternalStore(pipSetting.subscribe, pipSetting.get);
   const [pushToTalk, setPushToTalk] = useState(() => loadPrefs(voicePrefsStore).pushToTalk);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
 
@@ -118,6 +121,7 @@ export function SettingsScreen({
     language: link('language', t('settings.language')),
     appearance: link('appearance', t('settings.appearance.title')),
     voice: link('voice', t('settings.voice')),
+    player: link('player', t('settings.player.title')),
     notifications: link('notifications', t('notices.settings.title')),
     devices: link('devices', t('settings.devices.title')),
     about: link('about', t('settings.about')),
@@ -163,6 +167,13 @@ export function SettingsScreen({
               icon={Microphone}
               value={t(pushToTalk ? 'mobile.voice.mode.ptt' : 'mobile.voice.mode.open')}
             />
+            {pipSupported ? (
+              <ListRow
+                {...rows.player}
+                icon={PictureInPicture}
+                value={t(pip ? 'settings.player.on' : 'settings.player.off')}
+              />
+            ) : null}
             <ListRow
               {...rows.notifications}
               icon={Bell}
@@ -231,6 +242,18 @@ export function SettingsScreen({
               description={t('settings.pushToTalkHint')}
               value={pushToTalk}
               onValueChange={changePushToTalk}
+            />
+          </Group>
+        </GroupedPage>
+      ) : null}
+      {shell && page === 'player' ? (
+        <GroupedPage {...shell} intro={t('settings.player.intro')}>
+          <Group footnote={t('settings.player.footnote')}>
+            <SwitchRow
+              title={t('settings.player.opens')}
+              description={t('settings.player.opensHint')}
+              value={pip}
+              onValueChange={pipSetting.set}
             />
           </Group>
         </GroupedPage>

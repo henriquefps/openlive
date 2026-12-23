@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { layerLabel, qualityOptions, statsLines } from '../src/player/format.ts';
 import en from '../src/i18n/locales/en.json';
 import { mergeTexts, type Texts } from '../src/i18n/merge.ts';
-import { stopCosts } from '../src/player/view.ts';
+import { isOver, pipContent, stopCosts } from '../src/player/view.ts';
 import {
   clampVolume,
   DEFAULT_VOLUME,
@@ -138,5 +138,55 @@ describe('stopping, or going to another stream', () => {
     const full: WatchAccess = { kind: 'full', queue: null };
     expect(stopCosts({ access: full, stream, viewers: viewers(6) })).toBe(false);
     expect(stopCosts({ access: granted, stream: null, viewers: viewers(6) })).toBe(false);
+  });
+});
+
+describe("Android's window", () => {
+  const t = (key: string) => key;
+  const live = {
+    screen: 'live',
+    source: {},
+    access: null,
+    viewers: null,
+    stream: { streamId: 'st_1' },
+    ownerName: 'Ana',
+    endedReason: null,
+    presence: 'foreground',
+    idle: { kind: 'watching' },
+  } as unknown as Parameters<typeof pipContent>[1];
+  const show = (patch: object, mic: { muted: boolean } | null = null) =>
+    pipContent(t, { ...live, ...patch }, { muted: false }, mic, 1_000);
+  const ids = (content: ReturnType<typeof show>) => content.actions.map((a) => a.id);
+
+  it('shows only the picture, with sound and, in voice, the microphone', () => {
+    expect(show({})).toMatchObject({ picture: true });
+    expect(show({}).title).toBeUndefined();
+    expect(ids(show({}))).toEqual(['sound']);
+    expect(ids(show({}, { muted: true }))).toEqual(['sound', 'mic']);
+  });
+
+  it('turns "Still watching?" into words and one check mark', () => {
+    const asking = show({ idle: { kind: 'asking', deadline: 43_000 } }, { muted: false });
+    expect(asking).toMatchObject({ title: 'player.stillWatching.title', picture: true });
+    expect(ids(asking)).toEqual(['keep']);
+    // The stream ended meanwhile: nothing left to ask about.
+    const ended = show({ screen: 'ended', idle: { kind: 'asking', deadline: 43_000 } });
+    expect(ended.title).toBe('player.screen.ended.title');
+  });
+
+  it('says paused or curtain without the frozen picture, and keeps it while reconnecting', () => {
+    expect(show({ screen: 'paused' })).toMatchObject({
+      title: 'player.screen.paused.title',
+      picture: false,
+    });
+    expect(show({ screen: 'curtain' }).picture).toBe(false);
+    expect(show({ screen: 'reconnecting' }).picture).toBe(true);
+  });
+
+  it('is over when the stream ended or the slot was lost, not while waiting in line', () => {
+    expect(isOver({ screen: 'ended', access: null })).toBe(true);
+    expect(isOver({ screen: 'full', access: { kind: 'full', queue: null } })).toBe(true);
+    const queue = { position: 1, length: 1 };
+    expect(isOver({ screen: 'full', access: { kind: 'full', queue } })).toBe(false);
   });
 });

@@ -116,7 +116,7 @@ export function VoiceDock({
         accessibilityRole="toolbar"
         accessibilityLabel={t('voice.controls')}
       >
-        <MicButton ui={ui} wide />
+        <MicButton voice={voice} client={v.session.parts.client} wide />
         <DockButton
           icon={voice.deafened ? EarSlash : Headphones}
           label={t(voice.deafened ? 'voice.undeafen' : 'voice.deafen')}
@@ -238,28 +238,39 @@ export function NoteLine({ note, onVideo = false }: { note: VoiceNote | null; on
  * button (`wide`: the hold button takes the free width); elsewhere an icon in a 44 px target.
  */
 export function MicButton({
-  ui,
+  voice,
+  client,
   wide = false,
+  round = false,
   onVideo = false,
 }: {
-  ui: VoiceUi;
+  voice: PhoneVoiceState;
+  client: VoiceClient;
   wide?: boolean;
+  /** The bar's round button, also for hold to talk: in the mini player. */
+  round?: boolean;
   onVideo?: boolean;
 }) {
   const { t } = useTranslation();
-  const { v, c } = ui;
-  const { voice } = v;
-  const { client } = v.session.parts;
+  const c = voiceControls(voice);
   // Muted (from the notification, or by deafen) in push-to-talk: a tap to be able to talk again.
   if (c.showTalkButton && !voice.muted) {
-    return <HoldButton client={client} state={voice} wide={wide} onVideo={onVideo} />;
+    return (
+      <HoldButton
+        client={client}
+        state={voice}
+        wide={wide}
+        large={round || onVideo}
+        onVideo={onVideo}
+      />
+    );
   }
   const off = voice.muted || (c.joined && !c.canMute);
   const icon = off ? MicrophoneSlash : Microphone;
   const label = t(voice.muted ? 'voice.unmute' : 'voice.mute');
   const disabled = !c.joined || !c.canMute;
   const toggle = () => client.setMuted(!voice.muted);
-  if (wide) {
+  if (wide || round) {
     return <DockButton icon={icon} label={label} off={off} disabled={disabled} onPress={toggle} />;
   }
   return (
@@ -290,7 +301,7 @@ export function CameraButton({ ui, onVideo = false }: { ui: VoiceUi; onVideo?: b
   return onVideo ? <IconButton {...props} color={VIDEO.foreground} /> : <DockButton {...props} />;
 }
 
-function DockButton({
+export function DockButton({
   icon: Glyph,
   weight = 'regular',
   label,
@@ -341,11 +352,13 @@ function HoldButton({
   client,
   state,
   wide,
+  large,
   onVideo,
 }: {
   client: VoiceClient;
   state: PhoneVoiceState;
   wide: boolean;
+  large: boolean;
   onVideo: boolean;
 }) {
   const { t } = useTranslation();
@@ -376,7 +389,8 @@ function HoldButton({
       onPressOut={() => send(UP)}
       style={[
         styles.hold,
-        wide ? styles.holdWide : onVideo ? styles.holdLarge : styles.holdRound,
+        wide ? styles.holdWide : large ? styles.holdLarge : styles.holdRound,
+        onVideo && styles.holdOnVideo,
         {
           backgroundColor: open ? colors.primary : onVideo ? VIDEO.scrim : colors.card,
           borderColor: colors.primary,
@@ -413,7 +427,8 @@ const styles = StyleSheet.create({
   },
   hold: { borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   holdWide: { flex: 1, minHeight: 52, borderRadius: 26, flexDirection: 'row', gap: 8 },
-  holdLarge: { width: 48, height: 48, borderRadius: 24, marginRight: 8 },
+  holdLarge: { width: 48, height: 48, borderRadius: 24 },
+  holdOnVideo: { marginRight: 8 },
   holdRound: { width: 44, height: 44, borderRadius: 22 },
   holdText: { fontFamily: font.medium, fontSize: 15 },
   present: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },

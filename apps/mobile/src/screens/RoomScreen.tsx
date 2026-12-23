@@ -16,8 +16,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChatPanel, ChatPeek, createDraft } from '../components/ChatPanel.tsx';
 import { OfflineHint } from '../components/OfflineHint.tsx';
-import { Avatar, AvatarSourceProvider, Banner, Body, Button } from '../components/ui.tsx';
-import { Badge, IconButton, Sheet, SheetClearContext, TopBar } from '../components/ui/index.ts';
+import { Avatar, AvatarSourceProvider, Banner, Button } from '../components/ui.tsx';
+import { Badge, IconButton, SheetClearContext, TopBar } from '../components/ui/index.ts';
 import { useApi, useAuthHeaders, useRoom } from '../hooks.ts';
 import i18n from '../i18n/index.ts';
 import { fitRoom } from '../lib/room-layout.ts';
@@ -27,8 +27,9 @@ import { setChatOpen } from '../notices/notify.ts';
 import { useRoomNotices } from '../notices/watchers.tsx';
 import { VIDEO } from '../player/colors.ts';
 import type { WatchSnapshot } from '../player/controller.ts';
-import { useWatchSession, useWatchSnapshot, watchHost } from '../player/host.ts';
+import { roomKey, useWatchSession, useWatchSnapshot, watchHost } from '../player/host.ts';
 import { QualitySheet } from '../player/QualitySheet.tsx';
+import { StopSheet } from '../player/StopSheet.tsx';
 import type { RnSource } from '../player/rtc.ts';
 import { stopCosts } from '../player/view.ts';
 import { WatchStage } from '../player/WatchStage.tsx';
@@ -131,6 +132,7 @@ export function RoomScreen({
     return () => subscription.remove();
   }, []);
 
+  const title = room.room?.name ?? roomName;
   // The stream being watched, when it is one of this room's.
   const active = useWatchSession();
   const session =
@@ -138,10 +140,16 @@ export function RoomScreen({
   const watch = useWatchSnapshot(session);
   const open = (streamId: string, joinQueue = false) => {
     setSheet(null);
-    watchHost.open({ origin, roomId, streamId, joinQueue }, (o) => void expired(o));
+    watchHost.open(
+      { origin, spaceId, roomId, roomName: title, streamId, joinQueue },
+      (o) => void expired(o),
+    );
   };
-  // Leaving the room stops the stream, until the mini player takes it over: then this goes.
-  useEffect(() => () => watchHost.close(), []);
+  // While this screen is open the stream is here; leaving hands it to the mini player.
+  useEffect(() => {
+    watchHost.setViewed(roomKey(origin, roomId));
+    return () => watchHost.setViewed(null);
+  }, [origin, roomId]);
   // Touches and typing anywhere in the room are activity for "Still watching?" (ADR 0060).
   const onActivity = useCallback(() => session?.controller.activity(), [session]);
 
@@ -263,7 +271,6 @@ export function RoomScreen({
       }
     : { top: 2, bottom: 2, left: 4, right: 4 };
 
-  const title = room.room?.name ?? roomName;
   const spaceName = space.data?.name;
   const previews = { origin, headers };
   const current = session?.target.streamId;
@@ -299,7 +306,7 @@ export function RoomScreen({
   );
   const voiceOverVideo = (
     <>
-      <MicButton ui={ui} onVideo />
+      <MicButton voice={voice.voice} client={voice.session.parts.client} onVideo />
       <CameraButton ui={ui} onVideo />
       <IconButton
         icon={SlidersHorizontal}
@@ -528,7 +535,11 @@ export function RoomScreen({
                     />
                   ) : null
                 }
-                besideField={typing && voice.inVoice ? <MicButton ui={ui} /> : null}
+                besideField={
+                  typing && voice.inVoice ? (
+                    <MicButton voice={voice.voice} client={voice.session.parts.client} />
+                  ) : null
+                }
                 draft={draft}
                 onActivity={onActivity}
               />
@@ -594,33 +605,9 @@ export function RoomScreen({
             onClose={closeSheet}
           />
         ) : null}
-        <Sheet
-          open={sheet === 'stop' && watching}
-          grouped
-          onClose={closeSheet}
-          title={t('mobile.room.stopTitle')}
-        >
-          <Body>
-            {watch?.viewers && watch.viewers.queueLength > 0
-              ? t('mobile.room.stopWaiting', { count: watch.viewers.queueLength })
-              : t('mobile.room.stopFull')}
-          </Body>
-          <View style={styles.confirm}>
-            <Button
-              label={t('player.stillWatching.continue')}
-              variant="outline"
-              onPress={closeSheet}
-            />
-            <Button
-              label={t('player.stillWatching.stop')}
-              variant="destructive"
-              onPress={() => {
-                closeSheet();
-                watchHost.close();
-              }}
-            />
-          </View>
-        </Sheet>
+        {sheet === 'stop' && watch ? (
+          <StopSheet waiting={watch.viewers?.queueLength ?? 0} onClose={closeSheet} />
+        ) : null}
       </SheetClearContext.Provider>
     </AvatarSourceProvider>
   );
@@ -781,5 +768,4 @@ const styles = StyleSheet.create({
   apart: { width: 16, height: 8 },
   sideStrip: { flexDirection: 'row', alignItems: 'center', paddingTop: 4, gap: 2 },
   banners: { paddingHorizontal: 8, gap: 8 },
-  confirm: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8 },
 });

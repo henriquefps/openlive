@@ -41,7 +41,9 @@ import {
   SETTLE_ROTATION,
   TOGGLE_ROTATION,
 } from './rotation.ts';
-import type { RnSource } from './rtc.ts';
+import { type RnSource, videoUrl } from './rtc.ts';
+import { askingUntil } from './view.ts';
+import { useVideoRect } from './useVideoRect.ts';
 import { StateOverlay } from './StateOverlay.tsx';
 
 const CONTROLS_MS = 4000;
@@ -105,6 +107,7 @@ export function WatchStage({
   const { controller } = session;
   const volume = useVolume(session);
   const theme = useVideoTheme();
+  const [box, onBox] = useVideoRect(session);
   const toggleLandscape = useRotation(landscape);
   const [controls, setControls] = useState(true);
   const hide = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -127,7 +130,7 @@ export function WatchStage({
     if (bare) setControls(false);
   }
 
-  const { source, screen, idle } = snapshot;
+  const { source, screen } = snapshot;
   const visible = source !== null && snapshot.presence === 'foreground';
   // The screen stays on while a stream is on it.
   useEffect(() => {
@@ -138,7 +141,7 @@ export function WatchStage({
 
   // Back answers "Still watching?" (someone is there); in landscape it returns to portrait.
   // Otherwise it is the room's.
-  const asking = idle.kind === 'asking';
+  const asking = askingUntil(snapshot) !== null;
   useEffect(() => {
     if (!asking && !landscape) return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -160,11 +163,11 @@ export function WatchStage({
   const muted = volume.muted || volume.volume === 0;
 
   return (
-    <View style={{ width, height, backgroundColor: VIDEO.background }}>
+    <View ref={box} onLayout={onBox} style={{ width, height, backgroundColor: VIDEO.background }}>
       <StatusBar hidden={landscape} style={LIGHT} />
       {picture && source ? (
         <RTCView
-          streamURL={source.stream.toURL()}
+          streamURL={videoUrl(source) ?? ''}
           objectFit={CONTAIN}
           style={StyleSheet.absoluteFill}
         />

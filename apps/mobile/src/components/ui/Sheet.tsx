@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { createContext, type ReactNode, useContext } from 'react';
+import { createContext, type ReactNode, useContext, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   KeyboardAvoidingView,
@@ -12,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { dialogs } from '../../lib/dialogs.ts';
 import { font, radius, useTheme } from '../../theme.ts';
 
 const SLIDE = 'slide';
@@ -54,6 +55,7 @@ export function Sheet({
   const { t } = useTranslation();
   const clear = useContext(SheetClearContext);
   const { height } = useWindowDimensions();
+  useEffect(() => (open ? dialogs.opened() : undefined), [open]);
   // A video that fills the screen (landscape) cannot stay uncovered: the sheet goes over it.
   const maxHeight = clear > 0 && clear < height * 0.6 ? height - clear : height * 0.9;
   return (

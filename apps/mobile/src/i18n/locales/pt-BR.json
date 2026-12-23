@@ -182,7 +182,11 @@
       "background": {
         "title": "Pausado enquanto o app esteve fora",
         "description": "Sua vaga voltou para a sala. Pedindo de novo."
-      }
+      },
+      "stopsIn": "Para em {{seconds}} s",
+      "keep": "Continuar",
+      "inLine": "{{position}}º de {{length}} na fila",
+      "slotFree": "Vaga livre, {{seconds}} s"
     },
     "offline": {
       "saved": "Sem conexão. Mostrando dados salvos."
@@ -238,7 +242,8 @@
       "cameraSmall": "Voltar câmera ao tamanho normal",
       "volumeForYou": "Volume para você",
       "volumeHint": "Só muda o que você ouve. Até 200 %.",
-      "kickAgain": "Toque de novo para remover"
+      "kickAgain": "Toque de novo para remover",
+      "youAreIn": "Você está na voz"
     },
     "nav": {
       "backTo": "Voltar para {{name}}"
@@ -379,7 +384,16 @@
       "notices_one": "{{count}} ligada",
       "notices_other": "{{count}} ligadas"
     },
-    "signOutHint": "Encerra a sessão deste celular em {{server}}. Seus outros servidores continuam."
+    "signOutHint": "Encerra a sessão deste celular em {{server}}. Seus outros servidores continuam.",
+    "player": {
+      "title": "Picture-in-picture",
+      "on": "Abre sozinho",
+      "off": "Desligado",
+      "intro": "A janela pequena que o Android mantém sobre os outros apps.",
+      "opens": "Abrir ao sair do app",
+      "opensHint": "Só enquanto uma transmissão está passando.",
+      "footnote": "Desligado, o vídeo para 10 segundos depois de você sair do app, e sua vaga volta depois de um minuto. A voz continua nos dois casos. Sua câmera desliga sempre que você sai do app."
+    }
   },
   "notices": {
     "settings": {

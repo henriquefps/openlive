@@ -12,19 +12,17 @@ import {
   StopCircle,
   Users,
 } from 'phosphor-react-native';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { font, radius } from '../theme.ts';
 import { useVideoTheme, VIDEO } from './colors.ts';
 import type { WatchController, WatchSnapshot } from './controller.ts';
 import type { RnSource } from './rtc.ts';
-import { DEAD_ENDS } from './view.ts';
+import { OFFER_MS, useOfferSeconds, useSecondsLeft } from './countdown.ts';
+import { askingUntil, DEAD_ENDS, stateText, type Translate } from './view.ts';
 
 const LARGE = 'large';
-/** How long a queue offer lasts (PROTOCOL 7.3), for the countdown bar. */
-const OFFER_MS = 30_000;
-
 const ICON: Partial<Record<ScreenKind, Icon>> = {
   paused: Pause,
   curtain: EyeSlash,
@@ -35,16 +33,6 @@ const ICON: Partial<Record<ScreenKind, Icon>> = {
   helperOutdated: ArrowCircleUp,
   full: Users,
 };
-
-/** Seconds until `deadline`, ticking while mounted. */
-function useSecondsLeft(deadline: number): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 500);
-    return () => clearInterval(timer);
-  }, []);
-  return Math.max(0, Math.ceil((deadline - now) / 1000));
-}
 
 /**
  * What shows inside the video area while there is no picture to show, or over it: every state of
@@ -95,64 +83,36 @@ function StateContent({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const { screen, access, viewers, idle, stream } = snapshot;
-  const name = snapshot.ownerName ?? t('player.someone');
-  if (idle.kind === 'asking')
+  const { screen, access } = snapshot;
+  const asking = askingUntil(snapshot);
+  if (asking !== null)
     return (
       <StillWatching
-        deadline={idle.deadline}
+        deadline={asking}
         onContinue={() => controller.confirmWatching()}
         onStop={onClose}
       />
     );
-  if (snapshot.presence === 'released')
+  if (access?.kind === 'offer' && screen === 'full')
+    return <Offer expiresAt={access.expiresAt} controller={controller} />;
+  const state = stateText(t as Translate, snapshot);
+  if (!state) return null;
+  if (snapshot.presence === 'released') return <Message {...state} />;
+  if (screen !== 'full')
     return (
-      <Message
-        title={t('mobile.player.background.title')}
-        text={t('mobile.player.background.description')}
-      />
-    );
-  if (screen === 'full') {
-    if (access?.kind === 'offer')
-      return <Offer expiresAt={access.expiresAt} controller={controller} />;
-    const queue = access?.kind === 'full' ? access.queue : null;
-    const slots = viewers
-      ? t('mobile.player.slots', { used: viewers.used, limit: viewers.limit })
-      : undefined;
-    if (queue === 'joining') return <Message title={t('player.queue.joining')} text={slots} />;
-    if (queue)
-      return (
-        <Message
-          icon={HourglassMedium}
-          title={t('player.queue.position', { position: queue.position, length: queue.length })}
-          text={slots}
-        >
-          <VideoButton label={t('player.queue.leave')} onPress={() => controller.leaveQueue()} />
-        </Message>
-      );
-    return (
-      <Message
-        icon={Users}
-        title={t('player.screen.full.title')}
-        text={[slots, t('player.queue.joinHint')].filter(Boolean).join('. ')}
-      >
-        <VideoButton
-          primary
-          label={t('player.queue.join')}
-          onPress={() => controller.joinQueue()}
-        />
+      <Message icon={ICON[screen]} {...state}>
+        {DEAD_ENDS.has(screen) ? <VideoButton label={t('player.close')} onPress={onClose} /> : null}
       </Message>
     );
-  }
-  const text =
-    screen === 'paused' && stream?.pauseReason === 'source_hidden'
-      ? t('player.screen.paused.sourceHidden', { name })
-      : screen === 'ended' && snapshot.endedReason
-        ? t(`player.endReason.${snapshot.endedReason}`, { name })
-        : t(`player.screen.${screen}.description`, { name });
-  return (
-    <Message icon={ICON[screen]} title={t(`player.screen.${screen}.title`, { name })} text={text}>
-      {DEAD_ENDS.has(screen) ? <VideoButton label={t('player.close')} onPress={onClose} /> : null}
+  const queue = access?.kind === 'full' ? access.queue : null;
+  if (queue === 'joining') return <Message {...state} />;
+  return queue ? (
+    <Message icon={HourglassMedium} {...state}>
+      <VideoButton label={t('player.queue.leave')} onPress={() => controller.leaveQueue()} />
+    </Message>
+  ) : (
+    <Message icon={Users} {...state}>
+      <VideoButton primary label={t('player.queue.join')} onPress={() => controller.joinQueue()} />
     </Message>
   );
 }
@@ -190,9 +150,7 @@ function Offer({
 }) {
   const { t } = useTranslation();
   const theme = useVideoTheme();
-  // Never more than the offer lasts, whatever the phone's clock says.
-  const [shown] = useState(Date.now);
-  const seconds = useSecondsLeft(Math.min(expiresAt, shown + OFFER_MS));
+  const seconds = useOfferSeconds(expiresAt);
   return (
     <Message
       title={t('player.queue.offer')}

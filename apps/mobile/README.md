@@ -144,14 +144,23 @@ Bluetooth headset profile.)
   stream (the video keeps going); a notification ducks it to 30 %; it comes back at full when focus
   returns, and the app asks for focus again when it comes to the foreground after a permanent loss.
 
-## Picture-in-picture (spike)
+## With the app away
 
-A build made with `EXPO_PUBLIC_OPENLIVE_PIP=1` opens Android's window (Android 12+) when the app is
-left with a stream on screen; without it nothing changes. In the window the activity is paused, so
-React Native stops its timers and screen updates and reports "background", and it is left that way:
-`OpenlivePipModule` (`modules/openlive-audio`) puts a video view of its own over the app and runs a
-headless task, which keeps the timers (and so the viewer slot's renewal) going. Only the player
-knows about the window (`src/player/pip.ts`, `useWatch.ts`). The window's X closes the player.
+React Native stops its timers and its screen when the activity pauses: in the background, with the
+screen off, and in Android's picture-in-picture window
+([ADR 0062](../../docs/adr/0062-picture-in-picture-and-background-clock.md)).
+
+- **Clock** (`src/background/`, `OpenliveClockModule`): the first import of the app replaces
+  `setTimeout` and `setInterval`. In front they are React Native's; away, while a stream is watched or
+  a voice call is on (`holdTimers`), a native alarm runs them. `screenTimers` are the originals, for
+  what only matters on screen (who is speaking).
+- **Network** (`LeavingJobService`): Android 15 takes the network from an app about 10 s after it
+  leaves the screen, and battery saver takes it at once. A job of at most about a minute keeps it, so
+  the video can be stopped (10 s) and the slot returned (60 s). A voice call has its foreground
+  service.
+- **Window** (`src/player/pip.ts`, `OpenlivePipModule`, Android 12+): leaving the app while a stream
+  plays opens it, unless a sheet is open or Settings > Picture in picture is off. `pipContent`
+  (`view.ts`) decides its words and buttons, `host.ts` sends them. Its X stops watching.
 
 ## Voice on the phone (A3-M)
 
@@ -286,8 +295,9 @@ the call's controls.
   again.
 - **Watching while in voice.** The audio mode stays `communication` (echo cancellation) and the
   stream plays through the same output; leaving voice puts the player back on media audio.
-- **Bar.** Out of the room screen, a bar at the bottom shows "Voice connected", Mute, Leave and the
-  way back.
+- **Mini player** (`src/player/MiniPlayer.tsx`). Out of the room's screen, a row at the bottom names the
+  room, with the microphone and Leave, and goes back to it. A stream being watched has its own row, or
+  shares this one when it is in the same room.
 
 Limits: Android only. A speaker/earpiece/headset choice is a preference; with two headsets the
 system picks. If the stats' `trackIdentifier` does not match the track id on a device, the speaking
@@ -436,11 +446,11 @@ the session, the volume and the controller; `WatchStage.tsx` is the video with i
    4f. **Metrics**: after watching a minute, the space's status page (or Analytics Engine) shows the
    viewer windows with this phone's layer and first-frame time.
 5. **Volume**: mute, then drag the volume (unmutes). It is remembered for that streamer.
-6. **Background**: press Home. After about 10 s the helper's viewer count for you stays, after a
-   minute it drops (the slot went back). Open the app again: the stream returns.
-7. **Back releases the slot**: tap Back. In the web room the viewer count drops at once, and
-   a second phone or tab can take the slot (set a viewer limit of 1 to see the "full" screen and
-   the queue on the second one).
+6. **Window and background**: press Home. The picture stays in Android's window; its X frees the slot
+   at once. With the window turned off in Settings, the video stops after 10 s and the viewer count
+   drops after a minute. Open the app again: the stream returns.
+7. **Back keeps the stream**: tap Back. It goes on in the row at the bottom, with the slot; X in the
+   row stops it. (Set a viewer limit of 1 to see the "full" screen and the queue on a second phone.)
 8. **Reconnect**: turn Wi-Fi off for 10 s and on again: "Reconnecting…", then the video returns.
 
 ## Icons

@@ -24,7 +24,15 @@ import {
   Segmented,
   Toggle,
 } from '../../components/ui.tsx';
-import { Group, IconButton, ListRow, Sheet, Skeleton } from '../../components/ui/index.ts';
+import {
+  type Confirmation,
+  ConfirmSheet,
+  Group,
+  IconButton,
+  ListRow,
+  Sheet,
+  Skeleton,
+} from '../../components/ui/index.ts';
 import { toast } from '../../notices/notify.ts';
 import { useScope } from '../../queries.ts';
 import {
@@ -47,14 +55,7 @@ import {
 import { ceilingOf, type Template, TEMPLATES } from '../../lib/capabilities.ts';
 import { font, useTheme } from '../../theme.ts';
 import { TemplatePicker } from '../space/RoomsSection.tsx';
-import {
-  confirmAction,
-  ErrorLine,
-  Labeled,
-  QueryFailure,
-  SwitchRow,
-  useErrorToast,
-} from '../space/shared.tsx';
+import { ErrorLine, Labeled, QueryFailure, SwitchRow, useErrorToast } from '../space/shared.tsx';
 
 type View_ = 'menu' | 'features' | 'access';
 const MENU: View_ = 'menu';
@@ -185,10 +186,11 @@ function RoomActions({
   const actions = useRoomActions(origin, room);
   const errorToast = useErrorToast();
   const kind = room.kind === 'quick' ? 'end' : 'archive';
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const share = (message: string) => void Share.share({ message }).catch(() => {});
 
   const ask = () =>
-    confirmAction(t, {
+    setConfirmation({
       title: t(`room.${kind}.title`, { name: room.name }),
       message: t(`room.${kind}.description`),
       action: t(`room.${kind}.action`),
@@ -229,6 +231,7 @@ function RoomActions({
           />
         </Group>
       ) : null}
+      <ConfirmSheet confirmation={confirmation} onClose={() => setConfirmation(null)} />
     </>
   );
 }

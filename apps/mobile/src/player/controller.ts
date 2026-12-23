@@ -425,8 +425,11 @@ export class WatchController<S extends WatchSource> {
 
   private onResume(): void {
     if (this.snapshot.presence === 'released') return;
+    const { source } = this.snapshot;
+    // The time away is not a stall: the old count would pull a second time at once.
+    if (source) this.policy = new PlaybackPolicy(source, this.now(), PHONE_AUTO);
     this.update({ presence: 'foreground' });
-    this.snapshot.source?.resume();
+    source?.resume();
   }
 
   private onRelease(): void {

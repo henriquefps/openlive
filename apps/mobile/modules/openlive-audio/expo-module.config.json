@@ -3,6 +3,7 @@
   "android": {
     "modules": [
       "dev.hfps.openlive.audio.OpenliveAudioModule",
+      "dev.hfps.openlive.audio.OpenliveClockModule",
       "dev.hfps.openlive.audio.OpenlivePipModule",
       "dev.hfps.openlive.audio.OpenliveVoiceModule"
     ]

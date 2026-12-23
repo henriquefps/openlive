@@ -16,11 +16,12 @@ import type { Member } from '@openlive/protocol';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { MediaStream, type MediaStreamTrack, RTCView } from 'react-native-webrtc';
+import { type MediaStreamTrack, RTCView } from 'react-native-webrtc';
 import { EarSlash, MicrophoneSlash } from 'phosphor-react-native';
 import { Avatar } from '../../components/ui.tsx';
 import { useVideoTheme, VIDEO } from '../../player/colors.ts';
 import { font, useTheme } from '../../theme.ts';
+import { streamOf } from '../../lib/track-stream.ts';
 import { peopleOrder, stateIcons } from '../view.ts';
 
 // The call's stage on a phone, laid out like a video call (packages/client voice/stage-layout.ts,
@@ -38,16 +39,6 @@ export const COMPACT: Variant = 'compact';
 const PIP: Variant = 'pip';
 const BOX_NONE = 'box-none';
 const COVER = 'cover';
-const streams = new WeakMap<MediaStreamTrack, MediaStream>();
-/** react-native-webrtc's RTCView plays a MediaStream: one per track, made once. */
-function streamOf(track: MediaStreamTrack): MediaStream {
-  let stream = streams.get(track);
-  if (!stream) {
-    stream = new MediaStream([track]);
-    streams.set(track, stream);
-  }
-  return stream;
-}
 
 export interface CallStageProps {
   participants: readonly VoiceParticipant[];

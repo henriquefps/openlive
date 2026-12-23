@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { requireOptionalNativeModule } from 'expo';
 import { Alert, Linking, PermissionsAndroid, Platform, type Permission } from 'react-native';
+import { dialogs } from '../lib/dialogs.ts';
 import i18n from '../i18n/index.ts';
 import type {
   ActiveRoute,
@@ -115,7 +116,12 @@ export const androidPermissions: PermissionsApi = {
   },
 
   explainMic: () =>
-    new Promise<boolean>((resolve) => {
+    new Promise<boolean>((answer) => {
+      const closed = dialogs.opened();
+      const resolve = (yes: boolean) => {
+        closed();
+        answer(yes);
+      };
       Alert.alert(
         i18n.t('voice.permission.title'),
         i18n.t('voice.permission.message'),
@@ -136,8 +142,18 @@ export const androidPermissions: PermissionsApi = {
 
 /** The system will not ask again: says so and offers the app's settings. */
 export function explainBlockedMic(): void {
-  Alert.alert(i18n.t('voice.permission.title'), i18n.t('voice.permission.blockedMessage'), [
-    { text: i18n.t('voice.permission.notNow'), style: 'cancel' },
-    { text: i18n.t('voice.permission.openSettings'), onPress: androidPermissions.openSettings },
-  ]);
+  const closed = dialogs.opened();
+  const openSettings = () => {
+    closed();
+    androidPermissions.openSettings();
+  };
+  Alert.alert(
+    i18n.t('voice.permission.title'),
+    i18n.t('voice.permission.blockedMessage'),
+    [
+      { text: i18n.t('voice.permission.notNow'), style: 'cancel', onPress: closed },
+      { text: i18n.t('voice.permission.openSettings'), onPress: openSettings },
+    ],
+    { cancelable: true, onDismiss: closed },
+  );
 }

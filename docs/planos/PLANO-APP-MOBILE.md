@@ -71,7 +71,7 @@ Uma lista de instâncias, como as contas do Mastodon: cada uma com nome, ícone 
 
 - **Com o app em segundo plano**, uma chamada que já está acontecendo continua: microfone, áudio dos outros e a conexão com o servidor (`RoomDO` e hub) ficam vivos enquanto a sessão de áudio está ativa.
 - **Com o app fechado**, tudo para. Como a voz do Openlive é um canal em que se **entra**, e não uma ligação que **toca**, ninguém precisa "chamar" o celular.
-- **A transmissão de vídeo para em segundo plano**; volta ao abrir o app.
+- **A transmissão de vídeo** segue na janela do Android, ou para em segundo plano e volta ao abrir o app.
 - **Revisão da Apple:** áudio em segundo plano com CallKit é aceito em apps de voz. Vale citar na descrição para a revisão.
 - A notificação fixa do Android é local, não é push: funciona sem servidor de push.
 
@@ -100,8 +100,11 @@ Assistir não esconde o chat nem o próprio microfone.
 - **Digitando,** ficam o vídeo e o chat, com o microfone ao lado do campo.
 - **Telas pequenas e letras grandes:** cedem, nesta ordem, o título do chat, a faixa (vira uma linha de fotos), a
   prévia antes de assistir e, com o teclado aberto, o vídeo, até 120 px.
-- **A transmissão é do app** (`player/host.ts`), como a voz. Sair da sala ainda a encerra; o mini player fora da sala
-  e o Picture-in-Picture do Android são os próximos passos.
+- **Sair da sala não para a transmissão** ([ADR 0061](../adr/0061-back-keeps-the-stream-in-a-mini-player.md)):
+  ela segue num mini player fixo embaixo, junto com a voz. Só o X para.
+- **Sair do app** abre a janela do Android (Picture-in-Picture, Android 12 ou mais novo), com um interruptor em
+  Configurações ([ADR 0062](../adr/0062-picture-in-picture-and-background-clock.md)). Sem a janela, o vídeo para em
+  10 s e a vaga volta em 1 min.
 
 ### Sem push: como não deixar ninguém perdido
 
