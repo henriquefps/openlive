@@ -3,6 +3,7 @@
 export { Badge, type BadgeTone } from './Badge.tsx';
 export { Button, type ButtonSize, type ButtonVariant } from './Button.tsx';
 export { Card } from './Card.tsx';
+export { ConfirmSheet, type Confirmation } from './ConfirmSheet.tsx';
 export { EmptyState } from './EmptyState.tsx';
 export { Eyebrow } from './Eyebrow.tsx';
 export { Group } from './Group.tsx';

@@ -27,6 +27,7 @@ import { Avatar, InstanceIcon } from '../components/ui.tsx';
 import {
   Badge,
   ChoiceRow,
+  ConfirmSheet,
   Group,
   GroupedPage,
   IconButton,
@@ -54,7 +55,7 @@ const noop = () => {};
 export function KitGalleryScreen({ onBack }: { onBack: () => void }) {
   const { modeChoice, palette, setMode, setPalette, colors } = useTheme();
   const [page, setPage] = useState<Page | null>(null);
-  const [sheet, setSheet] = useState<'person' | 'quality' | null>(null);
+  const [sheet, setSheet] = useState<'person' | 'quality' | 'confirm' | null>(null);
   const [quality, setQuality] = useState('Automatic');
   const [on, setOn] = useState({ speaking: true, joins: false });
   const back = { onBack: () => setPage(null), backTo: 'Kit gallery' };
@@ -218,6 +219,7 @@ export function KitGalleryScreen({ onBack }: { onBack: () => void }) {
         ))}
         <ListRow title="Sheet with actions" onPress={() => setSheet('person')} />
         <ListRow title="Sheet with a choice" onPress={() => setSheet('quality')} />
+        <ListRow title="Confirmation" onPress={() => setSheet('confirm')} />
       </Group>
       <Group title="Theme" accessibilityRole="radiogroup">
         {THEMES.map((mode) => (
@@ -297,6 +299,19 @@ export function KitGalleryScreen({ onBack }: { onBack: () => void }) {
           ))}
         </Group>
       </Sheet>
+      <ConfirmSheet
+        confirmation={
+          sheet === 'confirm'
+            ? {
+                title: 'Remove Openlive demo?',
+                message: 'Takes it off this phone. Your account on the server stays.',
+                action: 'Remove',
+                onConfirm: noop,
+              }
+            : null
+        }
+        onClose={() => setSheet(null)}
+      />
     </GroupedPage>
   );
 }

@@ -30,12 +30,18 @@ interface RowText {
   /** Under the title: what the row does or its state. A line break starts another line. */
   description?: string | undefined;
   disabled?: boolean;
+  /**
+   * Names people typed end in "…" instead of wrapping: the title alone, or each line of the
+   * description too.
+   */
+  truncate?: 'title' | 'all' | undefined;
 }
 
 function RowFrame({
   title,
   description,
   disabled = false,
+  truncate,
   start,
   tone = 'default',
   onPress,
@@ -70,10 +76,21 @@ function RowFrame({
       />
       {start ? <View style={[styles.start, { width: leadingSize }]}>{start}</View> : null}
       <View style={styles.text}>
-        <Text style={[styles.title, strong && styles.strong, { color }]}>{title}</Text>
-        {description ? (
-          <Text style={[styles.description, { color: colors.mutedForeground }]}>{description}</Text>
-        ) : null}
+        <Text
+          style={[styles.title, strong && styles.strong, { color }]}
+          numberOfLines={truncate ? 1 : undefined}
+        >
+          {title}
+        </Text>
+        {description?.split('\n').map((line, index) => (
+          <Text
+            key={index}
+            style={[styles.description, { color: colors.mutedForeground }]}
+            numberOfLines={truncate === 'all' ? 1 : undefined}
+          >
+            {line}
+          </Text>
+        ))}
       </View>
       {children}
     </>
@@ -159,12 +176,19 @@ export function ListRow({
 export function ChoiceRow({
   selected,
   onSelect,
+  leading,
   ...row
-}: RowText & { selected: boolean; onSelect: () => void }) {
+}: RowText & {
+  selected: boolean;
+  onSelect: () => void;
+  /** What the option looks like: the swatch of a palette. */
+  leading?: ReactNode;
+}) {
   const { colors } = useTheme();
   return (
     <RowFrame
       {...row}
+      start={leading}
       onPress={onSelect}
       accessibilityRole="radio"
       accessibilityState={{ checked: selected }}

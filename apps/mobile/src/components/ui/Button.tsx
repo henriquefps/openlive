@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { withAlpha } from '../../lib/color.ts';
 import { font, radius, useTheme } from '../../theme.ts';
 
 export type ButtonVariant = 'default' | 'outline' | 'ghost' | 'destructive';
 /** `sm` is 36 px, `default` 44 px (a touch target), `icon` a 44 px square for an icon alone. */
 export type ButtonSize = 'default' | 'sm' | 'icon';
 
-/** The web's Button: filled primary, outline, ghost, and a tinted destructive. */
+/** Filled primary, outline, ghost, and a filled red for the confirm of something hard to undo. */
 export function Button({
   label,
   onPress,
@@ -40,7 +39,7 @@ export function Button({
     kind === 'default'
       ? colors.primaryForeground
       : kind === 'destructive'
-        ? colors.destructive
+        ? colors.liveForeground
         : colors.foreground;
   const surface =
     kind === 'default'
@@ -48,10 +47,7 @@ export function Button({
       : kind === 'outline'
         ? { backgroundColor: dark ? colors.input : colors.background, borderColor: colors.border }
         : kind === 'destructive'
-          ? {
-              backgroundColor: withAlpha(colors.destructive, dark ? 0.2 : 0.1),
-              borderColor: 'transparent',
-            }
+          ? { backgroundColor: colors.destructive, borderColor: colors.destructive }
           : { backgroundColor: 'transparent', borderColor: 'transparent' };
   const hover =
     kind === 'ghost' || kind === 'outline' ? { backgroundColor: colors.muted } : undefined;
@@ -62,6 +58,8 @@ export function Button({
       accessibilityState={{ disabled: disabled || busy, busy }}
       disabled={disabled || busy}
       onPress={onPress}
+      // The 36 px one is still a 44 px target.
+      hitSlop={small ? 4 : undefined}
       style={({ pressed }) => [
         styles.button,
         small && styles.small,
@@ -69,7 +67,7 @@ export function Button({
         surface,
         kind === 'outline' && !dark && styles.shadowXs,
         pressed && hover,
-        pressed && kind === 'default' && { opacity: 0.8 },
+        pressed && (kind === 'default' || kind === 'destructive') && { opacity: 0.8 },
         disabled && { opacity: 0.5 },
       ]}
     >
