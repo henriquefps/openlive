@@ -5,6 +5,16 @@ The wire protocol has its own version, in [docs/PROTOCOL.md](docs/PROTOCOL.md).
 
 ## Unreleased
 
+**Added**
+
+- Notifications in the web app, with nothing for the admin to set up: someone mentions you in a chat,
+  or a stream starts in a room you can enter. Each person turns them on per browser, with a switch for
+  each kind, under Settings › Notifications. The instance signs with keys of its own and the browser's
+  push service cannot read the message. On an iPhone they need iOS 16.4 and the web app on the Home
+  Screen (protocol 1.27, [ADR 0066](docs/adr/0066-web-push-with-the-instances-own-keys.md)).
+- How to install the web app, under Settings › Install the web app: a guide on an iPhone, a button
+  where the browser has one. The installed app's icon shows how many mentions are unread.
+
 **Changed**
 
 - With the sidebar folded, the top bar has the voice controls: the room, "You're on camera", mute,

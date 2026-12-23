@@ -636,6 +636,19 @@ sign in, always with the address beside them.
 The app can notify people while it is closed, through a free Firebase project of yours:
 [push-notifications.md](push-notifications.md) has the steps. It is optional.
 
+### Notifications in the web app
+
+Nothing to configure. The web app notifies a browser while it is closed (someone mentions you, or a
+stream starts in a room you can enter) once its person turns that on in Settings → Notifications. The
+instance makes its own keys and keeps them encrypted in its database. The browser's push service
+(Google, Mozilla, Apple or Microsoft) delivers the message without being able to read it
+(docs/adr/0066).
+
+- **On an iPhone or iPad** it works from iOS 16.4, and only with the web app on the Home Screen: in
+  Safari, Share, then Add to Home Screen. The app shows how.
+- **The Android app is separate** and needs the Firebase project above. Someone with both on one phone
+  gets both notifications, each with its own switches.
+
 ### Change the address
 
 Run the setup with the new `--domain` or `--workers-dev <same Worker name>`. It notes the change:
@@ -656,7 +669,8 @@ printf %s "$NEW_VALUE" | pnpm exec wrangler secret put RESEND_API_KEY \
 
 Then update the secrets file too, or the next setup run puts the old value back.
 
-- `SESSION_SECRET`: rotating it signs everybody out.
+- `SESSION_SECRET`: rotating it signs everybody out. The web app's notification keys are made again
+  too; each browser gets notifications again after the web app is next opened there.
 - `REALTIME_APP_TOKEN`, `TURN_KEY_TOKEN`: Cloudflare can't show them again. Clear both lines of
   the pair, run the setup to create a new one, then delete the old one
   (`pnpm --filter @openlive/setup exec cf realtime sfu apps delete <old-id>`, or

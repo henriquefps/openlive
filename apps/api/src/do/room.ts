@@ -110,7 +110,7 @@ import type {
 import { SessionQueue } from '../rtc/queue';
 import { chunks, Realtime, realtimeConfig, SfuError, type SfuTrack } from '../rtc/realtime';
 import { withStoredCredentials } from '../credentials/store';
-import { type PushEvent, pushEvent } from '../push/notify';
+import { browserViewer, type PushEvent, pushEvent } from '../push/notify';
 import { mediaKindOfMid, sendRidsOfMid } from '../rtc/sdp';
 import type { RoomPresenceUpdate } from '../space/types';
 import { streamRowStatements } from '../usage/live-streams';
@@ -142,7 +142,7 @@ export const OFFER_MS = 30_000;
 export const HELPER_GRACE_MS = 15_000;
 /** How long a stream's start is kept for the app's summary (PROTOCOL.md 11.7). */
 export const STREAM_STARTS_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
-/** Apps ping every 30 s while they run (packages/client socket/session.ts): past this, it is gone. */
+/** Clients ping every 30 s while they run (packages/client socket/session.ts): past this, it is gone. */
 const VIEWING_TTL_MS = 45_000;
 
 /** Time between POST .../publish and stream.announce before the publication is closed. */
@@ -328,8 +328,8 @@ export class RoomDO extends DurableObject<Env> {
       },
       recordAuthor: (userId) => this.recordChatAuthor(userId),
       notifyMention: (userId, authorId) => this.notifyMention(userId, authorId),
-      pushMentions: (userIds, actorId, ref) =>
-        this.push({ kind: 'mention', ref, actorId, userIds }),
+      pushMentions: (userIds, actorId, ref, text) =>
+        this.push({ kind: 'mention', ref, actorId, userIds, text }),
     });
     // Answered by the runtime without waking the object.
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(PING_FRAME, PONG_FRAME));
@@ -362,6 +362,7 @@ export class RoomDO extends DurableObject<Env> {
       permissions: context.permissions,
       ...(context.deviceId ? { deviceId: context.deviceId } : {}),
       ...(context.appTokenId ? { appTokenId: context.appTokenId } : {}),
+      ...(context.signedInAt === undefined ? {} : { signedInAt: context.signedInAt }),
       ...(context.avatarUrl ? { avatarUrl: context.avatarUrl } : {}),
     };
     this.ctx.acceptWebSocket(server, [
@@ -2513,9 +2514,9 @@ export class RoomDO extends DurableObject<Env> {
     this.broadcast('stream.updated', { stream: this.streamInfo(next) });
   }
 
-  /** The app shows the room, or stopped. Kept on the socket: no Durable Object write. */
+  /** The app or a tab shows the room, or stopped. Kept on the socket: no Durable Object write. */
   private onViewing(ws: WebSocket, me: Attachment, viewing: boolean): void {
-    if (!me.appTokenId) return;
+    if (!viewerOf(me)) return;
     const next = { ...me };
     if (viewing) next.viewingSince = Date.now();
     else delete next.viewingSince;
@@ -2523,20 +2524,21 @@ export class RoomDO extends DurableObject<Env> {
   }
 
   /**
-   * The app tokens whose phone has the room on screen. A phone that lost its network says nothing
+   * Who has the room on screen (push/notify.ts, PushEvent.viewing). A phone that lost its network says nothing
    * when it leaves the room, so one that also stopped pinging no longer counts.
    */
   private viewing(now: number): string[] {
     return this.ctx.getWebSockets().flatMap((ws) => {
-      const { appTokenId, viewingSince, closing } = attachmentOf(ws);
-      if (!appTokenId || viewingSince === undefined || closing) return [];
+      const me = attachmentOf(ws);
+      const viewer = viewerOf(me);
+      if (!viewer || me.viewingSince === undefined || me.closing) return [];
       const ping = this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() ?? 0;
-      return now - Math.max(viewingSince, ping) < VIEWING_TTL_MS ? [appTokenId] : [];
+      return now - Math.max(me.viewingSince, ping) < VIEWING_TTL_MS ? [viewer] : [];
     });
   }
 
   /** Push notifications about something in this room (ADR 0063), in the background. */
-  private push(event: Pick<PushEvent, 'kind' | 'ref' | 'actorId' | 'userIds'>): void {
+  private push(event: Pick<PushEvent, 'kind' | 'ref' | 'actorId' | 'userIds' | 'text'>): void {
     const room = this.store.room();
     if (!room) return;
     const { roomId, spaceId } = room;
@@ -3475,6 +3477,10 @@ function ownsPublication(
     ? pub.tab_id !== null
     : pub.tab_id === null && pub.device_id === deviceId;
 }
+
+/** The phone or browser of a connection, as push/notify.ts names them; null for a helper. */
+const viewerOf = (me: Attachment): string | null =>
+  me.appTokenId ?? (me.signedInAt === undefined ? null : browserViewer(me.userId, me.signedInAt));
 
 function attachmentOf(ws: WebSocket): Attachment {
   return ws.deserializeAttachment() as Attachment;

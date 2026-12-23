@@ -1,19 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Hono } from 'hono';
 import { z } from 'zod';
+import { EMAIL_LOCALES } from '../auth/email';
 import { getSpace } from '../db/spaces';
 import { newId, sha256Hex } from '../db/util';
 import { ApiError } from '../errors';
 import { accessToken, pushConfig } from '../push/fcm';
 import { PUSH_BATCH, sendBatch } from '../push/notify';
+import { ensureWebPushKeys } from '../push/web';
 import { roomAccess } from '../room/access';
 import { platformAdmin } from './admin';
 import { limit, requireApp } from './app';
-import { type AppEnv, body } from './context';
+import { type AppEnv, authenticate, body, type Ctx } from './context';
 
 // Push notifications of the Android app, through the instance's own Firebase project (ADR 0063,
 // docs/PROTOCOL.md 11.8): the app registers its device here and, when a message with ids arrives,
-// reads here what to say.
+// reads here what to say. Web Push to browsers
+// is at the end.
 
 export const push = new Hono<AppEnv>();
 
@@ -131,6 +134,92 @@ push.get('/push/notice', async (c) => {
   return c.json({
     notice: { kind, roomName: room.name, spaceName: space?.name ?? '', ...about },
   });
+});
+
+// Web Push to this browser (ADR 0066, docs/PROTOCOL.md 11.10).
+
+const browserInput = z.object({
+  endpoint: z
+    .url({ protocol: /^https$/, hostname: z.regexes.domain })
+    .max(2048)
+    .refine((url) => !new URL(url).port && !new URL(url).username),
+  keys: z.object({
+    // An uncompressed P-256 point and 16 bytes.
+    p256dh: z.string().regex(/^B[A-Za-z0-9_-]{86}$/),
+    auth: z.string().regex(/^[A-Za-z0-9_-]{22}$/),
+  }),
+  mentions: z.boolean(),
+  streams: z.boolean(),
+  locale: z.enum(EMAIL_LOCALES),
+});
+
+/** The caller's browser session; 403 for the app and helpers. A renewed one's old id still counts. */
+async function requireBrowser(c: Ctx): Promise<{ userId: string; sessionId: string }> {
+  const { user, sessionId } = await authenticate(c);
+  if (!sessionId) throw new ApiError(403, 'forbidden');
+  const current = await c.env.DB.prepare(
+    'SELECT coalesce(replaced_by, id) AS id FROM sessions WHERE id = ?',
+  )
+    .bind(sessionId)
+    .first<string>('id');
+  return { userId: user.id, sessionId: current ?? sessionId };
+}
+
+/**
+ * GET /api/push/web (browser session): `publicKey`, the key to subscribe with (made on the first
+ * call), or null when this instance cannot keep one; `browser`, what this session registered.
+ */
+push.get('/push/web', async (c) => {
+  const { sessionId } = await requireBrowser(c);
+  const keys = await ensureWebPushKeys(c.env);
+  const row = await c.env.DB.prepare(
+    'SELECT endpoint, mentions, streams, locale FROM push_browsers WHERE session_id = ?',
+  )
+    .bind(sessionId)
+    .first<{ endpoint: string; mentions: number; streams: number; locale: string }>();
+  return c.json({
+    publicKey: keys?.publicKey ?? null,
+    browser: row && { ...row, mentions: row.mentions === 1, streams: row.streams === 1 },
+  });
+});
+
+/** PUT /api/push/web (browser session): registers this browser, or changes what it is told. */
+push.put('/push/web', async (c) => {
+  const { userId, sessionId } = await requireBrowser(c);
+  await limit(c, `push_web:${userId}`, { max: 60, windowMs: 10 * 60 * 1000 });
+  const input = await body(c, browserInput);
+  const db = c.env.DB;
+  await db.batch([
+    // Also another account's, or an earlier session's, in this same browser.
+    db
+      .prepare('DELETE FROM push_browsers WHERE session_id = ? OR endpoint = ?')
+      .bind(sessionId, input.endpoint),
+    db
+      .prepare(
+        `INSERT INTO push_browsers
+           (endpoint, session_id, user_id, p256dh, auth, mentions, streams, locale, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(
+        input.endpoint,
+        sessionId,
+        userId,
+        input.keys.p256dh,
+        input.keys.auth,
+        Number(input.mentions),
+        Number(input.streams),
+        input.locale,
+        Date.now(),
+      ),
+  ]);
+  return c.body(null, 204);
+});
+
+/** DELETE /api/push/web (browser session): no more notifications to this browser. */
+push.delete('/push/web', async (c) => {
+  const { sessionId } = await requireBrowser(c);
+  await c.env.DB.prepare('DELETE FROM push_browsers WHERE session_id = ?').bind(sessionId).run();
+  return c.body(null, 204);
 });
 
 /**

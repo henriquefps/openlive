@@ -34,7 +34,7 @@ import (
 // nothing here: its routes and StreamInfo.origin are the web's; 1.24 (the login challenge's
 // error codes) neither. Kept as a literal: helper:publish
 // reads it.
-var ProtocolVersion = protocol.ProtocolVersion{Major: 1, Minor: 26}
+var ProtocolVersion = protocol.ProtocolVersion{Major: 1, Minor: 27}
 
 // PingInterval is how often the client pings (PROTOCOL.md §4).
 const PingInterval = 30 * time.Second

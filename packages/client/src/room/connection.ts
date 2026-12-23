@@ -199,7 +199,7 @@ export class RoomConnection extends SocketSession<RoomState> {
   private voiceJoinId: string | null = null;
   /** Mute and deafen to join with (again, after a reconnect). */
   private voiceJoinState: VoiceOutgoing['voice.join'] = {};
-  /** The app has the room on screen (`setViewing`). */
+  /** The room is on screen here (`setViewing`). */
   private viewing = false;
   /** Every message, after the connection handled it (chat/client.ts). */
   private readonly messageListeners = new Set<(message: Message) => void>();
@@ -245,8 +245,8 @@ export class RoomConnection extends SocketSession<RoomState> {
   }
 
   /**
-   * The app shows the room, or stopped: while it does, the room sends this phone no push
-   * (PROTOCOL 11.8). Told again after a reconnect.
+   * The app or the tab shows the room, or stopped: while it does, the room sends this phone or
+   * browser no push (PROTOCOL 11.8, 11.10). Told again after a reconnect.
    */
   setViewing(viewing: boolean): void {
     if (viewing === this.viewing) return;

@@ -55,6 +55,7 @@ import type { RoomState } from '../../room/connection.ts';
 import { unreadLabel } from '../../chat/api.ts';
 import { ChatPanel } from '../../chat/ChatPanel.tsx';
 import { useChat } from '../../chat/use-chat.ts';
+import { useViewing } from '../../push/use-viewing.ts';
 import { useBreakpoint } from '../../hooks/use-breakpoint.ts';
 import { useKeyboard, usePhoneScreen } from '../../hooks/use-phone.ts';
 import { useActiveVoice, useRoomSession, useVoiceSessions } from '../../voice/use-voice-session.ts';
@@ -112,6 +113,7 @@ export function RoomView({ roomId, space }: { roomId: string; space: Space | nul
     link: roomLink(space, room.data, roomId),
   });
   const { actions, moderation, chat: chatSocket, pointer } = session.parts.socket;
+  useViewing(session.parts.connection);
   // Streaming from the browser (ADR 0055) announces on this room's socket.
   const sessions = useVoiceSessions();
   const activeVoice = useActiveVoice();

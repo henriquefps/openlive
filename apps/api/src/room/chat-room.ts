@@ -57,8 +57,8 @@ export interface ChatHost {
   recordAuthor(userId: string): Promise<void>;
   /** The hub notice for a mention, to the user's web tabs. */
   notifyMention(userId: string, authorId: string): Promise<void>;
-  /** The push of a mention, to the phones of the people mentioned (ADR 0063). */
-  pushMentions(userIds: string[], authorId: string, messageId: string): void;
+  /** The push of a mention, to the phones and browsers of the people mentioned (ADR 0063, 0066). */
+  pushMentions(userIds: string[], authorId: string, messageId: string, text: string): void;
 }
 
 type ChatMessageIn = Extract<
@@ -226,7 +226,7 @@ export class RoomChat {
     const message = toMessage(row);
     this.host.send(ws, 'chat.message', { message, clientId: p.clientId }, id);
     this.host.broadcastWeb('chat.message', { message }, ws);
-    if (mentions.length > 0) this.host.pushMentions(mentions, me.userId, message.id);
+    if (mentions.length > 0) this.host.pushMentions(mentions, me.userId, message.id, text);
     const first = this.store.markWrote(me.userId);
     await Promise.all([
       ...(first ? [this.host.recordAuthor(me.userId)] : []),
@@ -253,7 +253,7 @@ export class RoomChat {
     this.host.broadcastWeb('chat.edited', payload, ws);
     // Only people newly mentioned hear about it.
     const added = mentions.filter((u) => !row.mentions.includes(u));
-    if (added.length > 0) this.host.pushMentions(added, me.userId, p.messageId);
+    if (added.length > 0) this.host.pushMentions(added, me.userId, p.messageId, text);
     await Promise.all(added.map((userId) => this.host.notifyMention(userId, me.userId)));
   }
 

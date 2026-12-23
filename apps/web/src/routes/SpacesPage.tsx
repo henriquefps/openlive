@@ -29,6 +29,7 @@ import { JoinCodeForm } from '../components/join/JoinCodeForm.tsx';
 import { Page } from '../components/Page.tsx';
 import { ErrorText, QueryError } from '../components/QueryError.tsx';
 import { Countdown } from './room/Countdown.tsx';
+import { InstallHint } from '../push/InstallApp.tsx';
 import { SLUG_PATTERN, slugify } from '../lib/slug.ts';
 import { useTutorialScreen } from '../tutorial/context.ts';
 
@@ -51,6 +52,7 @@ export function SpacesPage() {
         (spaces.data.length > 0 || hasGuestRooms) && <CreateSpaceDialog />
       }
     >
+      <InstallHint />
       {spaces.isPending || (spaces.data?.length === 0 && guestRooms.isPending) ? (
         <div className="flex flex-col gap-2">
           <Skeleton className="h-14 w-full" />

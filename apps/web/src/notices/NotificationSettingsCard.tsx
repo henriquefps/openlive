@@ -9,15 +9,19 @@ import {
   FieldDescription,
   FieldGroup,
   FieldLabel,
+  FieldLegend,
   FieldSeparator,
+  FieldSet,
 } from '@/components/ui/field';
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
+import { BrowserNotifications } from '../push/BrowserNotifications.tsx';
 import { EVENT_RULES } from './policy.ts';
 import { NOTICE_KINDS, type NoticeKind, noticeSettings } from './settings.ts';
 import { type Sound, WebAudioSounds } from './sounds.ts';
 
-// Settings → Notifications (PLANO 10 "Avisos sonoros", ADR 0022): each notice on or off, "mute
+// Settings → Notifications: this browser's notifications with Openlive closed (push/, ADR 0066),
+// then the sounds in the app (PLANO 10 "Avisos sonoros", ADR 0022): each notice on or off, "mute
 // all" (the toasts stay) and the volume, with a button to hear each sound. For this browser.
 
 /** The sound a kind plays first (voice: the join), for its "play" button. */
@@ -41,6 +45,12 @@ export function NotificationSettings() {
   return (
     <div data-testid="notification-settings">
       <FieldGroup>
+        <BrowserNotifications />
+        <FieldSeparator />
+        <FieldSet>
+          <FieldLegend variant="label">{t('notices.settings.sounds')}</FieldLegend>
+          <FieldDescription>{t('notices.settings.soundsIntro')}</FieldDescription>
+        </FieldSet>
         <Field orientation="horizontal">
           <Switch
             id={mutedId}

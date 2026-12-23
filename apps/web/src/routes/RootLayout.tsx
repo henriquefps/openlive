@@ -47,6 +47,7 @@ import { VoiceSessionProvider } from '../voice/VoiceSessionProvider.tsx';
 import { VoiceGlobalShortcuts } from '../voice/VoiceGlobalShortcuts.tsx';
 import { VoiceSinkRouting } from '../voice/VoiceSinkRouting.tsx';
 import { HubNotices, NoticeProvider } from '../notices/AppNotices.tsx';
+import { PushKeeper } from '../push/PushKeeper.tsx';
 
 /** Where the toasts go in the phone's room. */
 const UNDER_THE_VIDEO = {
@@ -157,6 +158,7 @@ function TopBar({ hidden }: { hidden: boolean }) {
           own streams' notices from the hub. */}
       {me.data && <MentionNotices />}
       {me.data && <HubNotices />}
+      {me.data && <PushKeeper userId={me.data.user.id} />}
       {me.data && <VoiceSinkRouting />}
       {me.data && <VoiceGlobalShortcuts />}
     </header>
