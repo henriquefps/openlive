@@ -144,6 +144,15 @@ Bluetooth headset profile.)
   stream (the video keeps going); a notification ducks it to 30 %; it comes back at full when focus
   returns, and the app asks for focus again when it comes to the foreground after a permanent loss.
 
+## Picture-in-picture (spike)
+
+A build made with `EXPO_PUBLIC_OPENLIVE_PIP=1` opens Android's window (Android 12+) when the app is
+left with a stream on screen; without it nothing changes. In the window the activity is paused, so
+React Native stops its timers and screen updates and reports "background", and it is left that way:
+`OpenlivePipModule` (`modules/openlive-audio`) puts a video view of its own over the app and runs a
+headless task, which keeps the timers (and so the viewer slot's renewal) going. Only the player
+knows about the window (`src/player/pip.ts`, `useWatch.ts`). The window's X closes the player.
+
 ## Voice on the phone (A3-M)
 
 The native groundwork for voice on Android, with no voice logic: A3's voice client calls this API

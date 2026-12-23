@@ -1,5 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <application>
+    <!-- Merged into the app's activity: the stream player's window (OpenlivePipModule). -->
+    <activity
+      android:name="${applicationId}.MainActivity"
+      android:supportsPictureInPicture="true" />
     <!-- Keeps a voice call alive in the background (apps/mobile/README.md, "Voice on the phone"). -->
     <service
       android:name="dev.hfps.openlive.audio.VoiceSessionService"

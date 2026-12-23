@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 package com.oney.WebRTCModule;
 
+import android.graphics.Color;
 import android.media.AudioAttributes;
 import android.media.MediaRecorder;
 import android.util.Log;
+import android.view.View;
 import com.facebook.react.bridge.ReactApplicationContext;
+import com.facebook.react.bridge.ReactContext;
 import org.webrtc.PeerConnectionFactory;
 import org.webrtc.audio.AudioDeviceModule;
 import org.webrtc.audio.JavaAudioDeviceModule;
@@ -91,5 +94,18 @@ public final class OpenliveWebrtcBridge {
         if (module == null || owner != module || mediaFactory == null) return;
         module.mFactory = mediaFactory;
         module.mAudioDeviceModule = mediaAdm;
+    }
+
+    /** A video view outside React, for the picture-in-picture window (over React's own video). */
+    public static View createView(ReactContext context) {
+        WebRTCView view = new WebRTCView(context);
+        view.setBackgroundColor(Color.BLACK);
+        view.setZOrder(1);
+        return view;
+    }
+
+    /** What a view of createView shows: the first video track of the stream, or nothing. */
+    public static void setStream(View view, String streamURL) {
+        ((WebRTCView) view).setStreamURL(streamURL);
     }
 }
