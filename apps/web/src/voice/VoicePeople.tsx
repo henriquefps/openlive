@@ -289,7 +289,15 @@ function useOutputLabel(outputId: string): string | undefined {
 }
 
 /** Boosted above 100 % on what may be speakers: echo cancellation may not cover it. */
-function BoostWarning({ id, volume, outputId }: { id: string; volume: number; outputId: string }) {
+export function BoostWarning({
+  id,
+  volume,
+  outputId,
+}: {
+  id: string;
+  volume: number;
+  outputId: string;
+}) {
   const { t } = useTranslation();
   const label = useOutputLabel(outputId);
   if (!warnBoost(volume, label)) return null;

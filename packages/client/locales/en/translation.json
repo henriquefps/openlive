@@ -87,6 +87,15 @@
       "label": "Server",
       "loading": "Checking the server…",
       "ok": "Server version {{version}} ({{commit}})"
+    },
+    "firstRun": {
+      "title": "Set up this instance",
+      "intro": "No login method is set up yet. Enter the install code you chose when you deployed: it creates your account as the platform admin, then the setup wizard connects Cloudflare and the login methods.",
+      "codeHint": "The INSTALL_CODE secret you entered on the Deploy to Cloudflare page.",
+      "email": "Your e-mail",
+      "emailHint": "Your account’s address: once e-mail login is set up, the sign-in link goes here. Check it twice.",
+      "name": "Your name",
+      "submit": "Create the admin account"
     }
   },
   "auth": {
@@ -434,6 +443,37 @@
       "emptyVoice": "Nobody is in voice",
       "joinHint": "Join voice to talk with the room.",
       "pip": "Your preview. Drag it to another corner."
+    },
+    "phone": {
+      "menu": "Room menu",
+      "people": "People",
+      "slots": "{{used}} of {{limit}}",
+      "slotsTaken": "{{used}} of {{limit}} slots taken",
+      "slotHeld": "1 slot held for you",
+      "more_one": "{{count}} more",
+      "more_other": "{{count}} more",
+      "moreLive_one": "{{count}} more live stream",
+      "moreLive_other": "{{count}} more live streams",
+      "liveIn": "Live in {{room}}",
+      "switchHint": "Switching gives up your slot on the stream you leave.",
+      "watching": "Watching",
+      "queue": "Queue",
+      "streaming": "streaming",
+      "stopTitle": "Stop watching?",
+      "stopFull": "This stream is full. To come back you may have to wait in the queue.",
+      "stopWaiting_one": "This stream has {{count}} person waiting for a slot. To come back you would join the end of the queue.",
+      "stopWaiting_other": "This stream has {{count}} people waiting for a slot. To come back you would join the end of the queue.",
+      "queueTitle": "Wait in the queue?",
+      "queueBody": "You leave the stream of {{name}} now, and watch the other one when a slot frees up.",
+      "inVoice_one": "{{count}} in voice",
+      "inVoice_other": "{{count}} in voice",
+      "voiceGroup": "In voice",
+      "notInVoice": "Not in voice",
+      "voiceCamera": "In voice, camera on",
+      "volume": "Volume for you",
+      "volumeHint": "Only changes what you hear. Up to {{max}} %.",
+      "cameraLarge": "Show camera large",
+      "speaking": "{{name}} is speaking. Show"
     }
   },
   "settings": {
@@ -1086,6 +1126,57 @@
         "body": "You stopped at step {{step}} of {{total}}. Pick up where you left off.",
         "resume": "Resume setup",
         "dismiss": "Dismiss"
+      },
+      "credentials": {
+        "title": "Cloudflare and login methods",
+        "intro": "This instance was deployed with the Deploy to Cloudflare button, which cannot create everything. Paste the keys below: they are stored encrypted in the database, never shown again, and a Worker secret with the same name always wins.",
+        "unreadable": "The stored keys cannot be decrypted: CREDENTIALS_KEY changed. Paste them again to replace them.",
+        "token": "Cloudflare API token",
+        "tokenHint": "Create it in the dashboard: My Profile → API Tokens → Create Token → Custom token, for this account only, with Account → Cloudflare Realtime → Edit and Account → Turnstile → Edit. It creates the Realtime app, the TURN key and the login challenge for this address, and is not kept: delete it afterwards.",
+        "accountId": "Account ID (optional)",
+        "accountIdHint": "Only when the token can reach more than one account: the ID in the dashboard’s address bar.",
+        "analytics": "Analytics token (optional)",
+        "analyticsHint": "Real usage instead of estimates, and the limits brake. A second custom token with Account → Account Analytics → Read (and Account → Billing → Read on Workers Paid). This one is kept.",
+        "emailHint": "A Resend API key with sending access, and a sender on a domain verified in Resend.",
+        "resendKey": "Resend API key",
+        "resendFrom": "Sender",
+        "resendFromHint": "For example: Openlive <login@example.com>",
+        "discordHint": "In the Discord application, OAuth2 → Redirects, add exactly:",
+        "discordId": "Discord client ID",
+        "discordSecret": "Discord client secret",
+        "save": "Save and create",
+        "source": {
+          "env": "Worker secret",
+          "stored": "Stored",
+          "none": "Not set"
+        },
+        "items": {
+          "sfu": "Realtime SFU",
+          "turn": "Realtime TURN",
+          "turnstile": "Login challenge (Turnstile)",
+          "analytics": "Usage analytics",
+          "email": "E-mail login (Resend)",
+          "discord": "Discord login"
+        },
+        "outcome": {
+          "created": "Created",
+          "kept": "Kept",
+          "saved": "Saved",
+          "removed": "Removed",
+          "failed": "Failed"
+        },
+        "codes": {
+          "auth_failed": "Cloudflare refused the token: check its permissions and account.",
+          "unreachable": "Cloudflare did not answer. Try again in a moment.",
+          "unexpected_response": "Cloudflare gave an unexpected answer.",
+          "account_ambiguous": "The token reaches several accounts: enter the account ID."
+        },
+        "sections": {
+          "cloudflare": "Realtime and Turnstile",
+          "analytics": "Usage analytics",
+          "email": "E-mail login (Resend)",
+          "discord": "Discord login"
+        }
       }
     },
     "users": {
@@ -1665,7 +1756,9 @@
     "do_quota_exceeded": "This server hit a Cloudflare daily free limit. Cloudflare documents a reset at 00:00 UTC, but it can take up to 24 hours to clear.",
     "captcha_failed": "The anti-bot check failed. Solve it again and resend.",
     "captcha_unavailable": "The anti-bot check is unavailable right now. Try again in a few minutes.",
-    "do_quota_exceeded_brake": "Paused by this instance's limits brake: a Cloudflare limit is close to running out. It releases at 00:00 UTC, or sooner if the admin releases it."
+    "do_quota_exceeded_brake": "Paused by this instance's limits brake: a Cloudflare limit is close to running out. It releases at 00:00 UTC, or sooner if the admin releases it.",
+    "credentials_key_missing": "This instance has no CREDENTIALS_KEY secret, so keys cannot be stored here. Set them as Worker secrets instead.",
+    "install_code_too_short": "The install code is too short to protect the admin account: it needs at least {{min}} characters. In the Cloudflare dashboard, open the Worker → Settings → Variables and Secrets, set INSTALL_CODE to a longer random string, then try again here."
   },
   "roles": {
     "owner": "Owner",
@@ -1782,6 +1875,10 @@
       "chatButton": {
         "title": "Chat",
         "body": "Open the room's messages here. The badge counts what you have not read."
+      },
+      "menu": {
+        "title": "Room menu",
+        "body": "Who is here, Go live and what the room has."
       }
     },
     "topbar": {
@@ -1926,7 +2023,10 @@
     "quality": {
       "label": "Quality",
       "auto": "Automatic",
-      "autoAt": "Automatic ({{layer}})"
+      "autoAt": "Automatic ({{layer}})",
+      "andStats": "Quality and stats",
+      "autoNow": "Now {{layer}}. Follows your connection.",
+      "cellular": "On mobile data, Automatic starts on the middle quality to save data."
     },
     "stats": {
       "toggle": "Stats for nerds (I)",
@@ -2022,7 +2122,8 @@
       "title": "Still watching?",
       "description": "You haven’t interacted for a while. Watching stops in {{seconds}} s to free your slot for someone else.",
       "continue": "Keep watching",
-      "stop": "Stop watching"
+      "stop": "Stop watching",
+      "short": "Watching stops in {{seconds}} s to free your slot for someone else."
     }
   },
   "golive": {
@@ -2395,6 +2496,15 @@
       "dismiss": "Got it",
       "ios": "On iPhone and iPad, keep this tab open with the screen on: the browser cuts the microphone in the background.",
       "globalShortcuts": "Your helper adds global shortcuts for push-to-talk, mute and deafen: they work while a game has the focus. Keys: Settings > Voice."
+    },
+    "hold": "Hold",
+    "holdToTalkShort": "Hold to talk",
+    "options": {
+      "title": "Voice options",
+      "output": "Sound comes from",
+      "inputDevice": "Microphone in use",
+      "openMic": "Open mic",
+      "leave": "Leave voice"
     }
   },
   "chat": {
@@ -2444,7 +2554,18 @@
       "guestsCanWrite": "Guests can write",
       "guestsCanWriteHint": "Guests can always read the chat."
     },
-    "close": "Close the chat"
+    "close": "Close the chat",
+    "open": "Open the chat",
+    "collapse": "Fold the chat",
+    "placeholderShort": "Message the room",
+    "message": {
+      "own": "Your message",
+      "of": "Message from {{name}}",
+      "copy": "Copy text",
+      "copied": "Text copied.",
+      "copyFailed": "Could not copy the text.",
+      "deleteForAll": "Delete for everyone"
+    }
   },
   "notices": {
     "streamStarted": "{{name}} started streaming",

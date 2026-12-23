@@ -30,6 +30,7 @@ import {
 } from '../../api/onboarding.ts';
 import { spaceQuery, spacesQuery } from '../../api/spaces.ts';
 import { CostCalculator } from '../../components/admin/CostCalculator.tsx';
+import { CredentialsCard } from '../../components/admin/CredentialsCard.tsx';
 import {
   AccessCard,
   QualityCard,
@@ -291,6 +292,7 @@ function ChecksStep() {
   const checks = useQuery(checksQuery);
   return (
     <div className="flex flex-col gap-3">
+      <CredentialsCard />
       <div className="flex items-center justify-between gap-2">
         <a
           href={SELF_HOST_GUIDE}

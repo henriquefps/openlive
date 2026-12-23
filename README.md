@@ -71,7 +71,7 @@ by the real helper.
     <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/img/screens/room-dark.png">
-        <img src="docs/img/screens/room-light.png" alt="A room as a video call: the live movie and four cameras on the stage, two people in voice only in a strip, the chat on the right">
+        <img src="docs/img/screens/room-light.png" alt="A room: the live movie on the stage, the people in voice in a row under it, the chat on the right">
       </picture>
       <p align="center">Watch together: the stream and the cameras on one stage, the chat beside</p>
     </td>
@@ -190,19 +190,19 @@ by the real helper.
     <td width="25%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/img/screens/room-mobile-dark.png">
-        <img src="docs/img/screens/room-mobile-light.png" alt="A room on a phone: the stream and the cameras on the stage, your own camera small, the controls at the bottom">
+        <img src="docs/img/screens/room-mobile-light.png" alt="A room on a phone: the live movie, the people in a strip, the chat and the voice controls in one column">
       </picture>
     </td>
     <td width="25%">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/img/screens/room-chat-sheet-mobile-dark.png">
-        <img src="docs/img/screens/room-chat-sheet-mobile-light.png" alt="The chat as a bottom sheet over the room on a phone">
+        <source media="(prefers-color-scheme: dark)" srcset="docs/img/screens/room-chat-mobile-dark.png">
+        <img src="docs/img/screens/room-chat-mobile-light.png" alt="A text channel on a phone">
       </picture>
     </td>
     <td width="25%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/img/screens/player-mobile-dark.png">
-        <img src="docs/img/screens/player-mobile-light.png" alt="Watching the movie on a phone, the cameras in a strip below">
+        <img src="docs/img/screens/player-mobile-light.png" alt="Watching the movie on a phone, with the cameras and the chat under it">
       </picture>
     </td>
     <td width="25%">
@@ -321,8 +321,16 @@ Sources: [docs/architecture/evidence.md](docs/architecture/evidence.md).
 > responsible for its usage and for any cost owed to Cloudflare. Watch your usage in the admin
 > panel and in Cloudflare's dashboard, and set billing notifications on your Cloudflare account.
 
-Each group deploys to its own Cloudflare account, on its own domain or a free `workers.dev`
-address, without editing any file:
+Each group deploys to its own Cloudflare account. The quickest way needs only a browser:
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/henriquefps/openlive)
+
+It copies the repository into your GitHub account, deploys it on a free `workers.dev` address and
+keeps it up to date; the first visit then sets up Realtime, the login challenge and the login
+methods ([docs/self-host.md](docs/self-host.md#deploy-to-cloudflare-button)).
+
+For a domain of yours, or with everything kept in Worker secrets, run the setup from a clone,
+without editing any file:
 
 ```sh
 pnpm install

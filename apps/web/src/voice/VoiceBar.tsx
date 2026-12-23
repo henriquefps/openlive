@@ -64,6 +64,7 @@ export function VoiceBar({
   camera = null,
   compact = false,
   docked = false,
+  panel = false,
   onJoin,
   className,
 }: {
@@ -82,6 +83,8 @@ export function VoiceBar({
    * shows what is going on (the status line, the notices), with push-to-talk and the devices.
    */
   docked?: boolean;
+  /** Docked with the "Voice connected" panel on screen: it has "on camera" and the devices. */
+  panel?: boolean;
   className?: string;
 }) {
   const { t } = useTranslation();
@@ -111,12 +114,12 @@ export function VoiceBar({
         client && <VoiceControls client={client} state={state} camera={camera} compact={compact} />
       )}
       {joined && docked && client ? (
-        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 empty:hidden">
           <TransmitStatus state={state} />
-          {camera && <CameraStatus camera={camera} />}
-          <div className="ml-auto flex items-center gap-2">
+          {camera && <CameraStatus camera={camera} onAir={!panel} />}
+          <div className="ml-auto flex items-center gap-2 empty:hidden">
             <PushToTalkButton client={client} state={state} />
-            <DevicesMenu client={client} state={state} camera={camera} />
+            {!panel && <DevicesMenu client={client} state={state} camera={camera} />}
           </div>
         </div>
       ) : (
@@ -140,6 +143,7 @@ export function JoinVoiceButton({
   state,
   canJoin,
   onJoin,
+  variant = 'default',
   className,
 }: {
   client: VoiceClient | null;
@@ -147,6 +151,8 @@ export function JoinVoiceButton({
   canJoin: boolean;
   /** Join instead of `client.join()` (the app's voice session asks to switch rooms first). */
   onJoin?: (() => void) | undefined;
+  /** `outline` while something else is the page's main action (a live stream's Watch). */
+  variant?: 'default' | 'outline';
   className?: string;
 }) {
   const { t } = useTranslation();
@@ -154,6 +160,7 @@ export function JoinVoiceButton({
   return (
     <Button
       size="lg"
+      variant={variant}
       className={className}
       disabled={joining || !client || !canJoin}
       onClick={() => (onJoin ? onJoin() : void client?.join())}
@@ -280,12 +287,12 @@ function CameraToggle({ camera, compact }: { camera: CameraBarProps; compact: bo
 }
 
 /** "You're on camera" (privacy, PLANO-VOZ 7), and the cameras giving way to the voice. */
-function CameraStatus({ camera }: { camera: CameraBarProps }) {
+function CameraStatus({ camera, onAir = true }: { camera: CameraBarProps; onAir?: boolean }) {
   const { t } = useTranslation();
   const { phase, network } = camera.state;
   return (
     <>
-      {phase === 'on' && (
+      {onAir && phase === 'on' && (
         <p
           className="flex items-center gap-2 text-[0.8125rem] text-muted-foreground"
           role="status"
@@ -330,14 +337,16 @@ function CameraNotices({ camera }: { camera: CameraBarProps }) {
 }
 
 /** The quick devices menu: microphone, speakers, the camera, push-to-talk and its key. */
-function DevicesMenu({
+export function DevicesMenu({
   client,
   state,
   camera,
+  className,
 }: {
   client: VoiceClient;
   state: VoiceClientState;
   camera: CameraBarProps | null;
+  className?: string;
 }) {
   const { t } = useTranslation();
   const [capturing, setCapturing] = useState(false);
@@ -364,6 +373,7 @@ function DevicesMenu({
           <Button
             variant="outline"
             size="icon"
+            className={className}
             aria-label={t('voice.devices')}
             data-tour="voice-devices"
           >

@@ -46,6 +46,7 @@ import { accessPolicy } from '../db/platform';
 import { getUser } from '../db/users';
 import { randomToken, sha256Hex } from '../db/util';
 import { ApiError } from '../errors';
+import { firstRunOpen } from './admin';
 import { type AppEnv, body, type Ctx } from './context';
 
 // Login routes (PLANO 6.1, 11). The two GET routes are browser navigations, so they answer with
@@ -112,6 +113,8 @@ auth.get('/auth/policy', async (c) => {
   return c.json({
     signup: effective,
     ...(turnstile ? { turnstileSiteKey: turnstile.siteKey } : {}),
+    // A first run (ADR 0058): no login method yet, the install code signs the admin in.
+    ...((await firstRunOpen(c.env)) ? { firstRun: true } : {}),
   });
 });
 

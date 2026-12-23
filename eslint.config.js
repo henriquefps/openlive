@@ -77,6 +77,8 @@ export default tseslint.config(
               'inputMode',
               'position',
               'tone',
+              'surface',
+              'aria-haspopup',
               'heading',
               'htmlFor',
               'inputMode',

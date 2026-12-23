@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { SlidersHorizontalIcon } from '@phosphor-icons/react';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -39,10 +39,13 @@ export function RoomFeaturesDialog({
   room,
   space,
   liveStreams,
+  trigger,
 }: {
   room: Room;
   space: Space | null;
   liveStreams: number;
+  /** What opens it (the phone's room menu has a row); a button by default. */
+  trigger?: ReactNode;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -94,10 +97,12 @@ export function RoomFeaturesDialog({
       }}
     >
       <ResponsiveDialogTrigger asChild>
-        <Button variant="outline" data-tour="room-features">
-          <SlidersHorizontalIcon data-icon="inline-start" />
-          {t('room.features.action')}
-        </Button>
+        {trigger ?? (
+          <Button variant="outline" data-tour="room-features">
+            <SlidersHorizontalIcon data-icon="inline-start" />
+            {t('room.features.action')}
+          </Button>
+        )}
       </ResponsiveDialogTrigger>
       <ResponsiveDialogContent className="max-h-[90dvh] overflow-y-auto">
         <ResponsiveDialogForm onSubmit={submit} className="flex flex-col gap-6">

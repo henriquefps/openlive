@@ -337,3 +337,17 @@ export async function claimAdmin(code: string): Promise<void> {
   await apiSend('POST', '/api/admin/claim', { code });
   await queryClient.invalidateQueries({ queryKey: ME_KEY, exact: true });
 }
+
+/**
+ * POST /api/admin/first-run: on an instance with no login method yet (ADR 0058), the install code
+ * creates the admin's account and signs it in.
+ */
+export async function firstRun(input: {
+  code: string;
+  email: string;
+  displayName: string;
+}): Promise<void> {
+  await apiSend('POST', '/api/admin/first-run', input);
+  await queryClient.invalidateQueries({ queryKey: ME_KEY, exact: true });
+  await queryClient.invalidateQueries({ queryKey: ['auth', 'policy'] });
+}
