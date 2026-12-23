@@ -1,6 +1,6 @@
 # 0059. The web room on a phone: one column, and what back, the arrow and X do
 
-- Status: Accepted
+- Status: Accepted; "Leaving a stream" is replaced by [0067](0067-the-web-keeps-the-stream-in-a-mini-player.md)
 - Date: 2026-12-23
 - Source: Henrique's approval of the room redesign on 2026-12-23; refines ADR 0009, 0038
 

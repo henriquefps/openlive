@@ -63,11 +63,12 @@ export function Page({
     <div
       className={cn(
         'flex flex-1 flex-col',
-        // The inset card's bottom margin (0.5rem) and its border (2px) are outside the page.
+        // The inset card's bottom margin (0.5rem) and its border (2px) are outside the page, and
+        // so is the shell's bottom bar (BottomBars.tsx).
         fill &&
           (phone
             ? 'min-h-0'
-            : 'h-[calc(100dvh-var(--header-height)-0.5rem-2px)] min-h-0 flex-none'),
+            : 'h-[calc(100dvh-var(--header-height)-0.5rem-2px-var(--shell-bottom,0px))] min-h-0 flex-none'),
       )}
       data-fill={fill ? 'true' : undefined}
     >

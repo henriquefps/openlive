@@ -38,7 +38,7 @@ import { StreamPicture } from './PhoneStage.tsx';
 export type PhoneSheet =
   | { kind: 'streams' }
   /** Leaving a stream that is full or has a queue: what to do once confirmed. */
-  | { kind: 'stop'; then: 'close' | 'leave' }
+  | { kind: 'stop' }
   | { kind: 'queue'; streamId: string }
   | { kind: 'people' }
   | { kind: 'person'; userId: string }

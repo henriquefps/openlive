@@ -450,7 +450,7 @@ it('a text room on a phone: the chat goes down to the edge', async () => {
   expect(screen.getByTestId('room-scroll')).toHaveClass('flex-1');
 });
 
-describe('The phone room: leaving and switching streams (ADR 0059)', () => {
+describe('The phone room: leaving and switching streams (ADR 0059, 0067)', () => {
   const viewers = (streamId: string, used: number, queueLength: number) => ({
     streamId,
     viewerUserIds: [USER.id],
@@ -496,14 +496,72 @@ describe('The phone room: leaving and switching streams (ADR 0059)', () => {
     await user.click(within(ask).getByRole('button', { name: 'Keep watching' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(sentOf(socket, 'slot.release')).toHaveLength(0);
-    // The arrow leaves the room: the same question, then the space.
-    await user.click(screen.getByTestId('leave-room'));
+    await user.click(screen.getByTestId('stop-watching'));
     const again = await screen.findByRole('dialog', { name: 'Stop watching?' });
     await user.click(within(again).getByRole('button', { name: 'Stop watching' }));
-    await waitFor(() => expect(screen.queryByTestId('room-stage')).not.toBeInTheDocument());
-    // Out of voice the room's connection closes, which frees the slot.
-    await waitFor(() => expect(socket.readyState).toBe(3));
+    await waitFor(() => expect(sentOf(socket, 'slot.release')).toHaveLength(1));
+    expect(screen.getByTestId('room-stage')).toBeInTheDocument();
+  });
+
+  it('the arrow keeps the stream in the mini player, and a tap goes back to it', async () => {
+    const { socket, user } = await watching();
+    const video = document.querySelector('video');
+    // Full, with a queue: leaving the room costs nothing, so it does not ask.
+    socket.receive('viewers', viewers('st_1', 6, 2));
+    await user.click(screen.getByTestId('leave-room'));
     expect(await screen.findByRole('heading', { name: 'Friends' })).toBeInTheDocument();
+    const mini = await screen.findByTestId('mini-player');
+    expect(mini).toHaveTextContent('Game night');
+    expect(mini.querySelector('video')).toBe(video);
+
+    await user.click(within(mini).getByRole('link', { name: /Go to Game night/ }));
+    expect(await screen.findByTestId('stop-watching')).toBeInTheDocument();
+    expect(screen.queryByTestId('mini-player')).not.toBeInTheDocument();
+    expect(document.querySelector('video')).toBe(video);
+    // The same slot on the same socket the whole time.
+    expect(socket.readyState).toBe(1);
+    expect(sentOf(socket, 'slot.request')).toHaveLength(1);
+    expect(sentOf(socket, 'slot.release')).toHaveLength(0);
+  });
+
+  it('X in the mini player asks when others wait, then stops and frees the slot', async () => {
+    const { socket, user } = await watching();
+    socket.receive('viewers', viewers('st_1', 6, 2));
+    await user.click(screen.getByTestId('leave-room'));
+    const mini = await screen.findByTestId('mini-player');
+    await user.click(within(mini).getByRole('button', { name: 'Stop watching' }));
+    const ask = await screen.findByRole('dialog', { name: 'Stop watching?' });
+    expect(ask).toHaveTextContent('2 people waiting');
+    await user.click(within(ask).getByRole('button', { name: 'Stop watching' }));
+    await waitFor(() => expect(screen.queryByTestId('mini-player')).not.toBeInTheDocument());
+    // Nothing else holds the room: its connection closes, which frees the slot.
+    await waitFor(() => expect(socket.readyState).toBe(3));
+  });
+
+  it('a place in line and a slot offered are answered from the mini player', async () => {
+    const { socket, user } = await watching();
+    await user.click(screen.getByTestId('leave-room'));
+    const mini = await screen.findByTestId('mini-player');
+    socket.receive('queue.position', { streamId: 'st_1', position: 2, length: 3 });
+    expect(mini).toHaveTextContent('Number 2 of 3 in line');
+    expect(within(mini).getByRole('button', { name: 'Leave the queue' })).toBeInTheDocument();
+    socket.receive('queue.offer', {
+      streamId: 'st_1',
+      offerId: 'of_1',
+      expiresAt: Date.now() + 30_000,
+    });
+    expect(mini).toHaveTextContent(/Slot free, (30|29) s/);
+    await user.click(within(mini).getByRole('button', { name: 'Watch' }));
+    expect(sentOf(socket, 'queue.accept')).toEqual([{ offerId: 'of_1' }]);
+  });
+
+  it('a stream that ends outside its room says why and closes the mini player', async () => {
+    const { socket, user } = await watching();
+    await user.click(screen.getByTestId('leave-room'));
+    await screen.findByTestId('mini-player');
+    socket.receive('stream.ended', { streamId: 'st_1', reason: 'ended_by_streamer' });
+    expect(await screen.findByText('Bia stopped streaming.')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByTestId('mini-player')).not.toBeInTheDocument());
   });
 
   it('"1 more" switches streams, and asks before leaving one to queue for a full one', async () => {
@@ -722,7 +780,10 @@ describe('Room page layout by capability and width', () => {
       // The page has the screen's height below the top bar and never grows with its content.
       const page = screen.getByTestId('room-body').closest('[data-fill]') as HTMLElement;
       if (width === DESKTOP) {
-        expect(page).toHaveClass('h-[calc(100dvh-var(--header-height)-0.5rem-2px)]', 'min-h-0');
+        expect(page).toHaveClass(
+          'h-[calc(100dvh-var(--header-height)-0.5rem-2px-var(--shell-bottom,0px))]',
+          'min-h-0',
+        );
       } else {
         // On a phone the room is the whole screen, without the app's top bar.
         expect(page).toHaveClass('flex-1', 'min-h-0');

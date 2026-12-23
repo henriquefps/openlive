@@ -268,7 +268,7 @@ export function SettingsScreenFooter({
   );
   if (mode === 'split') {
     return (
-      <div className="sticky bottom-0 -mx-6 mt-auto -mb-5 border-t bg-card/95 px-6 py-3 supports-backdrop-filter:backdrop-blur-sm">
+      <div className="sticky bottom-[var(--shell-bottom,0px)] -mx-6 mt-auto -mb-5 border-t bg-card/95 px-6 py-3 supports-backdrop-filter:backdrop-blur-sm">
         {bar}
       </div>
     );

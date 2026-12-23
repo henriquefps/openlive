@@ -66,7 +66,7 @@ const LOOK: Record<StateScreenProps['kind'], { icon: Icon | null; tone: Tone }> 
 };
 
 /** Nothing more comes from here: the way out is offered. */
-const DEAD_ENDS: ReadonlySet<StateScreenProps['kind']> = new Set([
+export const DEAD_ENDS: ReadonlySet<ScreenKind> = new Set([
   'ended',
   'noPermission',
   'roomExpired',
