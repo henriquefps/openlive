@@ -14,7 +14,7 @@
 //   PLAYWRIGHT_CORE=/path/to/node_modules/playwright-core CHROME=/usr/bin/google-chrome-stable \
 //   [SCREENSHOTS=/some/dir] node apps/web/e2e/voice-navigation.mjs
 
-/* global window */
+/* global window, document */
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -188,10 +188,38 @@ try {
   );
   await stillHeard(bruno, 'back in Hangout');
 
-  // Disconnect from the panel.
-  await panel.getByRole('button', { name: 'Disconnect' }).click();
+  // The sidebar folded: the top bar has the controls, at the narrowest width with a sidebar too.
+  await ana.page.setViewportSize({ width: 768, height: 900 });
+  await ana.page.getByRole('button', { name: 'Toggle the sidebar' }).click();
+  const top = ana.page.getByTestId('voice-connected-header');
+  await top.waitFor();
+  check(!(await panel.isVisible()), 'folded: the panel left the sidebar for the top bar');
+  await top.getByRole('button', { name: 'Mute' }).click();
+  await top.getByRole('button', { name: 'Unmute' }).waitFor();
+  await sleep(1_000);
+  const muted = await inboundEnergy(bruno.page);
+  await sleep(2_000);
+  check((await inboundEnergy(bruno.page)) - muted < 0.0001, 'folded: muted, Bruno hears nothing');
+  await top.getByRole('button', { name: 'Unmute' }).click();
+  await stillHeard(bruno, 'in Hangout with the sidebar folded');
+  await top.getByRole('button', { name: 'Turn camera on' }).click();
+  await top.getByTestId('camera-on-air').waitFor();
+  await waitFor(
+    () =>
+      bruno.page.evaluate(() =>
+        [...document.querySelectorAll('video')].some((v) => v.videoWidth > 0),
+      ),
+    "folded: Bruno sees Ana's camera",
+  );
+  await top.getByRole('button', { name: 'Devices' }).click();
+  await ana.page.getByRole('menu').getByText('Push to talk', { exact: true }).waitFor();
+  await ana.page.keyboard.press('Escape');
+  await shot(ana, 'voice-connected-folded');
+
+  // Disconnect from the top bar.
+  await top.getByRole('button', { name: 'Disconnect' }).click();
   await ana.page.getByTestId('join-voice').waitFor();
-  check(!(await panel.isVisible()), 'disconnect leaves and hides the panel');
+  check(!(await top.isVisible()), 'disconnect leaves and hides the controls');
   await ana.context.close();
 
   // --- Phone ---

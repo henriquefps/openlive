@@ -1064,6 +1064,9 @@ code? }] }` with `outcome` `created`, `kept` (set by a Worker secret, or already
 - Space creation policy (platform setting `spaceCreation`: `admin_only`, the default, or
   `members`). `POST /api/spaces` answers `403 space_creation_restricted` to anyone else;
   `GET /api/me` carries `canCreateSpace`.
+- Rooms of a guest (additive, no protocol bump). `GET /api/me/rooms` → `{ rooms: [{ id, name, kind,
+expiresAt }] }`: the open rooms the caller was let into without belonging to their space (a room
+  invite, a quick room's code), newest first. The space is not named. One D1 read.
 - Platform user management (since 1.5, PLANO.md §6.4.3, §14), every route `403 forbidden` to
   anyone but the platform admin and audited (`platform.user.*`):
   - `GET /api/admin/users?query=&filter=all|no_space|banned|admins&cursor=`: live accounts,

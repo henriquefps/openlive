@@ -3,6 +3,21 @@
 All notable changes to Openlive. The server (Worker and web app) and the helper share one version.
 The wire protocol has its own version, in [docs/PROTOCOL.md](docs/PROTOCOL.md).
 
+## Unreleased
+
+**Changed**
+
+- With the sidebar folded, the top bar has the voice controls: the room, "You're on camera", mute,
+  deafen, the camera, the devices and disconnect.
+- The Spaces page lists the rooms you are a guest in, so the arrow of a single room no longer ends
+  on an empty list.
+- The sign-in page shows the instance's name and icon, when it has them, with its address.
+
+**Fixed**
+
+- With a larger browser font, a window between the phone and the desktop widths had neither the
+  sidebar nor the voice controls.
+
 ## 0.2.0 (2026-12-23)
 
 **Added**

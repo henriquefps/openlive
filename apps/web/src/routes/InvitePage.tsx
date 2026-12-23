@@ -32,7 +32,12 @@ export function InvitePage() {
   const onAccepted = async (result: AcceptResult) => {
     if (result.status === 'pending') return;
     if (result.roomId) {
-      await navigate({ to: '/rooms/$roomId', params: { roomId: result.roomId } });
+      // Back does not return to an invite that is used up.
+      await navigate({
+        to: '/rooms/$roomId',
+        params: { roomId: result.roomId },
+        replace: true,
+      });
       return;
     }
     const me = await queryClient.fetchQuery(meQuery);

@@ -141,6 +141,10 @@
       "slugHint": "Letras minúsculas, números e hífens: {{path}}",
       "submit": "Criar space",
       "restricted": "Neste servidor só o admin da plataforma cria espaços. Peça a um amigo um convite para o dele."
+    },
+    "guestRooms": {
+      "title": "Salas em que você é convidado",
+      "intro": "Você tem acesso só a estas salas, por isso os spaces delas não aparecem na sua lista."
     }
   },
   "space": {
@@ -1607,7 +1611,7 @@
     },
     "identity": {
       "name": "Nome",
-      "nameHint": "O que as pessoas veem no app. Sem um nome, é o endereço, {{host}}.",
+      "nameHint": "O que as pessoas veem no app e antes de entrar aqui, junto do endereço. Sem um nome, é o endereço, {{host}}.",
       "useAddress": "Usar o endereço",
       "icon": "Ícone",
       "iconHint": "Uma imagem PNG, JPEG ou WebP, cortada em um quadrado. Sem uma, é o logo do Openlive.",

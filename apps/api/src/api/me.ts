@@ -8,13 +8,14 @@ import { isAppTokenId, listAppTokens } from '../auth/app-tokens';
 import { listSessions, revokeSession } from '../auth/session';
 import { platformSettings } from '../db/platform';
 import { avatarState } from '../db/avatars';
+import { listGuestRooms, roomRef } from '../db/rooms';
 import { listSpacesOf } from '../db/spaces';
 import { getUser } from '../db/users';
 import { ApiError } from '../errors';
 import { instanceQuota } from '../usage/quota';
 import { adminClaimable } from './admin';
 import { revokeAppAndClose } from './app';
-import { type AppEnv, authenticate, body, requireUser } from './context';
+import { actorOf, allowed, type AppEnv, authenticate, body, requireUser } from './context';
 import { id, name } from './schemas';
 
 export const me = new Hono<AppEnv>();
@@ -62,6 +63,22 @@ me.get('/me', async (c) => {
     },
     /** The viewer brakes 5 and 6 (PLANO 15): settings the player applies, on by default. */
     viewerBrakes: { backgroundPause: settings.backgroundPause, idleCheck: settings.idleCheck },
+  });
+});
+
+/**
+ * GET /api/me/rooms: the rooms the caller is a guest of without seeing their space (a room invite
+ * or a quick room's code), newest first, so they can find the way back in. One D1 read.
+ */
+me.get('/me/rooms', async (c) => {
+  const user = await requireUser(c);
+  const rooms = await listGuestRooms(c.env.DB, user.id);
+  return c.json({
+    rooms: rooms
+      .filter((room) =>
+        allowed(actorOf(user, null, room.spaceId), 'room.view', { room: roomRef(room) }),
+      )
+      .map(({ id, name, kind, expiresAt }) => ({ id, name, kind, expiresAt })),
   });
 });
 

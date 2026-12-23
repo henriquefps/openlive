@@ -88,6 +88,29 @@ describe('POST /api/rooms/join', () => {
     expect((await join(w.outsider, room.code)).body).toMatchObject({ granted: false });
   });
 
+  it("lists the room among the guest's own until it closes, and never for members", async () => {
+    const w = await world();
+    const room = await quickRoom(w);
+    const mine = async (user: string) => (await call('GET', '/me/rooms', user)).body.rooms;
+    expect(await mine(w.outsider)).toEqual([]);
+    await join(w.outsider, room.code);
+    expect(await mine(w.outsider)).toEqual([
+      { id: room.id, name: expect.any(String), kind: 'quick', expiresAt: room.expiresAt },
+    ]);
+    // A member with a grant of their own has the space for that.
+    await env.DB.prepare('INSERT INTO room_access (room_id, user_id, granted_at) VALUES (?, ?, 1)')
+      .bind(room.id, w.member2)
+      .run();
+    expect(await mine(w.member2)).toEqual([]);
+    // Shut out by a manager, then an expired grant.
+    const set = (sql: string) =>
+      env.DB.prepare(`UPDATE room_access SET ${sql} WHERE user_id = ?`).bind(w.outsider).run();
+    await set('can_view = 0');
+    expect(await mine(w.outsider)).toEqual([]);
+    await set('can_view = 1, expires_at = 1');
+    expect(await mine(w.outsider)).toEqual([]);
+  });
+
   it('members enter with their own role and get no grant', async () => {
     const w = await world();
     const room = await quickRoom(w);
