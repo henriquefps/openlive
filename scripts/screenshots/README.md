@@ -46,9 +46,17 @@ OUT=/tmp/shots pnpm screenshots        # somewhere else
 VERBOSE=1 pnpm screenshots             # with the API, web and helper logs
 SERVE=1 pnpm screenshots               # keep the stack up afterwards, until Ctrl+C
 ONLY=rooms pnpm screenshots            # only the room, voice, chat and player shots
+ONLY=phone OUT=/tmp/shots pnpm screenshots   # the room on a phone, state by state (below)
 SHOTS_API_PORT=8803 SHOTS_WEB_PORT=5193 pnpm screenshots   # other ports
 CHROME=/path/to/chrome pnpm screenshots
 ```
+
+`ONLY=phone` (`src/phone.ts`) is for reviewing a change to the room on a phone, not for the gallery:
+it takes some 45 states (watching, typing, the sheets, a full stream, a guest, pt-BR...) at 360 x 800,
+360 x 640 and 800 x 360, light and dark, and logs any control under 44 px, cut text or overflow it
+finds. Always set `OUT`. `PHONE=<regex>`, `SIZES=` and `THEMES=` narrow it. States a real room takes
+long to reach are made by editing the room socket's messages on their way to the page, and the
+keyboard is a stand-in, since headless Chrome has none.
 
 The README header and the GitHub social preview are drawn from `scripts/readme-header.html` and
 `scripts/social-preview.html` with the hfps renderer (`render.mjs`, not in this repository: it

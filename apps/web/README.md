@@ -27,6 +27,10 @@ pnpm --filter @openlive/web dev   # web on http://localhost:5179, /api proxied t
   plus the local `--warning`, and `--player` for the video area, which is black in both themes).
 - Inset layout: the top bar and the sidebar sit on `--background`; every page renders inside one
   `--card` surface (`SidebarInset`). Below 768 px the sidebar is a sheet.
+- The room on a phone is the whole screen, without the top bar (ADR 0059): `usePhoneScreen`
+  (`src/hooks/use-phone.ts`) says when, by width or by the height of a phone turned sideways, and
+  `useKeyboard` how much is left above the keyboard. Its sheets are `BottomSheet`; its parts are
+  `src/routes/room/Phone*.tsx`, `src/player/PhoneControls.tsx` and `src/voice/VoiceDock.tsx`.
 - Theme: Light, Dark or System (`src/theme/theme.ts`). System follows `prefers-color-scheme`; a
   `light` or `dark` class on `<html>` overrides it. The choice is saved in `localStorage`.
 - Palette: Olive (default), Blue, Violet, Rose or Graphite, a second axis next to the theme
@@ -56,5 +60,8 @@ Before calling a screen done, check 390, 1024, 1280 and 1440 px in light and dar
 ```sh
 pnpm exec vite build --mode development && pnpm preview   # http://localhost:5179
 ```
+
+For the room, also 360 x 800, 360 x 640 and 800 x 360 in every state: `ONLY=phone pnpm screenshots`
+([scripts/screenshots](../../scripts/screenshots/README.md)).
 
 Screenshots go to `apps/web/screenshots/` (git-ignored).

@@ -39,11 +39,22 @@ import { useProfileLanguage } from '../i18n/use-profile-language.ts';
 import { useTutorialScreen } from '../tutorial/context.ts';
 import { TutorialProvider } from '../tutorial/TutorialProvider.tsx';
 import { useIsMobile } from '../hooks/use-mobile.ts';
+import { useKeyboard } from '../hooks/use-phone.ts';
+import { useFullPage } from '../components/full-page.ts';
+import { cn } from '@/lib/utils';
 import { VoiceConnected } from '../voice/VoiceConnected.tsx';
 import { VoiceSessionProvider } from '../voice/VoiceSessionProvider.tsx';
 import { VoiceGlobalShortcuts } from '../voice/VoiceGlobalShortcuts.tsx';
 import { VoiceSinkRouting } from '../voice/VoiceSinkRouting.tsx';
 import { HubNotices, NoticeProvider } from '../notices/AppNotices.tsx';
+
+/** Where the toasts go in the phone's room. */
+const UNDER_THE_VIDEO = {
+  position: 'top-center',
+  offset: { top: 56 },
+  // Set by the room (RoomView.tsx): under the video, or under the header.
+  mobileOffset: { top: 'var(--phone-toast-top, 4rem)' },
+} as const;
 
 // Inset layout (hfps-app-ui "Surfaces"): the top bar and the sidebar sit on --background, and all
 // content is one raised --card surface (SidebarInset). Below 768 px the sidebar is a sheet. The
@@ -54,46 +65,66 @@ export function RootLayout() {
   const { t } = useTranslation();
   useProfileLanguage();
   const mobile = useIsMobile();
+  // The room on a phone is the whole screen: no top bar, sidebar or card around it. Above an open
+  // keyboard it takes what is left, which the iPhone does not do by itself.
+  const fullPage = useFullPage();
+  const keyboard = useKeyboard();
   return (
     <TooltipProvider delayDuration={300}>
       <VoiceSessionProvider>
         <NoticeProvider>
           <TutorialProvider>
-            <SidebarProvider className="flex-col">
+            <SidebarProvider className="flex-col pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] max-md:pb-[env(safe-area-inset-bottom)]">
               <a
                 href="#content"
                 className="sr-only rounded-md bg-card px-3 py-2 text-sm focus-visible:not-sr-only focus-visible:absolute focus-visible:top-2 focus-visible:left-2 focus-visible:z-50 focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 {t('app.skipToContent')}
               </a>
-              <TopBar />
-              <div className="flex flex-1">
+              <TopBar hidden={fullPage} />
+              <div className={cn('flex flex-1', fullPage && '*:data-[slot=sidebar]:hidden')}>
                 <AppSidebar />
                 <SidebarInset
                   id="content"
                   tabIndex={-1}
-                  className="m-2 mt-0 min-w-0 rounded-xl border bg-card shadow-xs outline-none md:peer-data-[variant=inset]:mt-0 md:peer-data-[variant=inset]:shadow-xs"
+                  className={
+                    fullPage
+                      ? 'fixed inset-x-0 top-0 z-30 m-0! h-dvh min-w-0 rounded-none! bg-background shadow-none! outline-none'
+                      : 'm-2 mt-0 min-w-0 rounded-xl border bg-card shadow-xs outline-none md:peer-data-[variant=inset]:mt-0 md:peer-data-[variant=inset]:shadow-xs'
+                  }
+                  style={
+                    fullPage && keyboard
+                      ? { top: keyboard.top, height: keyboard.height }
+                      : undefined
+                  }
                 >
-                  <QuotaBanner />
+                  {!(fullPage && keyboard) && <QuotaBanner />}
                   <Outlet />
-                  <ShellBottomBars show={mobile} />
+                  <ShellBottomBars show={mobile && !fullPage} />
                 </SidebarInset>
               </div>
             </SidebarProvider>
           </TutorialProvider>
         </NoticeProvider>
       </VoiceSessionProvider>
-      <Toaster />
+      {/* In the phone's room, under the video: the message field and the voice row stay free. */}
+      <Toaster {...(fullPage ? UNDER_THE_VIDEO : {})} />
     </TooltipProvider>
   );
 }
 
-function TopBar() {
+function TopBar({ hidden }: { hidden: boolean }) {
   const { t } = useTranslation();
   const me = useQuery(meQuery);
   useTutorialScreen('topbar', Boolean(me.data));
   return (
-    <header className="sticky top-0 z-20 flex h-(--header-height) shrink-0 items-center gap-2 bg-background px-2 md:px-4">
+    <header
+      className={cn(
+        'sticky top-0 z-20 flex h-(--header-height) shrink-0 items-center gap-2 bg-background px-2 md:px-4',
+        // The notices below stay mounted.
+        hidden && 'hidden',
+      )}
+    >
       <SidebarTrigger label={t('app.sidebar.toggle')} />
       <Link
         to="/"
@@ -153,6 +184,7 @@ function adminNav(me: Me | null | undefined) {
 function AppSidebar() {
   const { t } = useTranslation();
   const { setOpenMobile, isMobile } = useSidebar();
+  const fullPage = useFullPage();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const me = useQuery(meQuery);
   const unread = useTotalUnread();
@@ -208,7 +240,8 @@ function AppSidebar() {
         </SidebarGroup>
         <SidebarRooms pathname={pathname} onNavigate={() => setOpenMobile(false)} />
       </SidebarContent>
-      {!isMobile && (
+      {/* The phone's room has its own voice row. */}
+      {!isMobile && !fullPage && (
         <SidebarFooter className="empty:hidden">
           <VoiceConnected variant="sidebar" />
         </SidebarFooter>

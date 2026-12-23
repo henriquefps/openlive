@@ -8,27 +8,24 @@ import type { Quality } from './hooks.ts';
 import type { Layer } from '@openlive/client';
 import type { StatsSample } from '@openlive/client';
 
-/**
- * "Stats for nerds" (PLANO 16): the last getStats() sample over the video, and the screen's side
- * (PLANO-120FPS.md §4): its refresh rate, the frames it presents, and a hint when the screen is
- * slower than the stream.
- */
-export function StatsOverlay({
-  sample,
-  layer,
-  quality,
-  ttffMs,
-  display,
-  onClose,
-}: {
+/** What the numbers come from. */
+export interface StatsProps {
   sample: StatsSample | null;
   layer: Layer | undefined;
   quality: Quality;
   /** Click → first frame (ttff.ts), once measured. */
   ttffMs: number | null;
   display: DisplayCadence;
-  onClose: () => void;
-}) {
+}
+
+/** Each number with its label: over the video here, rows of the quality sheet on a phone. */
+export function useStatsRows({
+  sample,
+  layer,
+  quality,
+  ttffMs,
+  display,
+}: StatsProps): [string, string][] {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
   const number = (value: number | null, digits = 0) =>
@@ -37,7 +34,7 @@ export function StatsOverlay({
       : new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(value);
   const ms = (value: number | null) =>
     value === null ? '–' : t('player.stats.ms', { value: number(value, 1) });
-  const rows: [string, string][] = sample
+  return sample
     ? [
         [
           t('player.stats.resolution'),
@@ -95,6 +92,17 @@ export function StatsOverlay({
         ],
       ]
     : [];
+}
+
+/**
+ * "Stats for nerds" (PLANO 16): the last getStats() sample over the video, and the screen's side
+ * (PLANO-120FPS.md §4): its refresh rate, the frames it presents, and a hint when the screen is
+ * slower than the stream.
+ */
+export function StatsOverlay({ onClose, ...numbers }: StatsProps & { onClose: () => void }) {
+  const { t } = useTranslation();
+  const { sample, display } = numbers;
+  const rows = useStatsRows(numbers);
   const limitHz = sample ? screenLimit(sample.fps, display.screenHz) : null;
   return (
     <div

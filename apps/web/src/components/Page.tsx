@@ -32,6 +32,8 @@ export function Page({
   fill = false,
   titleRef,
   bodyClassName,
+  phoneHeader,
+  bodyRef,
   children,
 }: {
   title: string;
@@ -45,50 +47,70 @@ export function Page({
   titleRef?: Ref<HTMLHeadingElement>;
   /** Extra classes for the body (a master-detail page drops the padding). */
   bodyClassName?: string;
+  /**
+   * The room on a phone: the page is the whole screen (full-page.ts) and this is its header (null
+   * while the video is at the top). The body keeps its place in the tree, so a phone turned or a
+   * window resized does not reconnect the stream.
+   */
+  phoneHeader?: ReactNode;
+  bodyRef?: Ref<HTMLDivElement>;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
   const parent = breadcrumbs && parentOf(breadcrumbs);
+  const phone = phoneHeader !== undefined;
   return (
     <div
       className={cn(
         'flex flex-1 flex-col',
         // The inset card's bottom margin (0.5rem) and its border (2px) are outside the page.
-        fill && 'h-[calc(100dvh-var(--header-height)-0.5rem-2px)] min-h-0 flex-none',
+        fill &&
+          (phone
+            ? 'min-h-0'
+            : 'h-[calc(100dvh-var(--header-height)-0.5rem-2px)] min-h-0 flex-none'),
       )}
       data-fill={fill ? 'true' : undefined}
     >
-      <header className="flex shrink-0 flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b px-4 py-4 md:px-6">
-        <div className="flex min-w-0 flex-col gap-1">
-          {breadcrumbs && <PageBreadcrumb trail={breadcrumbs} />}
-          <div className="flex min-w-0 items-center gap-1">
-            {parent?.link && (
-              // Below 768 px the collapsed breadcrumb ("← Parent") is the back control.
-              <Button variant="ghost" size="icon" className="-ml-2 hidden md:inline-flex" asChild>
-                <Link {...parent.link} activeOptions={ANCESTOR} aria-label={backLabel(t, parent)}>
-                  <ArrowLeftIcon />
-                </Link>
-              </Button>
-            )}
-            <h1
-              ref={titleRef}
-              tabIndex={titleRef ? -1 : undefined}
-              className="min-w-0 truncate text-lg font-semibold outline-none"
-            >
-              {title}
-            </h1>
-            {titleActions && (
-              <div className="ml-1 flex shrink-0 items-center gap-1">{titleActions}</div>
-            )}
+      {phone ? (
+        phoneHeader
+      ) : (
+        <header className="flex shrink-0 flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b px-4 py-4 md:px-6">
+          <div className="flex min-w-0 flex-col gap-1">
+            {breadcrumbs && <PageBreadcrumb trail={breadcrumbs} />}
+            <div className="flex min-w-0 items-center gap-1">
+              {parent?.link && (
+                // Below 768 px the collapsed breadcrumb ("← Parent") is the back control.
+                <Button variant="ghost" size="icon" className="-ml-2 hidden md:inline-flex" asChild>
+                  <Link {...parent.link} activeOptions={ANCESTOR} aria-label={backLabel(t, parent)}>
+                    <ArrowLeftIcon />
+                  </Link>
+                </Button>
+              )}
+              <h1
+                ref={titleRef}
+                tabIndex={titleRef ? -1 : undefined}
+                className="min-w-0 truncate text-lg font-semibold outline-none"
+              >
+                {title}
+              </h1>
+              {titleActions && (
+                <div className="ml-1 flex shrink-0 items-center gap-1">{titleActions}</div>
+              )}
+            </div>
+            {description && <p className="text-[0.9375rem] text-muted-foreground">{description}</p>}
           </div>
-          {description && <p className="text-[0.9375rem] text-muted-foreground">{description}</p>}
-        </div>
-        {actions}
-      </header>
+          {actions}
+        </header>
+      )}
       <div
+        ref={bodyRef}
         className={cn(
-          'flex flex-1 flex-col gap-6 px-4 py-4 md:px-6 md:py-6',
-          fill && 'min-h-0 gap-3 overflow-hidden pb-3 md:pb-4',
+          phone
+            ? 'flex min-h-0 flex-1 flex-col overflow-hidden'
+            : cn(
+                'flex flex-1 flex-col gap-6 px-4 py-4 md:px-6 md:py-6',
+                fill && 'min-h-0 gap-3 overflow-hidden pb-3 md:pb-4',
+              ),
           bodyClassName,
         )}
       >

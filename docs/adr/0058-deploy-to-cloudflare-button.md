@@ -1,6 +1,6 @@
 # 0058. Deploy to Cloudflare button: root config, provider credentials sealed in D1
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-19
 - Source: task "Deploy to Cloudflare button" (2026-12-19); PLANO-OPEN-SOURCE.md §2.2
 

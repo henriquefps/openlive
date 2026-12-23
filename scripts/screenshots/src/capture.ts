@@ -20,7 +20,7 @@ const THEMES: Theme[] = ['light', 'dark'];
 const DESKTOP = { width: 1440, height: 900 };
 const MOBILE = { width: 390, height: 844 };
 
-interface Options {
+export interface Options {
   out: string;
   /** Whether streams can go live (dev Realtime credentials); without it, no room or player. */
   live: boolean;
@@ -29,10 +29,8 @@ interface Options {
   goLiveSource: string;
 }
 
-export async function capture({ out, live, assets, goLiveSource }: Options): Promise<void> {
-  rmSync(out, { recursive: true, force: true });
-  mkdirSync(out, { recursive: true });
-  const browser = await chromium.launch({
+export const launch = () =>
+  chromium.launch({
     executablePath: process.env['CHROME'] ?? '/usr/bin/google-chrome-stable',
     headless: true,
     args: [
@@ -43,6 +41,11 @@ export async function capture({ out, live, assets, goLiveSource }: Options): Pro
       '--use-fake-ui-for-media-stream',
     ],
   });
+
+export async function capture({ out, live, assets, goLiveSource }: Options): Promise<void> {
+  rmSync(out, { recursive: true, force: true });
+  mkdirSync(out, { recursive: true });
+  const browser = await launch();
   const cams = new Map<UserKey, string>();
   for (const user of Object.keys(USERS) as UserKey[]) {
     cams.set(user, await camDataUrl(assets.cam[user]));
@@ -260,18 +263,14 @@ export async function capture({ out, live, assets, goLiveSource }: Options): Pro
       await page.context().close();
       contexts.delete(`carla-${theme}-false`);
 
-      // The same on a phone: the stage, the voice bar at the bottom, the chat as a sheet.
+      // The same on a phone: the stream, the people, the chat and the voice bar in one column.
       const mobile = await as('carla', theme, true);
       await mobile.goto(WEB + roomPath('movie-night'));
       await mobile.locator('[data-rtc="connected"]').waitFor({ timeout: 30_000 });
       await joinVoice(mobile, true);
       await waitForThumbnails(mobile, 1);
-      await waitForCameras(mobile, 3);
+      await waitForCameras(mobile, 4);
       await shot(mobile, 'room', theme, { mobile: true });
-      await mobile.getByTestId('chat-toggle').click();
-      await mobile.getByRole('dialog', { name: 'Chat' }).waitFor();
-      await shot(mobile, 'room-chat-sheet', theme, { mobile: true });
-      await mobile.keyboard.press('Escape');
       await mobile.getByRole('button', { name: /^Watch Bruno.* stream$/ }).click();
       await mobile.locator('[data-ttff-ms]').waitFor({ timeout: 20_000 });
       await sleep(3_000);
@@ -336,7 +335,7 @@ export async function capture({ out, live, assets, goLiveSource }: Options): Pro
 }
 
 /** Joins the voice of the open room (and, with `camera`, turns the camera on). */
-async function joinVoice(page: Page, camera = false): Promise<void> {
+export async function joinVoice(page: Page, camera = false): Promise<void> {
   await page.getByRole('button', { name: 'Join voice' }).first().click();
   await page
     .locator('[data-testid^="voice-connected-"][data-phase="joined"]')
@@ -356,19 +355,19 @@ async function joinVoice(page: Page, camera = false): Promise<void> {
 }
 
 /** Opens `slug` in `page` and joins its voice, with the camera on or not. */
-async function inVoice(page: Page, slug: string, camera: boolean): Promise<void> {
+export async function inVoice(page: Page, slug: string, camera: boolean): Promise<void> {
   await page.goto(`${WEB}/s/friends/r/${slug}`);
   await page.locator('[data-rtc="connected"]').waitFor({ timeout: 30_000 });
   await joinVoice(page, camera);
 }
 
 /** Makes the person of `page` audible (a steady tone) or silent, without muting them. */
-async function speak(page: Page, on: boolean): Promise<void> {
+export async function speak(page: Page, on: boolean): Promise<void> {
   await page.evaluate((v) => (window as unknown as ShotsWindow).__shotsSpeak?.(v), on);
 }
 
 /** Sends a chat message in the open room (desktop: the chat panel is open by default). */
-async function say(page: Page, text: string): Promise<void> {
+export async function say(page: Page, text: string): Promise<void> {
   const box = page.getByRole('combobox', { name: 'Message' });
   await box.fill(text);
   await box.press('Enter');
@@ -376,7 +375,7 @@ async function say(page: Page, text: string): Promise<void> {
 }
 
 /** Waits until `count` cameras (the own one included) play in the tiles. */
-async function waitForCameras(page: Page, count: number): Promise<void> {
+export async function waitForCameras(page: Page, count: number): Promise<void> {
   const ok = await page
     .waitForFunction(
       (n) =>
@@ -394,7 +393,7 @@ async function waitForCameras(page: Page, count: number): Promise<void> {
 }
 
 /** Waits until the speaking ring is on `userId`'s tile. */
-async function waitForSpeaking(page: Page, userId: string): Promise<void> {
+export async function waitForSpeaking(page: Page, userId: string): Promise<void> {
   const ok = await page
     .locator(`[data-voice-tile="${userId}"][data-speaking="true"]`)
     .first()
@@ -405,7 +404,7 @@ async function waitForSpeaking(page: Page, userId: string): Promise<void> {
 }
 
 /** Waits until the profile photos on the page have loaded. */
-async function waitForAvatars(page: Page): Promise<void> {
+export async function waitForAvatars(page: Page): Promise<void> {
   await page
     .waitForFunction(
       () =>
@@ -427,7 +426,7 @@ interface ShotsWindow {
  * getUserMedia answers with a canvas drawing `cam` (a data URL) with a slow zoom and pan, and a
  * tone that stays silent until __shotsSpeak(true). Self-contained: Playwright sends its source.
  */
-function fakeMedia(cam: string): void {
+export function fakeMedia(cam: string): void {
   const devices = navigator.mediaDevices as MediaDevices | undefined;
   if (!devices) return;
   const original = devices.getUserMedia.bind(devices);
@@ -505,13 +504,13 @@ function fakeMedia(cam: string): void {
 }
 
 /** Waits for fonts, pending images and a quiet network, so nothing is half-drawn. */
-async function settle(page: Page): Promise<void> {
+export async function settle(page: Page): Promise<void> {
   await page.evaluate(() => document.fonts.ready);
   await page.waitForLoadState('networkidle', { timeout: 3_000 }).catch(() => undefined);
   await sleep(400);
 }
 
-async function waitForThumbnails(page: Page, count: number): Promise<void> {
+export async function waitForThumbnails(page: Page, count: number): Promise<void> {
   const images = page.locator('img[src*="/thumbnail"]');
   for (let i = 0; i < 60; i++) {
     const loaded = await images.evaluateAll(
@@ -524,7 +523,7 @@ async function waitForThumbnails(page: Page, count: number): Promise<void> {
 }
 
 /** Palette PNG (256 colours, dithered): a fraction of the size, no visible loss for UI shots. */
-async function optimize(raw: Buffer, file: string): Promise<void> {
+export async function optimize(raw: Buffer, file: string): Promise<void> {
   await sharp(raw)
     .png({ palette: true, quality: 90, effort: 10, compressionLevel: 9 })
     .toFile(file);
