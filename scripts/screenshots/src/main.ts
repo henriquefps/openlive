@@ -5,6 +5,7 @@
 import { join, resolve } from 'node:path';
 import { loadAssets } from './assets.ts';
 import { capture } from './capture.ts';
+import { capturePhone } from './phone.ts';
 import { buildHelper, pairHelper, runHelper, testStream } from './helpers.ts';
 import { seed } from './seed.ts';
 import { log, startStack, stopAll, tempDir } from './stack.ts';
@@ -35,7 +36,13 @@ try {
     testStream(bruno, seeded.rooms.movies, '1080p60', assets.stream.movie, GO_LIVE_SOURCE);
     runHelper(await pairHelper(bin, 'ana', 'ana-desktop'), assets.stream.game, GO_LIVE_SOURCE);
   }
-  await capture({ out, live: stack.live, assets, goLiveSource: GO_LIVE_SOURCE });
+  // ONLY=phone: the room on a phone, state by state (phone.ts); ONLY=nothing with SERVE=1 leaves
+  // the stack for a run of your own.
+  const only = process.env['ONLY'];
+  if (only === 'phone') await capturePhone({ out, assets });
+  else if (only !== 'nothing') {
+    await capture({ out, live: stack.live, assets, goLiveSource: GO_LIVE_SOURCE });
+  }
   if (assets.provisional.length) {
     log(`made with PROVISIONAL stand-ins: ${assets.provisional.join(', ')}`);
   }

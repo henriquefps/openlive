@@ -3,6 +3,7 @@ import {
   ArrowCircleUpIcon,
   EyeSlashIcon,
   HourglassIcon,
+  HourglassMediumIcon,
   LockIcon,
   PauseIcon,
   PlugsIcon,
@@ -38,7 +39,16 @@ export interface StateScreenProps {
   onAccept: () => void;
   /** "Back to the room" and similar, where the screen is a dead end. */
   exit?: ReactNode;
+  /**
+   * The phone's room: sized by its words, not by the video, so nothing is cut; over the stream's
+   * last picture while it connects.
+   */
+  phone?: { poster: string | undefined };
 }
+
+/** The buttons of a phone's state: side by side when they fit, else stacked at one width. */
+export const STATE_BUTTONS =
+  'mt-1 flex max-w-72 flex-wrap justify-center gap-2 *:h-auto *:min-h-11 *:flex-1 *:px-4 *:text-[0.9375rem] *:data-[variant=outline]:border-player-foreground/35 *:data-[variant=outline]:bg-player-foreground/10';
 
 type Tone = 'neutral' | 'warning' | 'destructive';
 
@@ -55,6 +65,15 @@ const LOOK: Record<StateScreenProps['kind'], { icon: Icon | null; tone: Tone }> 
   full: { icon: UsersIcon, tone: 'warning' },
 };
 
+/** Nothing more comes from here: the way out is offered. */
+const DEAD_ENDS: ReadonlySet<StateScreenProps['kind']> = new Set([
+  'ended',
+  'noPermission',
+  'roomExpired',
+  'helperOffline',
+  'helperOutdated',
+]);
+
 const TONE_CLASS: Record<Tone, string> = {
   neutral: 'text-player-foreground/70',
   warning: 'text-warning',
@@ -66,6 +85,7 @@ export function StateScreen(props: StateScreenProps) {
   const { t } = useTranslation();
   const { kind, streamerName: name } = props;
   const { icon: StateIcon, tone } = LOOK[kind];
+  const { phone } = props;
   const title = t(`player.screen.${kind}.title`, { name });
   let description: string = t(`player.screen.${kind}.description`, { name });
   if (kind === 'paused' && props.pauseReason === 'source_hidden') {
@@ -75,6 +95,7 @@ export function StateScreen(props: StateScreenProps) {
     description = t(`player.endReason.${props.endedReason}`, { name });
   }
 
+  if (phone) return <PhoneState {...props} title={title} description={description} phone={phone} />;
   return (
     <div
       role="status"
@@ -103,14 +124,135 @@ export function StateScreen(props: StateScreenProps) {
             {t('player.retryNow')}
           </Button>
         )}
-        {(kind === 'ended' ||
-          kind === 'noPermission' ||
-          kind === 'roomExpired' ||
-          kind === 'helperOffline' ||
-          kind === 'helperOutdated') &&
-          props.exit && <div className="mt-1">{props.exit}</div>}
+        {DEAD_ENDS.has(kind) && props.exit && <div className="mt-1">{props.exit}</div>}
       </div>
     </div>
+  );
+}
+
+function PhoneState({
+  kind,
+  title,
+  description,
+  phone,
+  access,
+  viewers,
+  exit,
+  onRetry,
+  onJoinQueue,
+  onLeaveQueue,
+  onAccept,
+}: StateScreenProps & {
+  title: string;
+  description: string;
+  phone: { poster: string | undefined };
+}) {
+  const { t } = useTranslation();
+  const { icon: Look } = LOOK[kind];
+  const queue = access?.kind === 'full' ? access.queue : null;
+  const offer = kind === 'full' && access?.kind === 'offer' ? access : null;
+  const waiting = queue !== null && queue !== 'joining' ? queue : null;
+  const connecting = kind === 'connecting' || kind === 'reconnecting';
+  const queueState =
+    kind !== 'full'
+      ? undefined
+      : offer
+        ? 'offer'
+        : queue === 'joining'
+          ? queue
+          : waiting
+            ? 'waiting'
+            : 'none';
+  const StateIcon = offer ? null : waiting ? HourglassMediumIcon : Look;
+  const slots = viewers ? t('room.phone.slotsTaken', viewers) : null;
+  const text =
+    kind !== 'full'
+      ? description
+      : waiting
+        ? slots
+        : [slots, t('player.queue.joinHint')].filter(Boolean).join('. ');
+  return (
+    <div
+      role="status"
+      data-screen={kind}
+      data-queue={queueState}
+      className="relative flex min-h-full w-full flex-1 flex-col items-center justify-center bg-player px-5 py-3 text-center"
+    >
+      {connecting && phone.poster && (
+        <img
+          src={phone.poster}
+          alt=""
+          className="absolute inset-0 size-full object-contain opacity-25"
+        />
+      )}
+      <div className="relative flex w-full flex-col items-center gap-1.5">
+        {connecting || queue === 'joining' ? (
+          <Spinner aria-hidden className="size-7 text-player-foreground/80" />
+        ) : (
+          StateIcon && <StateIcon aria-hidden className="size-7" />
+        )}
+        {/* Clear of the two buttons in the corners. */}
+        <h3 className="max-w-[calc(100%-4.5rem)] text-base leading-tight font-semibold">
+          {offer
+            ? t('player.queue.offer')
+            : waiting
+              ? t('player.queue.position', waiting)
+              : queue === 'joining'
+                ? t('player.queue.joining')
+                : title}
+        </h3>
+        {offer ? (
+          <OfferLeft expiresAt={offer.expiresAt} />
+        ) : (
+          text && <p className="text-[0.8125rem] leading-snug text-player-foreground/80">{text}</p>
+        )}
+        {offer ? (
+          <div className={STATE_BUTTONS}>
+            <Button onClick={onAccept}>{t('player.queue.accept')}</Button>
+            <Button variant="outline" onClick={onLeaveQueue}>
+              {t('player.queue.decline')}
+            </Button>
+          </div>
+        ) : kind === 'full' ? (
+          queue !== 'joining' && (
+            <div className={STATE_BUTTONS}>
+              {waiting ? (
+                <Button variant="outline" onClick={onLeaveQueue}>
+                  {t('player.queue.leave')}
+                </Button>
+              ) : (
+                <Button onClick={onJoinQueue}>{t('player.queue.join')}</Button>
+              )}
+            </div>
+          )
+        ) : kind === 'reconnecting' ? (
+          <div className={STATE_BUTTONS}>
+            <Button variant="outline" onClick={onRetry}>
+              {t('player.retryNow')}
+            </Button>
+          </div>
+        ) : (
+          DEAD_ENDS.has(kind) && exit && <div className={STATE_BUTTONS}>{exit}</div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function OfferLeft({ expiresAt }: { expiresAt: number }) {
+  const { t } = useTranslation();
+  const left = Math.max(0, expiresAt - useNow(250));
+  const text = t('player.queue.offerLeft', { seconds: Math.ceil(left / 1000) });
+  return (
+    <>
+      <p className="text-[0.8125rem] text-player-foreground/80 tabular-nums">{text}</p>
+      <Progress
+        value={(left / OFFER_MS) * 100}
+        tone="warning"
+        className="max-w-45"
+        aria-label={text}
+      />
+    </>
   );
 }
 

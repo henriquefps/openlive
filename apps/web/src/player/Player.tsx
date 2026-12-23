@@ -3,6 +3,7 @@ import {
   ArrowsInIcon,
   ArrowsOutIcon,
   ChartBarIcon,
+  CellSignalLowIcon,
   CursorClickIcon,
   GearSixIcon,
   PictureInPictureIcon,
@@ -17,7 +18,9 @@ import type { PauseReason, PointerStyle, StreamEndReason } from '@openlive/proto
 import {
   type KeyboardEvent,
   type MouseEvent,
+  type PointerEvent,
   type ReactNode,
+  type RefObject,
   useCallback,
   useEffect,
   useRef,
@@ -37,6 +40,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Slider } from '@/components/ui/slider';
 import { cn } from '@/lib/utils';
+import { KEEP_VISIBLE } from '../components/BottomSheet.tsx';
 import { elementPercent, framePoint } from '../pointer/geometry.ts';
 import { PingIndicator } from '../pointer/PingIndicator.tsx';
 import { pointerStyle } from '../pointer/style.ts';
@@ -52,6 +56,7 @@ import {
 } from './hooks.ts';
 import { type ScreenInput, screenFor, VIDEO_SCREENS } from '@openlive/client';
 import type { Layer, PlayerSource, Rid } from '@openlive/client';
+import { PhoneControls, QualitySheet } from './PhoneControls.tsx';
 import { StateScreen } from './StateScreen.tsx';
 import { StatsOverlay } from './StatsOverlay.tsx';
 import { useViewerMetrics, type WatchStart } from './metrics.ts';
@@ -87,6 +92,29 @@ export interface PlayerProps {
    * one (x and y 0..1 over the frame) and says whether it went out (false: rate limit).
    */
   pointer?: { onPing: (x: number, y: number, style: PointerStyle) => boolean } | null;
+  /** The phone's room (routes/room): its own controls, sized for a thumb. */
+  phone?: PhonePlayer | undefined;
+}
+
+export interface PhonePlayer {
+  /** Sideways or fullscreen: the player takes the height it is given. */
+  wide: boolean;
+  /** Over the picture at the top: who streams and in which room (sideways). */
+  heading: ReactNode;
+  /** The arrow that leaves the room (upright). */
+  back: ReactNode;
+  /** Buttons beside the X: the other streams, the chat (sideways). */
+  actions: ReactNode;
+  /** The microphone, the camera and the voice options (sideways). */
+  voice: ReactNode;
+  /** The X; null while a slot is offered ("Not now" says no). */
+  onStop: (() => void) | null;
+  /** The stream's last picture, under "Connecting". */
+  poster: string | undefined;
+  /** "Still watching?", over everything. */
+  question: ReactNode;
+  /** While typing: a lower picture, so the chat keeps its lines. */
+  height: string | undefined;
 }
 
 const HIDE_CONTROLS_MS = 3_000;
@@ -94,6 +122,13 @@ const HIDE_CONTROLS_MS = 3_000;
 export const PING_SHOW_MS = 2_000;
 /** Arrow keys move the keyboard click target by this much of the frame (Shift: a fifth). */
 const PING_KEY_STEP = 0.05;
+
+/** The page as the fullscreen element: the phone's room, not the player alone. */
+const pageRef: RefObject<HTMLElement | null> = {
+  get current() {
+    return document.documentElement;
+  },
+};
 
 interface PingMark {
   id: number;
@@ -107,7 +142,7 @@ interface PingMark {
  * of its own for every state. Transport-agnostic: it plays `stream` and talks to `source`.
  */
 export default function Player(props: PlayerProps) {
-  const { stream, source, streamer, hasAudio, theater, onTheaterChange } = props;
+  const { stream, source, streamer, hasAudio, theater, onTheaterChange, phone } = props;
   const { t } = useTranslation();
   const keyHintId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -118,6 +153,8 @@ export default function Player(props: PlayerProps) {
   const [firstFrame, setFirstFrame] = useState(false);
   const [quality, setQuality] = useState<Quality>('auto');
   const [statsOpen, setStatsOpen] = useState(false);
+  // The phone's sheet: the quality, and the stats behind it.
+  const [qualityOpen, setQualityOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [controlsShown, setControlsShown] = useState(true);
   const [autoplayBlocked, setAutoplayBlocked] = useState(false);
@@ -151,7 +188,7 @@ export default function Player(props: PlayerProps) {
     fullscreen,
     toggle: toggleFullscreen,
     supported: fullscreenSupported,
-  } = useFullscreen(rootRef, videoRef);
+  } = useFullscreen(phone ? pageRef : rootRef, videoRef);
 
   // A new connect or retry must show a frame again before the player says "live".
   const [epoch, setEpoch] = useState({ kind: snapshot.state.kind, source });
@@ -447,9 +484,27 @@ export default function Player(props: PlayerProps) {
   );
   const controlsVisible = controlsShown || menuOpen || !playing;
 
+  // A tap that only brings the phone's controls back must not press the one that appears under it.
+  const swallowClick = useRef(false);
+  const onPointerDown = (event: PointerEvent) => {
+    const target = event.target as HTMLElement;
+    // React also brings here what happens in the sheets this opens.
+    if (!rootRef.current?.contains(target)) return;
+    swallowClick.current =
+      phone !== undefined && !controlsVisible && !clickMode && target.closest('button') === null;
+    reveal();
+  };
+  const onClickCapture = (event: MouseEvent) => {
+    if (!swallowClick.current || event.detail === 0) return;
+    swallowClick.current = false;
+    event.preventDefault();
+    event.stopPropagation();
+  };
+
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     const target = event.target as HTMLElement;
+    if (!rootRef.current?.contains(target)) return;
     const onSlider = target.closest('[role="slider"]') !== null;
     const inMenu = target.closest('[role="menu"]') !== null;
     if (inMenu) return;
@@ -519,22 +574,36 @@ export default function Player(props: PlayerProps) {
       data-fullscreen={fullscreen || undefined}
       onKeyDown={onKeyDown}
       onPointerMove={reveal}
-      onPointerDown={reveal}
+      onPointerDown={onPointerDown}
+      onClickCapture={onClickCapture}
       onFocus={reveal}
       className={cn(
         // `dark` scopes the dark tokens: the video area is black in both themes (PLANO 10).
         'dark group/player relative isolate w-full overflow-hidden bg-player text-player-foreground outline-none select-none',
         'focus-visible:ring-3 focus-visible:ring-ring/50',
-        fullscreen ? 'h-full' : 'aspect-video rounded-xl',
+        phone
+          ? phone.wide
+            ? 'flex min-h-0 flex-1 flex-col'
+            : // A state (queue offer, ended...) or larger letters may need more than 16:9.
+              'flex min-h-[56.25vw] shrink-0 flex-col'
+          : fullscreen
+            ? 'h-full'
+            : 'aspect-video rounded-xl',
         // A state screen (queue offer, ended...) needs more room than 16:9 gives on a phone.
-        !playing && !fullscreen && 'min-h-80',
-        theater && !fullscreen && 'max-h-[calc(100dvh-8rem)]',
+        !phone && !playing && !fullscreen && 'min-h-80',
+        !phone && theater && !fullscreen && 'max-h-[calc(100dvh-8rem)]',
         playing && !controlsVisible && 'cursor-none',
       )}
+      {...(phone
+        ? {
+            [KEEP_VISIBLE]: phone.wide ? undefined : '',
+            ...(phone.height ? { style: { minHeight: 0, height: phone.height } } : {}),
+          }
+        : {})}
     >
       <video
         ref={videoRef}
-        className="size-full object-contain"
+        className={cn('size-full object-contain', phone && 'absolute inset-0')}
         playsInline
         autoPlay
         muted
@@ -579,7 +648,7 @@ export default function Player(props: PlayerProps) {
         </div>
       )}
 
-      {!playing && (
+      {!playing && !phone?.question && (
         <StateScreen
           kind={kind as Exclude<typeof kind, 'live' | 'unstable'>}
           streamerName={streamer.name}
@@ -595,10 +664,24 @@ export default function Player(props: PlayerProps) {
           onLeaveQueue={props.onLeaveQueue}
           onAccept={props.onAccept}
           exit={props.exit}
+          {...(phone ? { phone: { poster: phone.poster } } : {})}
         />
       )}
+      {phone?.question}
 
-      {playing && (
+      {playing && phone && kind === 'unstable' && (
+        <span
+          role="status"
+          className={cn(
+            'absolute left-2 inline-flex items-center gap-1.5 rounded-full bg-player/75 px-2.5 py-1 text-xs font-medium',
+            controlsVisible ? 'bottom-14' : 'bottom-2',
+          )}
+        >
+          <CellSignalLowIcon aria-hidden weight="fill" className="size-4" />
+          {t('player.unstable')}
+        </span>
+      )}
+      {playing && !phone && (
         <div className="pointer-events-none absolute top-2 left-2 flex flex-wrap gap-1.5 sm:top-3 sm:left-3">
           <span
             className={cn(
@@ -643,7 +726,10 @@ export default function Player(props: PlayerProps) {
       {playing && autoplayBlocked && hasAudio && (
         <Button
           variant="secondary"
-          className="absolute top-2 left-1/2 -translate-x-1/2 shadow-md sm:top-3"
+          className={cn(
+            'absolute top-2 left-1/2 -translate-x-1/2 shadow-md sm:top-3',
+            phone && 'h-11',
+          )}
           onClick={unmuteFromTap}
         >
           <SpeakerXIcon data-icon="inline-start" />
@@ -651,7 +737,7 @@ export default function Player(props: PlayerProps) {
         </Button>
       )}
 
-      {statsOpen && (
+      {statsOpen && !phone && (
         <StatsOverlay
           sample={sample}
           layer={current}
@@ -662,144 +748,206 @@ export default function Player(props: PlayerProps) {
         />
       )}
 
-      <div
-        className={cn(
-          'absolute inset-x-0 bottom-0 flex items-center gap-1 bg-linear-to-t from-player/90 via-player/60 to-transparent px-2 pt-8 pb-2 transition-opacity sm:gap-2 sm:px-3',
-          controlsVisible ? 'opacity-100' : 'pointer-events-none opacity-0',
-        )}
-        data-slot="player-controls"
-      >
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={toggleMute}
-          disabled={!hasAudio}
-          aria-label={
-            !hasAudio ? t('player.noAudio') : effectiveMuted ? t('player.unmute') : t('player.mute')
-          }
-          aria-keyshortcuts="M"
-          title={!hasAudio ? t('player.noAudioHint') : undefined}
-        >
-          <VolumeIcon />
-        </Button>
-        {hasAudio ? (
-          <Slider
-            className="hidden w-24 sm:flex"
-            min={0}
-            max={100}
-            step={5}
-            value={[effectiveMuted ? 0 : Math.round(volume.volume * 100)]}
-            onValueChange={([value = 0]) => {
-              setAutoplayBlocked(false);
-              setVolume({ volume: value / 100, muted: value === 0 });
+      {phone ? (
+        <>
+          <PhoneControls
+            phone={phone}
+            playing={playing}
+            visible={controlsVisible && phone.question === null}
+            volume={
+              hasAudio
+                ? {
+                    percent: effectiveMuted ? 0 : Math.round(volume.volume * 100),
+                    set: (percent) => {
+                      setAutoplayBlocked(false);
+                      setVolume({ volume: percent / 100, muted: percent === 0 });
+                    },
+                  }
+                : null
+            }
+            mute={{
+              icon: <VolumeIcon />,
+              label: !hasAudio
+                ? t('player.noAudio')
+                : effectiveMuted
+                  ? t('player.unmute')
+                  : t('player.mute'),
+              toggle: toggleMute,
             }}
-            aria-label={t('player.volume')}
+            click={
+              pointer && {
+                on: clickMode,
+                toggle: () => (clickMode ? leaveClickMode() : setClickMode(true)),
+              }
+            }
+            clickRef={clickButtonRef}
+            onQuality={() => setQualityOpen(true)}
+            pip={pipSupported ? { on: pip, toggle: togglePip } : null}
+            fullscreen={fullscreenSupported ? { on: fullscreen, toggle: toggleFullscreen } : null}
           />
-        ) : (
-          <span className="text-xs text-player-foreground/75" title={t('player.noAudioHint')}>
-            {t('player.noAudio')}
+          <span role="status" className="sr-only">
+            {announcement}
           </span>
-        )}
-        <span role="status" className="sr-only">
-          {announcement}
-        </span>
-
-        <div className="ml-auto flex items-center gap-0.5 sm:gap-1">
-          {pointer && (
-            <Button
-              ref={clickButtonRef}
-              variant="ghost"
-              size="icon"
-              onClick={() => (clickMode ? leaveClickMode() : setClickMode(true))}
-              aria-pressed={clickMode}
-              aria-label={clickMode ? t('pointer.leave') : t('pointer.enter')}
-              aria-keyshortcuts="P"
-              title={clickMode ? t('pointer.leave') : t('pointer.enter')}
-              data-testid="player-click-mode"
-            >
-              <CursorClickIcon />
-            </Button>
+          <QualitySheet
+            name={streamer.name}
+            open={qualityOpen || statsOpen}
+            onOpenChange={(open) => {
+              setQualityOpen(open);
+              if (!open) setStatsOpen(false);
+            }}
+            showStats={statsOpen}
+            onStats={setStatsOpen}
+            quality={quality}
+            onQuality={setQuality}
+            layers={layers}
+            layerLabel={layerLabel}
+            stats={{ sample, layer: current, quality, ttffMs, display }}
+          />
+        </>
+      ) : (
+        <div
+          className={cn(
+            'absolute inset-x-0 bottom-0 flex items-center gap-1 bg-linear-to-t from-player/90 via-player/60 to-transparent px-2 pt-8 pb-2 transition-opacity sm:gap-2 sm:px-3',
+            controlsVisible ? 'opacity-100' : 'pointer-events-none opacity-0',
           )}
+          data-slot="player-controls"
+        >
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => setStatsOpen((open) => !open)}
-            aria-pressed={statsOpen}
-            aria-label={t('player.stats.toggle')}
-            aria-keyshortcuts="I"
+            onClick={toggleMute}
+            disabled={!hasAudio}
+            aria-label={
+              !hasAudio
+                ? t('player.noAudio')
+                : effectiveMuted
+                  ? t('player.unmute')
+                  : t('player.mute')
+            }
+            aria-keyshortcuts="M"
+            title={!hasAudio ? t('player.noAudioHint') : undefined}
           >
-            <ChartBarIcon />
+            <VolumeIcon />
           </Button>
-          {layers.length > 1 && (
-            <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" aria-label={t('player.quality.label')}>
-                  <GearSixIcon />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                container={container}
-                align="end"
-                side="top"
-                className="dark w-56"
+          {hasAudio ? (
+            <Slider
+              className="hidden w-24 sm:flex"
+              min={0}
+              max={100}
+              step={5}
+              value={[effectiveMuted ? 0 : Math.round(volume.volume * 100)]}
+              onValueChange={([value = 0]) => {
+                setAutoplayBlocked(false);
+                setVolume({ volume: value / 100, muted: value === 0 });
+              }}
+              aria-label={t('player.volume')}
+            />
+          ) : (
+            <span className="text-xs text-player-foreground/75" title={t('player.noAudioHint')}>
+              {t('player.noAudio')}
+            </span>
+          )}
+          <span role="status" className="sr-only">
+            {announcement}
+          </span>
+
+          <div className="ml-auto flex items-center gap-0.5 sm:gap-1">
+            {pointer && (
+              <Button
+                ref={clickButtonRef}
+                variant="ghost"
+                size="icon"
+                onClick={() => (clickMode ? leaveClickMode() : setClickMode(true))}
+                aria-pressed={clickMode}
+                aria-label={clickMode ? t('pointer.leave') : t('pointer.enter')}
+                aria-keyshortcuts="P"
+                title={clickMode ? t('pointer.leave') : t('pointer.enter')}
+                data-testid="player-click-mode"
               >
-                <DropdownMenuLabel>{t('player.quality.label')}</DropdownMenuLabel>
-                <DropdownMenuRadioGroup
-                  value={quality}
-                  onValueChange={(value) => setQuality(value as Quality)}
+                <CursorClickIcon />
+              </Button>
+            )}
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setStatsOpen((open) => !open)}
+              aria-pressed={statsOpen}
+              aria-label={t('player.stats.toggle')}
+              aria-keyshortcuts="I"
+            >
+              <ChartBarIcon />
+            </Button>
+            {layers.length > 1 && (
+              <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" aria-label={t('player.quality.label')}>
+                    <GearSixIcon />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  container={container}
+                  align="end"
+                  side="top"
+                  className="dark w-56"
                 >
-                  <DropdownMenuRadioItem value="auto">
-                    {quality === 'auto' && current
-                      ? t('player.quality.autoAt', { layer: layerLabel(current) })
-                      : t('player.quality.auto')}
-                  </DropdownMenuRadioItem>
-                  {layers.map((layer) => (
-                    <DropdownMenuRadioItem key={layer.rid} value={layer.rid as Rid}>
-                      {layerLabel(layer)}
+                  <DropdownMenuLabel>{t('player.quality.label')}</DropdownMenuLabel>
+                  <DropdownMenuRadioGroup
+                    value={quality}
+                    onValueChange={(value) => setQuality(value as Quality)}
+                  >
+                    <DropdownMenuRadioItem value="auto">
+                      {quality === 'auto' && current
+                        ? t('player.quality.autoAt', { layer: layerLabel(current) })
+                        : t('player.quality.auto')}
                     </DropdownMenuRadioItem>
-                  ))}
-                </DropdownMenuRadioGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-          {pipSupported && (
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={togglePip}
-              aria-pressed={pip}
-              aria-label={t('player.pip')}
-            >
-              <PictureInPictureIcon />
-            </Button>
-          )}
-          {!fullscreen && (
-            <Button
-              variant="ghost"
-              size="icon"
-              className="hidden md:inline-flex"
-              onClick={() => onTheaterChange(!theater)}
-              aria-pressed={theater}
-              aria-label={theater ? t('player.theaterExit') : t('player.theater')}
-              aria-keyshortcuts="T"
-            >
-              <RectangleIcon />
-            </Button>
-          )}
-          {fullscreenSupported && (
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={toggleFullscreen}
-              aria-pressed={fullscreen}
-              aria-label={fullscreen ? t('player.fullscreenExit') : t('player.fullscreen')}
-              aria-keyshortcuts="F"
-            >
-              {fullscreen ? <ArrowsInIcon /> : <ArrowsOutIcon />}
-            </Button>
-          )}
+                    {layers.map((layer) => (
+                      <DropdownMenuRadioItem key={layer.rid} value={layer.rid as Rid}>
+                        {layerLabel(layer)}
+                      </DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+            {pipSupported && (
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={togglePip}
+                aria-pressed={pip}
+                aria-label={t('player.pip')}
+              >
+                <PictureInPictureIcon />
+              </Button>
+            )}
+            {!fullscreen && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="hidden md:inline-flex"
+                onClick={() => onTheaterChange(!theater)}
+                aria-pressed={theater}
+                aria-label={theater ? t('player.theaterExit') : t('player.theater')}
+                aria-keyshortcuts="T"
+              >
+                <RectangleIcon />
+              </Button>
+            )}
+            {fullscreenSupported && (
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={toggleFullscreen}
+                aria-pressed={fullscreen}
+                aria-label={fullscreen ? t('player.fullscreenExit') : t('player.fullscreen')}
+                aria-keyshortcuts="F"
+              >
+                {fullscreen ? <ArrowsInIcon /> : <ArrowsOutIcon />}
+              </Button>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

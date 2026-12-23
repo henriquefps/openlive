@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { KeyIcon, PlusIcon } from '@phosphor-icons/react';
 import { useQuery } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import {
@@ -31,15 +32,17 @@ import { MemberAvatar } from '../space/MembersTab.tsx';
  * Who sees a restricted room (room_access, PLANO 5, 6.4.5). Owners and admins always see it;
  * members and guests need a grant, and a guest's grant can carry the stream permission.
  */
-export function RoomAccessDialog({ room }: { room: Room }) {
+export function RoomAccessDialog({ room, trigger }: { room: Room; trigger?: ReactNode }) {
   const { t } = useTranslation();
   return (
     <ResponsiveDialog>
       <ResponsiveDialogTrigger asChild>
-        <Button variant="outline">
-          <KeyIcon data-icon="inline-start" />
-          {t('room.access.action')}
-        </Button>
+        {trigger ?? (
+          <Button variant="outline">
+            <KeyIcon data-icon="inline-start" />
+            {t('room.access.action')}
+          </Button>
+        )}
       </ResponsiveDialogTrigger>
       <ResponsiveDialogContent>
         <ResponsiveDialogHeader>

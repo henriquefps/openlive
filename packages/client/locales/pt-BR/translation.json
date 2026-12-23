@@ -434,6 +434,37 @@
       "emptyVoice": "Ninguém está na voz",
       "joinHint": "Entre na voz para conversar com a sala.",
       "pip": "Sua prévia. Arraste para outro canto."
+    },
+    "phone": {
+      "menu": "Menu da sala",
+      "people": "Pessoas",
+      "slots": "{{used}} de {{limit}}",
+      "slotsTaken": "{{used}} de {{limit}} vagas ocupadas",
+      "slotHeld": "1 vaga guardada para você",
+      "more_one": "Mais {{count}}",
+      "more_other": "Mais {{count}}",
+      "moreLive_one": "Mais {{count}} transmissão ao vivo",
+      "moreLive_other": "Mais {{count}} transmissões ao vivo",
+      "liveIn": "Ao vivo em {{room}}",
+      "switchHint": "Trocar libera sua vaga na transmissão de que você sai.",
+      "watching": "Assistindo",
+      "queue": "Fila",
+      "streaming": "transmitindo",
+      "stopTitle": "Parar de assistir?",
+      "stopFull": "Esta transmissão está lotada. Para voltar, talvez você tenha que esperar na fila.",
+      "stopWaiting_one": "Esta transmissão tem {{count}} pessoa esperando uma vaga. Para voltar, você entraria no fim da fila.",
+      "stopWaiting_other": "Esta transmissão tem {{count}} pessoas esperando uma vaga. Para voltar, você entraria no fim da fila.",
+      "queueTitle": "Esperar na fila?",
+      "queueBody": "Você sai da transmissão de {{name}} agora e assiste à outra quando abrir uma vaga.",
+      "inVoice_one": "{{count}} na voz",
+      "inVoice_other": "{{count}} na voz",
+      "voiceGroup": "Na voz",
+      "notInVoice": "Fora da voz",
+      "voiceCamera": "Na voz, câmera ligada",
+      "volume": "Volume para você",
+      "volumeHint": "Só muda o que você ouve. Até {{max}} %.",
+      "cameraLarge": "Mostrar câmera grande",
+      "speaking": "{{name}} está falando. Mostrar"
     }
   },
   "settings": {
@@ -1782,6 +1813,10 @@
       "chatButton": {
         "title": "Chat",
         "body": "Abra as mensagens da sala aqui. O número conta o que você ainda não leu."
+      },
+      "menu": {
+        "title": "Menu da sala",
+        "body": "Quem está aqui, Transmitir e o que a sala tem."
       }
     },
     "topbar": {
@@ -1926,7 +1961,10 @@
     "quality": {
       "label": "Qualidade",
       "auto": "Automático",
-      "autoAt": "Automático ({{layer}})"
+      "autoAt": "Automático ({{layer}})",
+      "andStats": "Qualidade e stats",
+      "autoNow": "Agora {{layer}}. Segue a sua conexão.",
+      "cellular": "Nos dados móveis, o Automático começa na qualidade do meio para economizar."
     },
     "stats": {
       "toggle": "Stats para nerds (I)",
@@ -2022,7 +2060,8 @@
       "title": "Ainda está assistindo?",
       "description": "Você não interage há um tempo. A transmissão para em {{seconds}} s para liberar sua vaga para outra pessoa.",
       "continue": "Continuar assistindo",
-      "stop": "Parar de assistir"
+      "stop": "Parar de assistir",
+      "short": "Para em {{seconds}} s para liberar sua vaga."
     }
   },
   "golive": {
@@ -2395,6 +2434,15 @@
       "dismiss": "Entendi",
       "ios": "No iPhone e no iPad, deixe esta aba aberta e a tela ligada: o navegador corta o microfone em segundo plano.",
       "globalShortcuts": "Seu helper adiciona atalhos globais de aperte para falar, silenciar e ensurdecer: eles funcionam com um jogo em foco. As teclas ficam em Configurações > Voz."
+    },
+    "hold": "Segure",
+    "holdToTalkShort": "Segure para falar",
+    "options": {
+      "title": "Opções de voz",
+      "output": "O som sai por",
+      "inputDevice": "Microfone em uso",
+      "openMic": "Microfone aberto",
+      "leave": "Sair da voz"
     }
   },
   "chat": {
@@ -2444,7 +2492,18 @@
       "guestsCanWrite": "Convidados podem escrever",
       "guestsCanWriteHint": "Convidados sempre podem ler o chat."
     },
-    "close": "Fechar o chat"
+    "close": "Fechar o chat",
+    "open": "Abrir o chat",
+    "collapse": "Recolher o chat",
+    "placeholderShort": "Mensagem para a sala",
+    "message": {
+      "own": "Sua mensagem",
+      "of": "Mensagem de {{name}}",
+      "copy": "Copiar texto",
+      "copied": "Texto copiado.",
+      "copyFailed": "Não foi possível copiar o texto.",
+      "deleteForAll": "Apagar para todos"
+    }
   },
   "notices": {
     "streamStarted": "{{name}} começou a transmitir",

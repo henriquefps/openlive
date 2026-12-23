@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Local check of the room page's layout (L5): the room is as tall as the screen below the top
 // bar, so the page never scrolls on desktop, the chat's composer and the bottom bar stay in sight,
-// and the voice controls are only the "Voice connected" panel (4 buttons on a phone). Carla opens
+// and the voice controls are only the "Voice connected" panel (4 buttons; the phone's room has a row of 5). Carla opens
 // "Movie night" (stream, voice, cameras, text) with 50 chat messages and Bruno and Diego in voice,
 // at 1593×907 and 390×844 in light and dark, out of voice and then in it. It prints the
 // measurements as JSON and, with SCREENSHOTS, saves a shot of each state.
@@ -24,6 +24,7 @@ process.env.SHOTS_WEB_PORT ??= '5196';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const { startStack, WEB } = await import(path.join(repo, 'scripts/screenshots/src/stack.ts'));
+const { loadAssets } = await import(path.join(repo, 'scripts/screenshots/src/assets.ts'));
 const { seed, setTutorial, USERS } = await import(
   path.join(repo, 'scripts/screenshots/src/seed.ts')
 );
@@ -98,7 +99,7 @@ function measure(page) {
       return { top: Math.round(r.top), bottom: Math.round(r.bottom), height: Math.round(r.height) };
     };
     const composer = document.querySelector('[role="combobox"][aria-label="Message"]');
-    const bars = [...document.querySelectorAll('[data-testid$="bottom-bars"]')].find(visible);
+    const bars = [...document.querySelectorAll('[data-testid="room-bottom"]')].find(visible);
     const toolbars = [...document.querySelectorAll('[role="toolbar"][aria-label="Voice controls"]')]
       .filter(visible)
       .map((t) => t.querySelectorAll('button').length);
@@ -108,7 +109,9 @@ function measure(page) {
       scrollHeight: document.scrollingElement.scrollHeight,
       composer: rect(composer),
       bottomBar: rect(bars),
-      bottomBarButtons: bars ? [...bars.querySelectorAll('button')].filter(visible).length : 0,
+      bottomBarButtons: bars
+        ? [...bars.querySelectorAll('[role="toolbar"] button')].filter(visible).length
+        : 0,
       roomControlBar: rect(controlBar),
       voiceToolbars: toolbars,
       chatMessages: document.querySelectorAll('[data-testid="chat-message"]').length,
@@ -121,7 +124,7 @@ const stack = await startStack(repo);
 let browser;
 const results = {};
 try {
-  await seed(stack);
+  await seed(stack, await loadAssets());
   for (const user of Object.keys(USERS)) await setTutorial(user, false);
   browser = await chromium.launch({
     executablePath: process.env.CHROME ?? '/usr/bin/google-chrome-stable',
@@ -154,8 +157,8 @@ try {
       const name = `${mobile ? 'mobile' : 'desktop'}-${theme}`;
       const carla = await person(browser, 'carla', { mobile, theme });
       await open(carla.page);
-      // The chat is beside the stage on desktop; on a phone it opens over the page.
-      if (!mobile) await carla.page.getByTestId('chat-message').first().waitFor();
+      // The chat is beside the stage on desktop and under it on a phone.
+      await carla.page.getByTestId('chat-message').first().waitFor();
       const out = await measure(carla.page);
       if (SCREENSHOTS) {
         await carla.page.screenshot({ path: path.join(SCREENSHOTS, `${name}-out.png`) });
@@ -177,21 +180,14 @@ try {
         ['in voice', joined],
       ]) {
         const where = `${name}, ${state}`;
-        if (!mobile) {
-          check(
-            m.scrollHeight <= m.innerHeight + 1,
-            `${where}: no page scroll (${m.scrollHeight} ≤ ${m.innerHeight} + 1)`,
-          );
-          check(
-            m.composer !== null && m.composer.bottom <= m.innerHeight,
-            `${where}: the composer is in sight`,
-          );
-        } else {
-          check(
-            m.scrollHeight <= m.innerHeight + 1,
-            `${where}: no page scroll on the phone (${m.scrollHeight})`,
-          );
-        }
+        check(
+          m.scrollHeight <= m.innerHeight + 1,
+          `${where}: no page scroll (${m.scrollHeight} ≤ ${m.innerHeight} + 1)`,
+        );
+        check(
+          m.composer !== null && m.composer.bottom <= m.innerHeight,
+          `${where}: the composer is in sight`,
+        );
         check(m.roomControlBar === null, `${where}: no room control bar`);
         check(!m.micOnText, `${where}: no "Mic on" text`);
       }
@@ -201,13 +197,13 @@ try {
           `${name}: the bottom bar is in the viewport`,
         );
         check(
-          joined.bottomBarButtons === 4,
-          `${name}: the bottom bar has exactly 4 voice buttons (${joined.bottomBarButtons})`,
+          joined.bottomBarButtons === 5,
+          `${name}: the voice row has exactly 5 buttons (${joined.bottomBarButtons})`,
         );
       }
       check(
-        joined.voiceToolbars.length === 1 && joined.voiceToolbars[0] === 4,
-        `${name}: one set of voice controls, 4 buttons (${JSON.stringify(joined.voiceToolbars)})`,
+        joined.voiceToolbars.length === 1 && joined.voiceToolbars[0] === (mobile ? 5 : 4),
+        `${name}: one set of voice controls, 4 buttons (5 on a phone) (${JSON.stringify(joined.voiceToolbars)})`,
       );
       await carla.context.close();
     }

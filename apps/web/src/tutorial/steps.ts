@@ -55,6 +55,8 @@ const STEPS: TutorialStep[] = [
   step('room', 'presence', 'room-presence', 'bottom'),
   step('room', 'streams', 'room-streams', 'bottom'),
   step('room', 'golive', 'room-go-live', 'bottom'),
+  // The phone's room: Go live and the room's features are in its menu.
+  step('room', 'menu', 'room-menu', 'bottom'),
   // Owners and admins: what the room has (stream, voice, text).
   step('room', 'features', 'room-features', 'bottom'),
   // Rooms with voice: Join voice (PLANO-VOZ-TEXTO-E-CAMERA.md 5), then, once in, mute and deafen
@@ -65,7 +67,7 @@ const STEPS: TutorialStep[] = [
   // not on screen (phones, a closed panel), the button that opens it.
   step('room', 'chat', 'room-chat', 'left'),
   step('room', 'chatButton', 'room-chat-toggle', 'bottom'),
-  // Once in voice: the "Voice connected" panel, which stays while browsing, its controls, the
+  // Once in voice: the "Voice connected" panel (the row at the bottom of the phone's room), which stays while browsing, its controls, the
   // camera toggle (rooms with cameras) and the devices.
   step('voice', 'panel', 'voice-connected', 'top'),
   step('voice', 'mute', 'voice-mute', 'top'),

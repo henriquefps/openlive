@@ -210,9 +210,10 @@ export function TutorialTour({
       {isMobile ? (
         <Sheet open modal={false} onOpenChange={(open) => !open && onDone()}>
           <SheetContent
-            side="bottom"
+            // Away from the step's element: the voice row is at the bottom of the screen.
+            side={rect && rect.top > window.innerHeight / 2 ? 'top' : 'bottom'}
             showCloseButton={false}
-            className="rounded-t-xl motion-reduce:animate-none"
+            className="motion-reduce:animate-none data-[side=bottom]:rounded-t-xl data-[side=top]:rounded-b-xl data-[side=top]:pt-[env(safe-area-inset-top)]"
             {...shared}
           >
             <SheetHeader className="pb-0">
