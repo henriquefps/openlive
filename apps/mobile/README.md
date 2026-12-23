@@ -144,6 +144,23 @@ Bluetooth headset profile.)
   stream (the video keeps going); a notification ducks it to 30 %; it comes back at full when focus
   returns, and the app asks for focus again when it comes to the foreground after a permanent loss.
 
+## Notifications with the app closed
+
+Each server sends through its own admin's Firebase project (ADR 0063, docs/PROTOCOL.md 11.8). The app
+has no `google-services.json` and must not get one.
+
+- `modules/openlive-push/` (Kotlin) keeps one Firebase app per project, receives the messages
+  (`PushService`), asks the server for the words and shows them (`Notices`). It runs with no
+  JavaScript: what it needs is in one private file (`PushFile`) that `src/push/registry.ts` writes.
+- `src/push/registry.ts` holds the rules (what this phone wants from each server, registering,
+  forgetting) and is tested without a phone; `src/push/index.tsx` binds it to the module, the
+  permission and the settings. It registers at every start, because Firebase does not say when the
+  token of a project added at run time changes.
+- A tapped notification opens `openlive://open?instance=…&space=…&room=…`. Opening a room clears its
+  notifications.
+- To try it, point a local instance at a Firebase project (docs/push-notifications.md) and use an
+  emulator with Google Play.
+
 ## With the app away
 
 React Native stops its timers and its screen when the activity pauses: in the background, with the

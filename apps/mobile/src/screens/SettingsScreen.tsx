@@ -48,6 +48,7 @@ import { voicePrefsStore } from '../voice/store.ts';
 import {
   DevicesSection,
   NoticesSection,
+  PushSection,
   SessionsSection,
   useNoticeSettings,
 } from './settings-cards.tsx';
@@ -259,7 +260,10 @@ export function SettingsScreen({
         </GroupedPage>
       ) : null}
       {shell && page === 'notifications' ? (
-        <GroupedPage {...shell} intro={t('notices.settings.description')}>
+        <GroupedPage {...shell}>
+          {(account ? [account] : instances.filter((i) => i.user)).map((server) => (
+            <PushSection key={server.origin} server={server} />
+          ))}
           <NoticesSection />
         </GroupedPage>
       ) : null}

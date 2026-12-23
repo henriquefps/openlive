@@ -83,3 +83,20 @@ describe('parseScanned', () => {
     expect(parseScanned('just some text')).toEqual({ kind: 'unknown' });
   });
 });
+
+describe('a tapped notification', () => {
+  const url = 'openlive://open?instance=https%3A%2F%2Fa.example.com';
+
+  it('names the server and the room', () => {
+    expect(parseAppLink(`${url}&space=sp_1&room=rm_1&name=Movie%20night`)).toEqual({
+      kind: 'open',
+      instance: 'https://a.example.com',
+      room: { spaceId: 'sp_1', roomId: 'rm_1', name: 'Movie night' },
+    });
+    expect(parseAppLink(url)).toEqual({ kind: 'open', instance: 'https://a.example.com' });
+  });
+
+  it('is not taken from a scanned code', () => {
+    expect(parseScanned(url)).toEqual({ kind: 'unknown' });
+  });
+});

@@ -1,14 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { NOTICE_KINDS } from '@openlive/client';
-import { DesktopTower, DeviceMobile, Devices as DevicesIcon } from 'phosphor-react-native';
+import {
+  BellSlash,
+  DesktopTower,
+  DeviceMobile,
+  Devices as DevicesIcon,
+  Warning,
+} from 'phosphor-react-native';
 import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Linking } from 'react-native';
 import { useDevices, useRevokeDevice, useRevokeSession, useSessions } from '../account-queries.ts';
 import { Badge, Button } from '../components/ui.tsx';
 import { EmptyState, Group, ListRow, Skeleton, SwitchRow } from '../components/ui/index.ts';
 import i18n from '../i18n/index.ts';
 import { formatWhen, sessionName, sessionWhen } from '../lib/account-view.ts';
+import type { SavedInstance } from '../lib/storage.ts';
 import { noticeSettings } from '../notices/notify.ts';
+import { usePush } from '../push/index.tsx';
 import { useTheme } from '../theme.ts';
 import { ErrorLine, QueryFailure } from './space/shared.tsx';
 
@@ -122,13 +131,66 @@ export function DevicesSection({ origin }: { origin: string }) {
   );
 }
 
+const PUSH_KINDS = ['mentions', 'streams'] as const;
+
+/** Settings > Notifications: what one server sends to this phone while the app is closed. */
+export function PushSection({ server }: { server: SavedInstance }) {
+  const { t } = useTranslation();
+  const { status, choice, choose } = usePush(server);
+  if (status === 'none' || status === 'unavailable') {
+    return (
+      <Group title={server.name}>
+        <ListRow
+          icon={BellSlash}
+          title={t(`push.settings.${status}`)}
+          description={t(`push.settings.${status}Hint`)}
+        />
+      </Group>
+    );
+  }
+  const trouble = choice.on && (status === 'blocked' || status === 'error') ? status : null;
+  const kinds = choice.on && trouble === null;
+  return (
+    <Group title={server.name} footnote={t('push.settings.footnote')}>
+      <SwitchRow
+        title={t('push.settings.on')}
+        description={t('push.settings.onHint')}
+        value={choice.on}
+        disabled={status === 'checking'}
+        onValueChange={(on) => choose({ on })}
+      />
+      {trouble ? (
+        <ListRow
+          icon={Warning}
+          title={t(`push.settings.${trouble}`)}
+          description={t(`push.settings.${trouble}Hint`)}
+          chevron={trouble === 'blocked'}
+          onPress={trouble === 'blocked' ? () => void Linking.openSettings() : () => choose({})}
+        />
+      ) : null}
+      {kinds
+        ? PUSH_KINDS.map((kind) => (
+            <SwitchRow
+              key={kind}
+              title={t(`push.settings.${kind}`)}
+              description={t(`push.settings.${kind}Hint`)}
+              value={choice[kind]}
+              disabled={status === 'checking'}
+              onValueChange={(on) => choose({ [kind]: on })}
+            />
+          ))
+        : null}
+    </Group>
+  );
+}
+
 /** Settings > Notifications: "mute all" (the toasts stay), and each sound on or off. */
 export function NoticesSection() {
   const { t } = useTranslation();
   const settings = useNoticeSettings();
   return (
     <>
-      <Group>
+      <Group title={t('push.settings.open')} footnote={t('notices.settings.description')}>
         <SwitchRow
           title={t('notices.settings.muteAll')}
           description={t('notices.settings.muteAllHint')}

@@ -18,6 +18,7 @@ import {
   INITIAL_STACK,
   instanceRemoved,
   instanceRoute,
+  openRoom,
   pop as popStack,
   push as pushStack,
   reset as resetStack,
@@ -52,6 +53,7 @@ import { MiniPlayer } from './player/MiniPlayer.tsx';
 import { watchHost } from './player/host.ts';
 import { SwitchDialog } from './voice/ui/SwitchDialog.tsx';
 import { useVoiceNotice } from './voice/notice.ts';
+import { PushRegistration } from './push/index.tsx';
 
 wireQueryEnvironment();
 
@@ -165,10 +167,21 @@ function Navigator() {
     [instances, open, reset],
   );
 
-  const followRef = useRef(follow);
+  /** A tapped notification: its room, or its server when signed out there. */
+  const openNotice = useCallback(
+    ({ instance: origin, room }: Extract<AppLink, { kind: 'open' }>) => {
+      const instance = instances.find((i) => i.origin === origin);
+      if (!instance) return;
+      if (!instance.user || !room) return open(origin);
+      setStack((s) => openRoom(s, roomRoute(origin, room.spaceId, room.roomId, room.name)));
+    },
+    [instances, open],
+  );
+
+  const followRef = useRef({ follow, openNotice });
   useEffect(() => {
-    followRef.current = follow;
-  }, [follow]);
+    followRef.current = { follow, openNotice };
+  }, [follow, openNotice]);
 
   // Links wait for the saved instances, to know whether the instance is already there.
   useEffect(() => {
@@ -176,7 +189,8 @@ function Navigator() {
     const handle = (url: string | null | undefined) => {
       if (__DEV__ && url === KIT_GALLERY_URL) return setStack(resetStack(KIT_GALLERY));
       const link = url ? parseAppLink(url) : null;
-      if (link?.kind === 'join') followRef.current(link);
+      if (link?.kind === 'join') followRef.current.follow(link);
+      if (link?.kind === 'open') followRef.current.openNotice(link);
     };
     void Linking.getInitialURL().then(handle);
     const subscription = Linking.addEventListener('url', ({ url }) => handle(url));
@@ -306,6 +320,7 @@ function Navigator() {
       />
       <SwitchDialog />
       <Notices />
+      <PushRegistration />
       <ToastHost />
       <SummarySheet
         summary={summary}
