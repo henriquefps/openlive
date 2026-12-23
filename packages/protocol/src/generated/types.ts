@@ -826,7 +826,7 @@ export interface ProtocolRange {
 
 /** GET /.well-known/openlive.json (public, cacheable, no personal data): what the mobile app checks before connecting to an instance. */
 export interface InstanceInfo {
-  /** The instance's name: its host name until instances can be named. */
+  /** The name the admin gave the instance, or its host name. Clients show the host next to it: two instances can carry the same name. */
   name: string;
   iconUrl?: string;
   version: string;

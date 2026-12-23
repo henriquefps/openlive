@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { env, exports } from 'cloudflare:workers';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { AVATAR_UPLOADS_PER_HOUR, MAX_AVATAR_BYTES } from '../src/api/avatars';
+import { AVATAR_UPLOADS_PER_HOUR } from '../src/api/avatars';
+import { MAX_IMAGE_BYTES } from '../src/api/image-upload';
 import { avatarKey } from '../src/db/avatars';
 import { DEV_USER_HEADER } from '../src/room/identity';
 import { addMember, call, fixedRoom, migrate, newUser, world } from './api-helpers';
@@ -85,14 +86,14 @@ describe('PUT /api/me/avatar', () => {
 
   it('refuses photos over the size limit (413)', async () => {
     const user = await newUser('big');
-    const big = new Uint8Array(MAX_AVATAR_BYTES + 1);
+    const big = new Uint8Array(MAX_IMAGE_BYTES + 1);
     big.set(WEBP);
     const res = await upload(user, big);
     expect(res.status).toBe(413);
     expect(await res.json()).toEqual({
       code: 'invalid_message',
       path: '',
-      limit: MAX_AVATAR_BYTES,
+      limit: MAX_IMAGE_BYTES,
     });
   });
 

@@ -10,6 +10,7 @@ import { credentials } from './credentials';
 import type { AppEnv } from './context';
 import { devices } from './devices';
 import { helper } from './helper';
+import { identity } from './identity';
 import { invites } from './invites';
 import { joinRequests } from './join-requests';
 import { limitsBrake } from './limits-brake';
@@ -43,6 +44,7 @@ export const api = new Hono<AppEnv>()
   .route('/', devices)
   .route('/', app)
   .route('/', push)
+  .route('/', identity)
   .route('/', rtc)
   .route('/', thumbnails)
   .route('/', helper)

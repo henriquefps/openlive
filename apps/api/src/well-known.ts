@@ -3,6 +3,7 @@ import { type InstanceInfo, PROTOCOL_VERSION } from '@openlive/protocol';
 import type { Context } from 'hono';
 import pkg from '../package.json';
 import { appOrigin, configuredOrigins } from './auth/origin';
+import { iconPath, readIdentity } from './db/identity';
 import { platformCapabilities } from './db/platform';
 import { CAPABILITIES } from './room/capabilities';
 
@@ -21,11 +22,15 @@ const CACHE_CONTROL = 'public, max-age=300';
 
 export async function wellKnown(c: Context<{ Bindings: Env }>): Promise<Response> {
   const origin = appOrigin(c.req.raw, c.env) ?? [...configuredOrigins(c.env)][0] ?? null;
-  const capabilities = await platformCapabilities(c.env.DB);
+  const [capabilities, identity] = await Promise.all([
+    platformCapabilities(c.env.DB),
+    readIdentity(c.env.DB),
+  ]);
+  const icon = identity.icon ? iconPath(identity.icon) : '/icon-512.png';
   const info: InstanceInfo = {
-    // Instances have no name setting yet: the host is what people know them by.
-    name: origin ? new URL(origin).hostname : new URL(c.req.url).hostname,
-    ...(origin ? { iconUrl: `${origin}/icon-512.png` } : {}),
+    // Whatever the admin typed (ADR 0064); clients show the host next to it.
+    name: identity.name ?? (origin ? new URL(origin).hostname : new URL(c.req.url).hostname),
+    ...(origin ? { iconUrl: `${origin}${icon}` } : {}),
     version: pkg.version,
     commit: c.env.APP_COMMIT || 'dev',
     protocol: { min: MIN_PROTOCOL, max: PROTOCOL_VERSION },
