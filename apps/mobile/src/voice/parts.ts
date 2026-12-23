@@ -30,6 +30,7 @@ import { mediaDevices, type MediaStreamTrack } from 'react-native-webrtc';
 import { screenTimers } from '../background/index.ts';
 import { helloClientVersion } from '../lib/client-version.ts';
 import { createSession, type RnSession } from '../player/rtc.ts';
+import { androidPermissions, isCameraGranted } from '../voice-native/native.ts';
 import { StatsLevelHub } from './levels.ts';
 import { PhoneVoiceOutput } from './output.ts';
 import { PhoneVoice, type PhoneCall } from './phone-voice.ts';
@@ -59,8 +60,26 @@ export type PhoneRoomSession = RoomSession<PhoneParts, RoomLink>;
 
 const clientVersion = helloClientVersion(Constants.expoConfig?.version);
 
-const devices = (): DevicesLike<MediaStreamTrack> =>
-  mediaDevices as unknown as DevicesLike<MediaStreamTrack>;
+const media = mediaDevices as unknown as DevicesLike<MediaStreamTrack>;
+
+/**
+ * The phone's devices, without WebRTC's own questions. PhoneVoice asked for the microphone before,
+ * with the reason, and "Not now" means joining to listen. The camera's button asked for the camera:
+ * the question pauses the app, which turns off a camera that is starting (rules.ts).
+ */
+const devices = (): DevicesLike<MediaStreamTrack> => ({
+  getUserMedia: async (constraints) => {
+    if (
+      (constraints.audio && !(await androidPermissions.isMicGranted())) ||
+      (constraints.video && !(await isCameraGranted()))
+    )
+      throw Object.assign(new Error('not allowed'), { name: 'NotAllowedError' });
+    return media.getUserMedia(constraints);
+  },
+  enumerateDevices: () => media.enumerateDevices(),
+  addEventListener: (type, listener) => media.addEventListener(type, listener),
+  removeEventListener: (type, listener) => media.removeEventListener(type, listener),
+});
 
 export function createPhoneRoomSession(
   api: ApiClient,

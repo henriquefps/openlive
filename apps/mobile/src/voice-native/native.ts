@@ -83,6 +83,7 @@ export const nativeVoice: NativeVoice | null = module
   : null;
 
 const MIC = 'android.permission.RECORD_AUDIO' as Permission;
+const CAMERA = 'android.permission.CAMERA' as Permission;
 const NOTIFICATIONS = 'android.permission.POST_NOTIFICATIONS' as Permission;
 const BLUETOOTH = 'android.permission.BLUETOOTH_CONNECT' as Permission;
 
@@ -129,6 +130,13 @@ export const androidPermissions: PermissionsApi = {
     ),
 
   openSettings: () => void Linking.openSettings(),
+};
+
+export const isCameraGranted = (): Promise<boolean> => PermissionsAndroid.check(CAMERA);
+
+/** Asks when it is not granted yet; without a question otherwise. */
+export const requestCamera = async (): Promise<void> => {
+  await PermissionsAndroid.request(CAMERA);
 };
 
 /** The system will not ask again: says so and offers the app's settings. */

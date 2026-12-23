@@ -3,6 +3,7 @@ import './i18n/index.ts';
 import type { JoinByCodeResult } from '@openlive/client';
 import { useIsRestoring } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
+import { getLinkingURL } from 'expo-linking';
 import * as NavigationBar from 'expo-navigation-bar';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
@@ -193,7 +194,9 @@ function Navigator() {
       if (link?.kind === 'join') followRef.current.follow(link);
       if (link?.kind === 'open') followRef.current.openNotice(link);
     };
-    void Linking.getInitialURL().then(handle);
+    // Not React Native's getInitialURL: when Android had ended the process in the background, a tapped
+    // notification brings the activity back with the intent of its first start, and the link apart.
+    handle(getLinkingURL());
     const subscription = Linking.addEventListener('url', ({ url }) => handle(url));
     return () => subscription.remove();
   }, [ready]);
