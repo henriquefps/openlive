@@ -1,6 +1,6 @@
 # 0063. Android push through each instance's own Firebase project
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-23
 - Source: Henrique's request on 2026-12-23; amends ADR 0022, builds on ADRs 0044, 0047, 0049 and 0058
 
