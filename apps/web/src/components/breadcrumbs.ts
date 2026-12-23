@@ -36,15 +36,14 @@ export function spaceTrail(
 }
 
 /**
- * Spaces › <Space> › <Room> [› <Streamer>]: a room, and its watch view. `space` is null for a guest
- * of a single room, who cannot see the space; the room then sits right under Spaces.
+ * Spaces › <Space> › <Room>, watching or not: leaving a level leaves the room, and the stream goes on
+ * (ADR 0067). `space` is null for a guest of a single room, who cannot see the space; the room then
+ * sits right under Spaces.
  */
 export function roomTrail(
   t: TFunction,
   space: { slug: string; name: string | undefined } | null,
-  /** `link` is needed only under a streamer, where the room is a level up. */
-  room: { name: string | undefined; link?: LinkOptions | undefined },
-  streamer?: { name: string | undefined },
+  room: { name: string | undefined },
 ): Crumb[] {
   const trail: Crumb[] = [spaces(t)];
   if (space) {
@@ -53,8 +52,7 @@ export function roomTrail(
       link: { to: '/s/$spaceSlug', params: { spaceSlug: space.slug } },
     });
   }
-  if (streamer === undefined) return [...trail, { label: room.name }];
-  return [...trail, { label: room.name, link: room.link }, { label: streamer.name }];
+  return [...trail, { label: room.name }];
 }
 
 /** Platform › Settings, Platform › Setup, Platform › Users [› <User>]. */

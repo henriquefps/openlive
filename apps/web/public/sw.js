@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Openlive service worker: caches the app shell only, so the installed app opens fast and shows
 // its own offline state. Never the API, the sockets or media (PLANO 10 "Celular"): those always go
-// to the network. Plain JS served as is from public/.
+// to the network. It also shows the notifications (docs/adr/0066). Plain JS served as is from
+// public/.
 const CACHE = 'openlive-shell-v1';
+/** The number on the app's icon, shared with the page (src/push/browser.ts). */
+const BADGE_CACHE = 'openlive-badge';
+const BADGE_KEY = '/unread-mentions';
 const SHELL = [
   '/',
   '/manifest.webmanifest',
@@ -28,7 +32,11 @@ self.addEventListener('activate', (event) => {
     caches
       .keys()
       .then((keys) =>
-        Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))),
+        Promise.all(
+          keys
+            .filter((key) => key !== CACHE && key !== BADGE_CACHE)
+            .map((key) => caches.delete(key)),
+        ),
       )
       .then(() => self.clients.claim()),
   );
@@ -104,3 +112,46 @@ self.addEventListener('fetch', (event) => {
     );
   }
 });
+
+// Notifications (docs/PROTOCOL.md 11.10). The words come in the message, which only this browser can
+// read. Every push shows one: an iPhone ends the subscription of an app that stays silent.
+self.addEventListener('push', (event) => {
+  let message = {};
+  try {
+    message = event.data?.json() ?? {};
+  } catch {
+    // Shown without words.
+  }
+  const { title = 'Openlive', body = '', url = '/', tag = '', kind } = message;
+  event.waitUntil(
+    self.registration
+      .showNotification(title, { body, tag, data: { url }, icon: '/icon-192.png' })
+      .then(() => (kind === 'mention' ? countMention() : undefined)),
+  );
+});
+
+/** One more on the icon; an open page then puts the real number there. */
+async function countMention() {
+  if (!navigator.setAppBadge) return;
+  const cache = await caches.open(BADGE_CACHE);
+  const before = Number(await (await cache.match(BADGE_KEY))?.text()) || 0;
+  await cache.put(BADGE_KEY, new Response(String(before + 1)));
+  await navigator.setAppBadge(before + 1);
+  for (const page of await self.clients.matchAll()) page.postMessage({ type: 'mention' });
+}
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(openRoom(event.notification.data?.url ?? '/'));
+});
+
+/** In the tab or installed app that is already open (its voice goes on), else in a new one. */
+async function openRoom(path) {
+  const url = new URL(path, self.location.origin);
+  if (url.origin !== self.location.origin) return;
+  const pages = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  const page = pages.find((p) => new URL(p.url).pathname === url.pathname) ?? pages[0];
+  if (!page) return void (await self.clients.openWindow(url.href));
+  await page.focus();
+  page.postMessage({ type: 'open', path: url.pathname });
+}

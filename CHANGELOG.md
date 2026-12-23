@@ -3,6 +3,39 @@
 All notable changes to Openlive. The server (Worker and web app) and the helper share one version.
 The wire protocol has its own version, in [docs/PROTOCOL.md](docs/PROTOCOL.md).
 
+## Unreleased
+
+**Added**
+
+- Notifications in the web app, with nothing for the admin to set up: someone mentions you in a chat,
+  or a stream starts in a room you can enter. Each person turns them on per browser, with a switch for
+  each kind, under Settings › Notifications. The instance signs with keys of its own and the browser's
+  push service cannot read the message. On an iPhone they need iOS 16.4 and the web app on the Home
+  Screen (protocol 1.27, [ADR 0066](docs/adr/0066-web-push-with-the-instances-own-keys.md)).
+- How to install the web app, under Settings › Install the web app: a guide on an iPhone, a button
+  where the browser has one. The installed app's icon shows how many mentions are unread.
+- A mini player on the web. Leaving a room, by the arrow, a link, the sidebar or the browser's back,
+  keeps the stream and your slot: a row at the bottom on a phone and with the sidebar folded, a card
+  in the open sidebar. A tap goes back to the room; only X stops it. "Still watching?", your place in
+  line and a slot offered to you are answered there.
+
+**Changed**
+
+- With the sidebar folded, the top bar has the voice controls: the room, "You're on camera", mute,
+  deafen, the camera, the devices and disconnect.
+- The Spaces page lists the rooms you are a guest in, so the arrow of a single room no longer ends
+  on an empty list.
+- The sign-in page shows the instance's name and icon, when it has them, with its address.
+
+**Fixed**
+
+- On the desktop the player's control bar covered part of "Watch now" when a slot was offered, so a
+  click there did nothing.
+- On a phone turned sideways, watching a stream in one room while in voice in another hid the voice
+  controls.
+- With a larger browser font, a window between the phone and the desktop widths had neither the
+  sidebar nor the voice controls.
+
 ## 0.2.0 (2026-12-23)
 
 **Added**

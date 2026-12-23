@@ -300,6 +300,8 @@ export interface VoiceSessionsState<S> {
 export class VoiceSessions<P extends RoomSessionParts = RoomSessionParts, L = unknown> {
   private readonly sessions = new Map<string, RoomSession<P, L>>();
   private readonly views = new Map<RoomSession<P, L>, number>();
+  /** Kept open by something that is not a page (the web's mini player). */
+  private readonly holds = new Set<RoomSession<P, L>>();
   private readonly voiceUnsubscribers = new Map<RoomSession<P, L>, () => void>();
   private state: VoiceSessionsState<RoomSession<P, L>> = {
     active: null,
@@ -330,9 +332,9 @@ export class VoiceSessions<P extends RoomSessionParts = RoomSessionParts, L = un
     return session;
   }
 
-  /** The sessions open now: the rooms pages show, and the voice's (notices/AppNotices.tsx). */
+  /** The sessions open now: the rooms pages show, the held ones, and the voice's (notices/AppNotices.tsx). */
   openSessions(): RoomSession<P, L>[] {
-    const open = new Set(this.views.keys());
+    const open = new Set([...this.views.keys(), ...this.holds]);
     if (this.state.active) open.add(this.state.active);
     return [...open];
   }
@@ -360,6 +362,17 @@ export class VoiceSessions<P extends RoomSessionParts = RoomSessionParts, L = un
       else this.views.delete(session);
       this.closeIfUnused(session);
       this.setViewing();
+    };
+  }
+
+  /** Keeps a session that a page opened after the page is gone, until the returned release. */
+  hold(session: RoomSession<P, L>): () => void {
+    this.holds.add(session);
+    this.emit();
+    return () => {
+      this.holds.delete(session);
+      this.closeIfUnused(session);
+      this.emit();
     };
   }
 
@@ -403,6 +416,7 @@ export class VoiceSessions<P extends RoomSessionParts = RoomSessionParts, L = un
       this.close(session);
     }
     this.views.clear();
+    this.holds.clear();
     this.set({ active: null, pendingSwitch: null, viewing: [] });
   }
 
@@ -433,7 +447,7 @@ export class VoiceSessions<P extends RoomSessionParts = RoomSessionParts, L = un
   }
 
   private closeIfUnused(session: RoomSession<P, L>): void {
-    if (this.isViewed(session) || this.state.active === session) return;
+    if (this.isViewed(session) || this.holds.has(session) || this.state.active === session) return;
     if (this.state.pendingSwitch?.to === session) this.set({ pendingSwitch: null });
     this.close(session);
   }

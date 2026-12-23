@@ -37,7 +37,7 @@ voice channel with cameras and a text chat.
 | Who sets the rules | Your group's admins                                                | Discord's terms, then the server's admins |
 | Cost               | Free within Cloudflare's 1,000 GB a month; brakes at your limit    | Free, with paid Nitro tiers               |
 | DMs, bots          | Not yet                                                            | Yes                                       |
-| Push notifications | Android app, through your own free Firebase project                | Yes                                       |
+| Push notifications | Web app, also on iPhone; Android app, with your own Firebase       | Yes                                       |
 
 Openlive's numbers are measured on one machine (see [Numbers](#numbers)); there is no measured
 side-by-side test against Discord ([ADR 0035](docs/adr/0035-no-discord-side-by-side-comparison.md)).

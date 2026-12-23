@@ -98,7 +98,7 @@ async function openRoom(v, flags) {
 }
 
 const card = (v) => v.page.getByRole('button', { name: /^Watch .* stream$/ }).first();
-const cardItem = (v) => v.page.locator('li:has(button[aria-label^="Watch "])').first();
+const cardItem = (v) => v.page.locator('[data-stream]').first();
 
 const bytesReceived = (v) =>
   v.page.evaluate(async () => {

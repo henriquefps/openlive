@@ -141,6 +141,10 @@
       "slugHint": "Lowercase letters, digits and hyphens: {{path}}",
       "submit": "Create space",
       "restricted": "On this server only the platform admin creates spaces. Ask a friend for an invite to theirs."
+    },
+    "guestRooms": {
+      "title": "Rooms you're a guest in",
+      "intro": "You were let into these rooms only, so their spaces are not in your list."
     }
   },
   "space": {
@@ -1607,7 +1611,7 @@
     },
     "identity": {
       "name": "Name",
-      "nameHint": "What people see in the app. Without one it is the address, {{host}}.",
+      "nameHint": "What people see in the app and before they sign in here, next to the address. Without one it is the address, {{host}}.",
       "useAddress": "Use the address",
       "icon": "Icon",
       "iconHint": "A PNG, JPEG or WebP image, cropped to a square. Without one it is the Openlive logo.",
@@ -2182,6 +2186,16 @@
       "continue": "Keep watching",
       "stop": "Stop watching",
       "short": "Watching stops in {{seconds}} s to free your slot for someone else."
+    },
+    "mini": {
+      "label": "Watching {{name}}",
+      "where": "{{name}}, {{room}}",
+      "mute": "Mute the stream",
+      "unmute": "Unmute the stream",
+      "inLine": "Number {{position}} of {{length}} in line",
+      "slotFree": "Slot free, {{seconds}} s",
+      "stopsIn": "Stops in {{seconds}} s",
+      "keep": "Keep"
     }
   },
   "golive": {
@@ -2640,7 +2654,7 @@
     "voiceLeaveSelf": "You left voice",
     "settings": {
       "title": "Notifications",
-      "description": "Short sounds in the app, each with a message on screen. They play while this tab is open, also in the background, once you have clicked on the page.",
+      "description": "What tells you about your rooms: notifications on this browser, and sounds while Openlive is open.",
       "muteAll": "Mute all sounds",
       "muteAllHint": "The messages on screen stay.",
       "volume": "Volume",
@@ -2666,7 +2680,56 @@
       },
       "muteAllDetail": "No sound for any of the notices below. The messages on screen stay.",
       "volumeHint": "How loud these sounds play.",
-      "kindsIntro": "Turn each sound on or off. The speaker button plays it once."
+      "kindsIntro": "Turn each sound on or off. The speaker button plays it once.",
+      "soundsIntro": "Short sounds in the app, each with a message on screen. They play while this tab is open, also in the background, once you have clicked on the page.",
+      "sounds": "Sounds in the app"
+    }
+  },
+  "push": {
+    "title": "With Openlive closed",
+    "on": "Notifications on this browser",
+    "onHint": "They arrive also with no Openlive tab open. You get none for a room you have on screen.",
+    "kinds": {
+      "mentions": "Someone mentions you",
+      "streams": "A stream starts"
+    },
+    "hints": {
+      "mentions": "In a room's chat.",
+      "streams": "In any room you can enter."
+    },
+    "unsupported": "This browser cannot get notifications from websites.",
+    "blocked": "Notifications from this site are blocked. Allow them in the browser's settings for this site, then open this page again.",
+    "iosBlocked": "Notifications are off for Openlive. Turn them on in the Settings app, under Notifications, then open this page again.",
+    "iosOld": "Notifications need iOS 16.4 or later. Update this device to get them.",
+    "iosInstall": "On an iPhone or iPad, notifications only work from the Home Screen. Add Openlive to it first:",
+    "unavailable": "This server cannot send notifications: its SESSION_SECRET is not set.",
+    "failed": "This browser could not turn them on. Check that its settings allow push messages, and try again."
+  },
+  "install": {
+    "title": "Install the web app",
+    "description": "Openlive with its own icon and window, from this browser. There is nothing to download.",
+    "action": "Install Openlive",
+    "done": "This is the installed app.",
+    "menu": "This browser does not offer a button for it now. If Openlive is not installed yet, look in the browser's menu for Install or Add to Home screen.",
+    "ios": {
+      "share": {
+        "title": "Tap Share",
+        "body": "The square with an arrow, in Safari's bar. If you do not see it, it is in the ⋯ menu."
+      },
+      "add": {
+        "title": "Tap Add to Home Screen",
+        "body": "Scroll down the list to find it, then tap Add. If it asks, keep Open as Web App on."
+      },
+      "open": {
+        "title": "Open Openlive from its new icon",
+        "body": "Sign in if it asks. Then turn notifications on in Settings, Notifications."
+      }
+    },
+    "hint": {
+      "title": "Openlive on your Home Screen",
+      "body": "Full screen, with notifications and a count of your mentions on the icon.",
+      "how": "How to add it",
+      "dismiss": "Do not show this again"
     }
   },
   "pointer": {

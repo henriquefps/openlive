@@ -61,7 +61,9 @@ export function UserMenu() {
             aria-label={t('auth.menu', { name: user.displayName })}
           >
             <UserAvatar user={user} />
-            <span className="hidden max-w-40 truncate md:inline">{user.displayName}</span>
+            <span data-slot="user-name" className="hidden max-w-40 truncate md:inline">
+              {user.displayName}
+            </span>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-48">

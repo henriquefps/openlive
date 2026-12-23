@@ -272,6 +272,43 @@ describe('Voice connected (desktop)', () => {
     expect(screen.getAllByRole('toolbar', { name: 'Voice controls' })).toHaveLength(1);
   });
 
+  it('with the sidebar folded, the top bar has the controls: in the room, in another and in Settings', async () => {
+    const { router, user } = await inVoiceInHangout();
+    await user.click(screen.getByRole('button', { name: 'Toggle the sidebar' }));
+    const inTopBar = () => {
+      const top = screen.getByTestId('voice-connected-header');
+      expect(top).toHaveAccessibleName('Voice connected in Hangout');
+      expect(
+        within(top)
+          .getAllByRole('button')
+          .map((b) => b.getAttribute('aria-label')),
+      ).toEqual([
+        'Mute',
+        'Deafen',
+        'Turn camera on',
+        'Audio devices and push-to-talk',
+        'Disconnect',
+      ]);
+      expect(screen.getAllByRole('toolbar', { name: 'Voice controls' })).toHaveLength(1);
+    };
+    inTopBar();
+    await go(router, '/s/friends/r/games');
+    await screen.findByRole('heading', { name: 'Games' });
+    inTopBar();
+    await go(router, '/settings');
+    inTopBar();
+
+    // Unfolded, the sidebar has them again.
+    await user.click(screen.getByRole('button', { name: 'Toggle the sidebar' }));
+    expect(screen.getByTestId('voice-connected-sidebar')).toBeInTheDocument();
+    expect(screen.queryByTestId('voice-connected-header')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Toggle the sidebar' }));
+    await user.click(screen.getByRole('button', { name: 'Disconnect' }));
+    expect(socketOf('rm_a').messages.some((m) => m.type === 'voice.leave')).toBe(true);
+    expect(screen.queryByTestId('voice-connected-header')).not.toBeInTheDocument();
+  });
+
   it('disconnect leaves and closes the room nobody shows', async () => {
     const { router, user } = await inVoiceInHangout();
     await go(router, '/settings');
@@ -364,5 +401,48 @@ describe('Voice connected (phone)', () => {
     expect(await screen.findByRole('button', { name: 'Join voice' })).toBeInTheDocument();
     expect(screen.queryByTestId('shell-bottom-bars')).not.toBeInTheDocument();
     expect(socketOf('rm_a').closed).toBe(false);
+  });
+
+  it('sideways, watching in one room and talking in another: the video has the voice controls', async () => {
+    localStorage.setItem('openlive.flags', 'fake');
+    const { router, user } = await inVoiceInHangout();
+    // A phone held sideways: 800 px wide, short, a touch screen.
+    vi.stubGlobal(
+      'matchMedia',
+      (query: string) =>
+        ({
+          matches: query.includes('pointer: coarse') && query.includes('max-height'),
+          media: query,
+          addEventListener: () => undefined,
+          removeEventListener: () => undefined,
+        }) as unknown as MediaQueryList,
+    );
+    await go(router, '/s/friends/r/games');
+    await waitFor(() => expect(socketsOf('rm_b')).toHaveLength(1));
+    const games = socketOf('rm_b');
+    games.welcome();
+    games.receive('room.updated', { settings: settings({ ...VOICE, stream: true }) });
+    games.receive('stream.started', {
+      stream: {
+        streamId: 'st_1',
+        userId: 'u_bia',
+        deviceId: 'd_1',
+        source: { kind: 'screen', label: 'Screen 1' },
+        preset: 'game',
+        hasAudio: true,
+        paused: false,
+        startedAt: 1,
+        viewerLimit: 6,
+        viewerCount: 0,
+      },
+    });
+    await user.click((await screen.findAllByRole('button', { name: /^Watch/ }))[0] as HTMLElement);
+    const controls = await screen.findByRole('toolbar', { name: 'Voice controls' });
+    expect(within(controls).getByRole('button', { name: 'Mute' })).toBeInTheDocument();
+    await user.click(within(controls).getByRole('button', { name: 'Voice options' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Voice connected in Hangout' });
+    await user.click(within(sheet).getByRole('button', { name: 'Leave voice' }));
+    expect(socketOf('rm_a').messages.some((m) => m.type === 'voice.leave')).toBe(true);
+    localStorage.removeItem('openlive.flags');
   });
 });

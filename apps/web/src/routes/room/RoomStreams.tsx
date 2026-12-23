@@ -12,6 +12,7 @@ import { ComingSoon } from '../../components/ComingSoon.tsx';
 import { meQuery } from '../../api/auth.ts';
 import { flag } from '../../lib/flags.ts';
 import { useViewerBrakes } from '../../player/brakes.ts';
+import type { MiniPlayerProps } from '../../player/MiniRow.tsx';
 import { useWatchMedia } from '../../player/media.ts';
 import { StillWatchingDialog, StillWatchingPanel } from '../../player/StillWatchingDialog.tsx';
 import type { PointerSocket } from '../../pointer/socket.ts';
@@ -100,7 +101,18 @@ export interface PhoneWatch {
   line: ReactNode;
 }
 
-/** The watch view inside the room page: the player, who is streaming, who is watching. */
+/** What the room's page puts around the player it shows. */
+export interface RoomWatchView {
+  /** Visual pointer pings on the room socket (PROTOCOL 7.9). */
+  pointer?: PointerSocket | null;
+  theater: boolean;
+  onTheaterChange: (theater: boolean) => void;
+  onClose: () => void;
+  /** The phone's room: the player's own slots, and the line under the video (RoomView.tsx). */
+  phone?: PhoneWatch | undefined;
+}
+
+/** The watch view inside the room page, or small outside it (player/WatchView.tsx): the player, who is streaming, who is watching. */
 export function WatchPanel({
   roomId,
   state,
@@ -111,18 +123,13 @@ export function WatchPanel({
   onClose,
   pointer = null,
   phone,
-}: {
+  mini,
+}: RoomWatchView & {
   roomId: string;
   state: RoomState;
   streamId: string;
   actions: WatchActions;
-  /** Visual pointer pings on the room socket (PROTOCOL 7.9). */
-  pointer?: PointerSocket | null;
-  theater: boolean;
-  onTheaterChange: (theater: boolean) => void;
-  onClose: () => void;
-  /** The phone's room: the player's own slots, and the line under the video (RoomView.tsx). */
-  phone?: PhoneWatch | undefined;
+  mini?: Omit<MiniPlayerProps, 'asking' | 'onKeep' | 'onStop' | 'onOver' | 'poster'>;
 }) {
   const { t } = useTranslation();
   const live = state.streams.find((s) => s.streamId === streamId) ?? null;
@@ -181,6 +188,9 @@ export function WatchPanel({
       {phone ? t('player.close') : t('player.backToRoom')}
     </Button>
   );
+  const poster =
+    info?.thumbnailAt === undefined ? undefined : thumbnailUrl(streamId, info.thumbnailAt);
+  const asking = brakes.idle.kind === 'asking' ? brakes.idle.deadline : null;
   const offered = access?.kind === 'offer';
   const slots = offered
     ? t('room.phone.slotHeld')
@@ -191,12 +201,16 @@ export function WatchPanel({
 
   return (
     <section
-      className={cn('flex flex-col', phone ? phone.wide && 'min-h-0 flex-1' : 'gap-3')}
-      aria-label={t('player.label', { name })}
+      className={
+        mini ? 'contents' : cn('flex flex-col', phone ? phone.wide && 'min-h-0 flex-1' : 'gap-3')
+      }
+      aria-label={t(mini ? 'player.mini.label' : 'player.label', { name })}
     >
       <Suspense
         fallback={
-          <div className={cn('dark aspect-video w-full bg-player', !phone && 'rounded-xl')} />
+          mini ? null : (
+            <div className={cn('dark aspect-video w-full bg-player', !phone && 'rounded-xl')} />
+          )
         }
       >
         <Player
@@ -222,6 +236,19 @@ export function WatchPanel({
           pointer={
             canPing ? { onPing: (x, y, style) => pointer.ping(streamId, x, y, style) } : null
           }
+          mini={
+            mini && {
+              ...mini,
+              asking,
+              onKeep: brakes.confirmWatching,
+              onStop: onClose,
+              onOver: (why) => {
+                if (why) toast(why);
+                onClose();
+              },
+              poster,
+            }
+          }
           phone={
             phone && {
               wide: phone.wide,
@@ -230,10 +257,7 @@ export function WatchPanel({
               voice: phone.voice,
               height: phone.height,
               onStop: offered ? null : phone.onStop,
-              poster:
-                info?.thumbnailAt === undefined
-                  ? undefined
-                  : thumbnailUrl(streamId, info.thumbnailAt),
+              poster,
               heading: (
                 <>
                   <p className="truncate text-[0.9375rem] leading-tight font-semibold">{name}</p>
@@ -241,9 +265,9 @@ export function WatchPanel({
                 </>
               ),
               question:
-                brakes.idle.kind === 'asking' ? (
+                asking !== null ? (
                   <StillWatchingPanel
-                    deadline={brakes.idle.deadline}
+                    deadline={asking}
                     onContinue={brakes.confirmWatching}
                     onStop={onClose}
                   />
@@ -252,7 +276,7 @@ export function WatchPanel({
           }
         />
       </Suspense>
-      {!phone && (
+      {!phone && !mini && (
         <StillWatchingDialog
           idle={brakes.idle}
           onContinue={brakes.confirmWatching}
@@ -286,7 +310,7 @@ export function WatchPanel({
           {phone.line}
         </div>
       )}
-      {!phone && (
+      {!phone && !mini && (
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
           <div className="flex min-w-0 flex-col gap-0.5">
             <h2 className="truncate text-lg font-semibold">{name}</h2>

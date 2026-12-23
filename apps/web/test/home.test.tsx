@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import i18n from '../src/i18n/index.ts';
@@ -23,6 +23,32 @@ describe('HomePage', () => {
       'href',
       '/api/auth/discord/start',
     );
+  });
+
+  it('says which server this is: its name and icon with the address, for a signed-out person', async () => {
+    const instance = (name: string, icon: string) => () =>
+      Response.json({ name, iconUrl: `https://live.example.com${icon}` });
+    const routes = { 'GET /api/health': health, 'GET /api/me': anonymous };
+    fakeApi({
+      ...routes,
+      'GET /.well-known/openlive.json': instance('Book club', '/api/instance/icon/v1'),
+    });
+    renderApp('/');
+    const header = await screen.findByTestId('instance');
+    expect(header).toHaveTextContent('Book club');
+    expect(header).toHaveTextContent(window.location.host);
+    expect(header.querySelector('img')).toHaveAttribute('src', '/api/instance/icon/v1');
+    cleanup();
+
+    // The defaults (the host and the Openlive logo): the page as it always was.
+    const plain = fakeApi({
+      ...routes,
+      'GET /.well-known/openlive.json': instance('live.example.com', '/icon-512.png'),
+    });
+    renderApp('/');
+    await waitFor(() => expect(plain.some((c) => c.path.includes('openlive.json'))).toBe(true));
+    await screen.findByRole('link', { name: 'Continue with Discord' });
+    expect(screen.queryByTestId('instance')).not.toBeInTheDocument();
   });
 
   it('shows a translated error when the API fails', async () => {

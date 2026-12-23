@@ -2,7 +2,9 @@
 import { useSyncExternalStore } from 'react';
 
 const MOBILE_BREAKPOINT = 768;
-const QUERY = `(max-width: ${MOBILE_BREAKPOINT - 1}px)`;
+// Also below 48rem, Tailwind's `md`, which hides the sidebar in the CSS: with a larger browser font
+// or a fractional width the two differ, and there would be neither a sidebar nor the bottom bar.
+const QUERY = `(max-width: ${MOBILE_BREAKPOINT - 1}px), not all and (min-width: 48rem)`;
 
 function subscribe(onChange: () => void): () => void {
   const mql = window.matchMedia(QUERY);

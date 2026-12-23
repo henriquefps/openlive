@@ -4,6 +4,7 @@ import * as client from '@openlive/client';
 import type { AvatarState, Me, User } from '@openlive/client';
 import { apiSend, webApi } from './client.ts';
 import { queryClient } from './query-client.ts';
+import { forgetPush } from '../push/browser.ts';
 
 // The signed-in user and their sessions (PLANO 6.1), as React Query queries over the shared calls
 // (@openlive/client, api/auth.ts). The session lives in an HttpOnly cookie the page cannot read;
@@ -100,6 +101,7 @@ export const signupPolicyQuery = queryOptions({
 
 export async function logout(): Promise<void> {
   await client.logout(webApi);
+  await forgetPush();
   queryClient.setQueryData(ME_KEY, null);
   queryClient.removeQueries({ queryKey: ['me', 'sessions'] });
 }

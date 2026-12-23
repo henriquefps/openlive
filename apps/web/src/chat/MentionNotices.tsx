@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useHub } from '../hub/use-hub.ts';
 import { useNotify } from '../notices/AppNotices.tsx';
-import { isChatOpen } from './api.ts';
+import { isChatOpen, refreshUnread } from './api.ts';
 
 // Mentions anywhere in the app (docs/PROTOCOL.md 7.6): the room sends the hub notice chat_mention
 // to the user's tabs. A tab with that room's chat open shows the mention there instead; every
@@ -23,9 +23,7 @@ export function MentionNotices() {
     seen.current = notice.seq;
     const { event, roomId } = notice.payload;
     if (event !== 'chat_mention' || roomId === undefined) return;
-    void queryClient.invalidateQueries({
-      predicate: (q) => q.queryKey[0] === 'space' && q.queryKey[2] === 'chatUnread',
-    });
+    void refreshUnread(queryClient);
     if (!isChatOpen(roomId)) notify('mention', { title: t('chat.mentionElsewhere') });
   }, [notice, queryClient, notify, t]);
   return null;

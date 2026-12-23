@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { act, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AdminUser } from '../src/api/admin.ts';
 import type { Membership } from '../src/api/auth.ts';
@@ -199,6 +200,32 @@ describe('Breadcrumbs and back buttons', () => {
     });
   });
 
+  it('the arrow of a guest of one room leads to a page with the way back in', async () => {
+    vi.stubGlobal('WebSocket', IdleSocket);
+    fakeApi({
+      'GET /api/me': () => Response.json({ user: USER, memberships: [] }),
+      'GET /api/spaces': () => Response.json({ spaces: [] }),
+      'GET /api/me/rooms': () =>
+        Response.json({
+          rooms: [{ id: 'rm_1', name: 'Game night', kind: 'fixed', expiresAt: null }],
+        }),
+      'GET /api/rooms/rm_1': () => Response.json({ room: ROOM }),
+    });
+    renderApp('/rooms/rm_1');
+    const user = userEvent.setup();
+    const [arrow] = await screen.findAllByRole('link', { name: 'Back to Spaces' });
+    if (!arrow) throw new Error('no arrow');
+    await user.click(arrow);
+    const room = await screen.findByRole('link', { name: 'Game night' });
+    expect(screen.getByText("Rooms you're a guest in")).toBeInTheDocument();
+    expect(screen.queryByText('No spaces yet')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Room code')).toBeInTheDocument();
+    await user.click(room);
+    expect(
+      await screen.findByRole('heading', { name: 'Game night', level: 1 }),
+    ).toBeInTheDocument();
+  });
+
   it('room by id, for a member: the space comes from the memberships', async () => {
     vi.stubGlobal('WebSocket', IdleSocket);
     spaceApi();
@@ -211,7 +238,7 @@ describe('Breadcrumbs and back buttons', () => {
     });
   });
 
-  it('watch view: … › <Room> › <Streamer>, back to the room', async () => {
+  it('watching: the room is still the last level, so the arrow leaves it (ADR 0067)', async () => {
     const sockets = new Map<
       string,
       { receive: (type: string, payload: object) => void; open: () => void }
@@ -278,9 +305,9 @@ describe('Breadcrumbs and back buttons', () => {
       });
     });
     await expectHeader({
-      levels: ['Spaces', 'Friends', 'Game night', 'Bia'],
-      links: { Spaces: '/spaces', Friends: '/s/friends', 'Game night': '/s/friends/r/game-night' },
-      back: { name: 'Game night', href: '/s/friends/r/game-night' },
+      levels: ['Spaces', 'Friends', 'Game night'],
+      links: { Spaces: '/spaces', Friends: '/s/friends' },
+      back: { name: 'Friends', href: '/s/friends' },
     });
   });
 

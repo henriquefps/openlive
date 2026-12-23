@@ -34,14 +34,7 @@ export function RoomPage() {
   if (kept?.key === key) {
     return <RoomView key={kept.roomId} roomId={kept.roomId} space={kept.space} />;
   }
-  const trail = roomTrail(
-    t,
-    { slug: spaceSlug, name: space.data?.name },
-    {
-      name: room?.name,
-      link: { to: '/s/$spaceSlug/r/$roomSlug', params: { spaceSlug, roomSlug } },
-    },
-  );
+  const trail = roomTrail(t, { slug: spaceSlug, name: space.data?.name }, { name: room?.name });
   const notFoundTrail = roomTrail(
     t,
     { slug: spaceSlug, name: space.data?.name },

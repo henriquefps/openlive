@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { InstanceHeader } from '../components/InstanceHeader.tsx';
 import { Page } from '../components/Page.tsx';
 
 /**
@@ -44,6 +45,7 @@ export function LoginVerifyPage() {
   return (
     <Page title={t('auth.verify.title')}>
       <div className="flex max-w-md flex-col gap-4">
+        <InstanceHeader />
         {valid ? (
           <Card>
             <CardHeader>

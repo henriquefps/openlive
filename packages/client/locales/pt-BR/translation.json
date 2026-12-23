@@ -141,6 +141,10 @@
       "slugHint": "Letras minúsculas, números e hífens: {{path}}",
       "submit": "Criar space",
       "restricted": "Neste servidor só o admin da plataforma cria espaços. Peça a um amigo um convite para o dele."
+    },
+    "guestRooms": {
+      "title": "Salas em que você é convidado",
+      "intro": "Você tem acesso só a estas salas, por isso os spaces delas não aparecem na sua lista."
     }
   },
   "space": {
@@ -1607,7 +1611,7 @@
     },
     "identity": {
       "name": "Nome",
-      "nameHint": "O que as pessoas veem no app. Sem um nome, é o endereço, {{host}}.",
+      "nameHint": "O que as pessoas veem no app e antes de entrar aqui, junto do endereço. Sem um nome, é o endereço, {{host}}.",
       "useAddress": "Usar o endereço",
       "icon": "Ícone",
       "iconHint": "Uma imagem PNG, JPEG ou WebP, cortada em um quadrado. Sem uma, é o logo do Openlive.",
@@ -2182,6 +2186,16 @@
       "continue": "Continuar assistindo",
       "stop": "Parar de assistir",
       "short": "Para em {{seconds}} s para liberar sua vaga."
+    },
+    "mini": {
+      "label": "Assistindo {{name}}",
+      "where": "{{name}}, {{room}}",
+      "mute": "Silenciar a transmissão",
+      "unmute": "Ativar o som da transmissão",
+      "inLine": "{{position}}º de {{length}} na fila",
+      "slotFree": "Vaga livre, {{seconds}} s",
+      "stopsIn": "Para em {{seconds}} s",
+      "keep": "Continuar"
     }
   },
   "golive": {
@@ -2640,7 +2654,7 @@
     "voiceLeaveSelf": "Você saiu da voz",
     "settings": {
       "title": "Notificações",
-      "description": "Sons curtos no app, cada um com uma mensagem na tela. Tocam com esta aba aberta, inclusive em segundo plano, depois que você clicar na página.",
+      "description": "O que avisa você sobre as suas salas: notificações neste navegador e sons enquanto o Openlive está aberto.",
       "muteAll": "Silenciar todos os sons",
       "muteAllHint": "As mensagens na tela continuam.",
       "volume": "Volume",
@@ -2666,7 +2680,56 @@
       },
       "muteAllDetail": "Nenhum som para os avisos abaixo. As mensagens na tela continuam.",
       "volumeHint": "O volume desses sons.",
-      "kindsIntro": "Ligue ou desligue cada som. O botão de alto-falante toca o som uma vez."
+      "kindsIntro": "Ligue ou desligue cada som. O botão de alto-falante toca o som uma vez.",
+      "soundsIntro": "Sons curtos no app, cada um com uma mensagem na tela. Tocam com esta aba aberta, inclusive em segundo plano, depois que você clicar na página.",
+      "sounds": "Sons no app"
+    }
+  },
+  "push": {
+    "title": "Com o Openlive fechado",
+    "on": "Notificações neste navegador",
+    "onHint": "Chegam mesmo sem nenhuma aba do Openlive aberta. Você não recebe as de uma sala que está na sua tela.",
+    "kinds": {
+      "mentions": "Alguém menciona você",
+      "streams": "Uma transmissão começa"
+    },
+    "hints": {
+      "mentions": "No chat de uma sala.",
+      "streams": "Em qualquer sala em que você pode entrar."
+    },
+    "unsupported": "Este navegador não recebe notificações de sites.",
+    "blocked": "As notificações deste site estão bloqueadas. Permita-as nas configurações do navegador para este site e abra esta página de novo.",
+    "iosBlocked": "As notificações do Openlive estão desativadas. Ative-as no app Ajustes, em Notificações, e abra esta página de novo.",
+    "iosOld": "As notificações precisam do iOS 16.4 ou mais novo. Atualize este aparelho para recebê-las.",
+    "iosInstall": "No iPhone ou iPad, as notificações só funcionam pela Tela de Início. Primeiro, adicione o Openlive a ela:",
+    "unavailable": "Este servidor não pode enviar notificações: falta definir o SESSION_SECRET.",
+    "failed": "Este navegador não conseguiu ativá-las. Confira se as configurações dele permitem mensagens push e tente de novo."
+  },
+  "install": {
+    "title": "Instalar o app web",
+    "description": "O Openlive com ícone e janela próprios, a partir deste navegador. Não há nada para baixar.",
+    "action": "Instalar o Openlive",
+    "done": "Este é o app instalado.",
+    "menu": "Este navegador não oferece um botão para isso agora. Se o Openlive ainda não está instalado, procure Instalar ou Adicionar à tela inicial no menu do navegador.",
+    "ios": {
+      "share": {
+        "title": "Toque em Compartilhar",
+        "body": "O quadrado com uma seta, na barra do Safari. Se ele não aparece, está no menu ⋯."
+      },
+      "add": {
+        "title": "Toque em Adicionar à Tela de Início",
+        "body": "Role a lista para baixo até encontrar e toque em Adicionar. Se houver a opção de abrir como app, deixe-a ativada."
+      },
+      "open": {
+        "title": "Abra o Openlive pelo novo ícone",
+        "body": "Entre na sua conta se ele pedir. Depois ative as notificações em Configurações, Notificações."
+      }
+    },
+    "hint": {
+      "title": "O Openlive na sua Tela de Início",
+      "body": "Em tela cheia, com notificações e o número de menções no ícone.",
+      "how": "Como adicionar",
+      "dismiss": "Não mostrar de novo"
     }
   },
   "pointer": {

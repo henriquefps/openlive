@@ -22,35 +22,45 @@ import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
 import { meQuery } from '../api/auth.ts';
-import { type Space, spacesQuery, useCreateSpace } from '../api/spaces.ts';
+import { type GuestRoom } from '@openlive/client';
+import { guestRoomsQuery, type Space, spacesQuery, useCreateSpace } from '../api/spaces.ts';
 import { EmptyState } from '../components/EmptyState.tsx';
 import { JoinCodeForm } from '../components/join/JoinCodeForm.tsx';
 import { Page } from '../components/Page.tsx';
 import { ErrorText, QueryError } from '../components/QueryError.tsx';
+import { Countdown } from './room/Countdown.tsx';
+import { InstallHint } from '../push/InstallApp.tsx';
 import { SLUG_PATTERN, slugify } from '../lib/slug.ts';
 import { useTutorialScreen } from '../tutorial/context.ts';
 
 export function SpacesPage() {
   const { t } = useTranslation();
   const spaces = useQuery(spacesQuery);
+  const guestRooms = useQuery(guestRoomsQuery);
   const me = useQuery(meQuery);
   // Platform setting `spaceCreation`: on an admin-only instance, others see why there is no button.
   const canCreate = me.data?.canCreateSpace !== false;
+  const hasGuestRooms = (guestRooms.data?.length ?? 0) > 0;
   useTutorialScreen('spaces', spaces.isSuccess);
   return (
     <Page
       title={t('spaces.title')}
       description={t('spaces.intro')}
-      actions={canCreate && spaces.data && spaces.data.length > 0 && <CreateSpaceDialog />}
+      actions={
+        canCreate &&
+        spaces.data &&
+        (spaces.data.length > 0 || hasGuestRooms) && <CreateSpaceDialog />
+      }
     >
-      {spaces.isPending ? (
+      <InstallHint />
+      {spaces.isPending || (spaces.data?.length === 0 && guestRooms.isPending) ? (
         <div className="flex flex-col gap-2">
           <Skeleton className="h-14 w-full" />
           <Skeleton className="h-14 w-full" />
         </div>
       ) : spaces.isError ? (
         <QueryError error={spaces.error} onRetry={() => void spaces.refetch()} />
-      ) : spaces.data.length === 0 ? (
+      ) : spaces.data.length === 0 && hasGuestRooms ? null : spaces.data.length === 0 ? (
         <EmptyState
           data-tour="spaces-list"
           icon={UsersThreeIcon}
@@ -81,6 +91,7 @@ export function SpacesPage() {
           ))}
         </ul>
       )}
+      {guestRooms.data && guestRooms.data.length > 0 && <GuestRooms rooms={guestRooms.data} />}
       <section className="flex max-w-lg flex-col gap-3" aria-labelledby="join-with-code">
         <h2 id="join-with-code" className="eyebrow text-muted-foreground">
           {t('join.title')}
@@ -88,6 +99,42 @@ export function SpacesPage() {
         <JoinCodeForm id="spaces-join" />
       </section>
     </Page>
+  );
+}
+
+/** The rooms someone was let into without seeing their space: the way back in. */
+function GuestRooms({ rooms }: { rooms: readonly GuestRoom[] }) {
+  const { t } = useTranslation();
+  return (
+    <section className="flex flex-col gap-3" aria-labelledby="guest-rooms">
+      <div className="flex flex-col gap-1">
+        <h2 id="guest-rooms" className="eyebrow text-muted-foreground">
+          {t('spaces.guestRooms.title')}
+        </h2>
+        <p className="text-[0.9375rem] text-muted-foreground">{t('spaces.guestRooms.intro')}</p>
+      </div>
+      <ul className="flex flex-col divide-y rounded-xl border">
+        {rooms.map((room) => (
+          <li key={room.id}>
+            <Link
+              to="/rooms/$roomId"
+              params={{ roomId: room.id }}
+              className="flex min-h-14 items-center gap-3 px-4 py-2 outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 md:px-6"
+            >
+              <span className="min-w-0 flex-1 truncate text-[0.9375rem] font-medium">
+                {room.name}
+              </span>
+              {room.expiresAt !== null && (
+                <Badge variant="outline">
+                  <Countdown expiresAt={room.expiresAt} />
+                </Badge>
+              )}
+              <CaretRightIcon className="text-muted-foreground" aria-hidden />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

@@ -34,7 +34,7 @@ export async function roomSocket(c: Context<{ Bindings: Env }>): Promise<Respons
     return errorResponse(c, access.status, access.code, params);
   }
 
-  const { deviceId, appTokenId } = identity;
+  const { deviceId, appTokenId, signedInAt } = identity;
   const hub = c.env.USER_HUB.get(c.env.USER_HUB.idFromName(identity.userId));
   // Remembered so that revoking the device or the app token can close this socket (PROTOCOL.md
   // 11.1, 11.6).
@@ -46,6 +46,7 @@ export async function roomSocket(c: Context<{ Bindings: Env }>): Promise<Respons
       ...access.context,
       ...(deviceId ? { deviceId } : {}),
       ...(appTokenId ? { appTokenId } : {}),
+      ...(signedInAt === undefined ? {} : { signedInAt }),
     }),
   );
 }

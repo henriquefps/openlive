@@ -184,7 +184,11 @@ export interface PushData {
 }
 
 /** How long Google keeps a message for a phone that is off: a day-old mention still matters. */
-const TTL_S: Record<PushKind, number> = { mention: 24 * 3600, stream: 15 * 60, test: 5 * 60 };
+export const TTL_S: Record<PushKind, number> = {
+  mention: 24 * 3600,
+  stream: 15 * 60,
+  test: 5 * 60,
+};
 
 /** `dead`: the token will never work again. */
 export type SendResult = 'sent' | 'dead' | 'failed';

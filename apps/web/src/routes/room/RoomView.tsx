@@ -48,13 +48,16 @@ import { QueryError } from '../../components/QueryError.tsx';
 import { translateError } from '../../i18n/errors.ts';
 import { capabilitiesOf } from '../../lib/capabilities.ts';
 import { fakeMediaEnabled, prepullEnabled } from '../../lib/flags.ts';
-import { fakeMediaFactory, MediaFactoryContext } from '../../player/media.ts';
+import { fakeMediaFactory } from '../../player/media.ts';
 import { VideoButton } from '../../player/PhoneControls.tsx';
+import { useAwayWatch, useWatchHost, useWatchTarget } from '../../player/watch-host.ts';
+import { MiniPlayer, WatchStage } from '../../player/WatchHost.tsx';
 import { markWatchStart } from '../../player/ttff.ts';
 import type { RoomState } from '../../room/connection.ts';
 import { unreadLabel } from '../../chat/api.ts';
 import { ChatPanel } from '../../chat/ChatPanel.tsx';
 import { useChat } from '../../chat/use-chat.ts';
+import { useViewing } from '../../push/use-viewing.ts';
 import { useBreakpoint } from '../../hooks/use-breakpoint.ts';
 import { useKeyboard, usePhoneScreen } from '../../hooks/use-phone.ts';
 import { useActiveVoice, useRoomSession, useVoiceSessions } from '../../voice/use-voice-session.ts';
@@ -64,6 +67,7 @@ import { VoiceConnected } from '../../voice/VoiceConnected.tsx';
 import {
   MicButton,
   VoiceDock,
+  type VoiceDockProps,
   VoiceNotes,
   VoiceOptions,
   VoiceVideoButtons,
@@ -87,7 +91,7 @@ import {
   StreamsSheet,
 } from './PhoneSheets.tsx';
 import { type PhoneStageProps, RoomStage } from './RoomStage.tsx';
-import { type PhoneWatch, streamCards, WatchPanel } from './RoomStreams.tsx';
+import { type PhoneWatch, streamCards } from './RoomStreams.tsx';
 import { useElementSize } from './use-stage-size.ts';
 import { useTutorialScreen } from '../../tutorial/context.ts';
 import { GoLiveArea, useLiveHere } from '../../golive/GoLive.tsx';
@@ -111,7 +115,9 @@ export function RoomView({ roomId, space }: { roomId: string; space: Space | nul
     name: room.data?.name ?? null,
     link: roomLink(space, room.data, roomId),
   });
+  const away = useAwayWatch();
   const { actions, moderation, chat: chatSocket, pointer } = session.parts.socket;
+  useViewing(session.parts.connection);
   // Streaming from the browser (ADR 0055) announces on this room's socket.
   const sessions = useVoiceSessions();
   const activeVoice = useActiveVoice();
@@ -127,7 +133,18 @@ export function RoomView({ roomId, space }: { roomId: string; space: Space | nul
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { watch: watchParam } = useSearch({ strict: false });
-  const watch = capabilities.stream ? watchParam : undefined;
+  // The app watches (player/watch-host.ts); the address names the stream, for a reload. Back here
+  // without it, the stream in the mini player takes the stage again.
+  const watchHost = useWatchHost();
+  const watchTarget = useWatchTarget();
+  const held = watchTarget?.session === session ? watchTarget.streamId : undefined;
+  const stale = watchParam !== undefined && watchHost.isStopped(watchParam);
+  const wanted = stale ? undefined : (watchParam ?? held);
+  const watch = capabilities.stream ? wanted : undefined;
+  useEffect(() => {
+    if (wanted === watchParam) return;
+    void navigate({ to: '.', search: (prev) => ({ ...prev, watch: wanted }), replace: true });
+  }, [navigate, wanted, watchParam]);
   const [theater, setTheater] = useState(false);
   // Development builds can use fake media instead of the SFU.
   const [fake] = useState(fakeMediaEnabled);
@@ -195,14 +212,17 @@ export function RoomView({ roomId, space }: { roomId: string; space: Space | nul
     else if (stream) prepuller.hover(stream, state.access[streamId]);
   };
   const openStream = (streamId: string | null) => {
-    if (streamId !== null) {
+    if (streamId === null) watchHost.stop();
+    else {
+      watchHost.choose();
       markWatchStart(streamId);
       prepuller?.claim(streamId);
     }
     void navigate({
       to: '.',
       search: (prev) => ({ ...prev, watch: streamId ?? undefined }),
-      replace: streamId === null,
+      // Back leaves the room, and the stream goes on (ADR 0067).
+      replace: true,
     });
   };
   useTutorialScreen('room', room.isSuccess);
@@ -217,31 +237,12 @@ export function RoomView({ roomId, space }: { roomId: string; space: Space | nul
     }
   }, [state.ended, queryClient, roomId]);
 
-  // Spaces › <Space> › <Room> [› <Streamer>]. A member who opened the room by id still gets the
-  // space from their memberships; the room crumb stays on the current URL so the socket survives.
+  // Spaces › <Space> › <Room>. A member who opened the room by id still gets the space from their
+  // memberships.
   const trailSpace =
     space ?? me.data?.memberships.find((m) => m.spaceId === room.data?.spaceId) ?? null;
-  const streamer =
-    watch === undefined
-      ? undefined
-      : {
-          name:
-            state.status === 'connecting'
-              ? undefined
-              : (streamCards(state, t('player.someone')).find((card) => card.id === watch)?.name ??
-                t('player.someone')),
-        };
-  const trail = roomTrail(
-    t,
-    trailSpace,
-    { name: state.room?.name ?? room.data?.name, link: roomLink(space, room.data, roomId) },
-    streamer,
-  );
-
-  // On a phone the arrow always leaves the room: to its space, or to the spaces for a guest.
-  const parent = parentOf(
-    streamer === undefined ? trail : roomTrail(t, trailSpace, { name: undefined }),
-  );
+  const trail = roomTrail(t, trailSpace, { name: state.room?.name ?? room.data?.name });
+  const parent = parentOf(trail);
   if (room.isPending) {
     const title = state.room?.name ?? t('room.loading');
     return (
@@ -393,12 +394,7 @@ export function RoomView({ roomId, space }: { roomId: string; space: Space | nul
     state.access[watched.id]?.kind === 'granted' &&
     (watched.viewers.used >= watched.viewers.limit || (watched.queueLength ?? 0) > 0);
   const leaveRoom = () => parent?.link && void navigate(parent.link);
-  const stopWatching = (then: 'close' | 'leave') => {
-    if (costly) setSheet({ kind: 'stop', then });
-    else if (then === 'leave') leaveRoom();
-    else openStream(null);
-  };
-  const leaveByArrow = () => stopWatching('leave');
+  const stopWatching = () => (costly ? setSheet({ kind: 'stop' }) : openStream(null));
   // An offered slot has the line to itself: it is held for 30 s.
   const offered = watch !== undefined && state.access[watch]?.kind === 'offer';
   const moreStreams = others > 0 && !offered && (
@@ -448,21 +444,30 @@ export function RoomView({ roomId, space }: { roomId: string; space: Space | nul
       onLeave={() => sessions.leave()}
     />
   );
-  const voiceOverVideo = inVoiceHere && voice.client && (
-    <VoiceVideoButtons
-      client={voice.client}
-      state={voice.state}
-      camera={cameraBar}
-      onOptions={open.voice}
-    />
-  );
+  // In voice in another room, that room's controls: over the video there is no other place.
+  const elsewhere = activeVoice !== null && activeVoice.session.roomId !== roomId;
+  const talking: VoiceDockProps | null =
+    inVoiceHere && voice.client
+      ? { client: voice.client, state: voice.state, camera: cameraBar }
+      : elsewhere
+        ? {
+            client: activeVoice.session.parts.voice,
+            state: activeVoice.voice,
+            camera: activeVoice.camera && {
+              client: activeVoice.session.parts.camera,
+              state: activeVoice.camera,
+              allowed: activeVoice.room.you?.permissions.canUseCamera === true,
+            },
+          }
+        : null;
+  const voiceOverVideo = talking && <VoiceVideoButtons {...talking} onOptions={open.voice} />;
   const phoneWatch: PhoneWatch | undefined = phone
     ? {
         wide,
         room: name,
         back: (
           <VideoButton
-            onClick={leaveByArrow}
+            onClick={leaveRoom}
             aria-label={
               parent?.label === undefined
                 ? t('app.breadcrumb.back')
@@ -479,9 +484,9 @@ export function RoomView({ roomId, space }: { roomId: string; space: Space | nul
             {chatButton}
           </>
         ),
-        // With the chat open they sit under the video, beside the people.
-        voice: phoneChat ? null : voiceOverVideo || null,
-        onStop: () => stopWatching('close'),
+        // With the chat open they sit under the video, beside the people of this room's voice.
+        voice: phoneChat && inVoiceHere ? null : voiceOverVideo,
+        onStop: stopWatching,
         height:
           typing && !wide
             ? // 202 px of a 360 px phone, down to 120 when the keyboard leaves little.
@@ -502,7 +507,7 @@ export function RoomView({ roomId, space }: { roomId: string; space: Space | nul
         compact: short(TITLE_MIN_REM),
         streams: capabilities.stream && !typing,
         idle: moment !== 'faces' && phoneChat,
-        beside: wide && watch && phoneChat && voiceOverVideo ? voiceOverVideo : null,
+        beside: wide && watch && phoneChat && inVoiceHere ? voiceOverVideo : null,
         people: phonePeople,
         // Your own tile has nothing to set but your voice.
         onPerson: (userId) =>
@@ -526,10 +531,10 @@ export function RoomView({ roomId, space }: { roomId: string; space: Space | nul
   );
 
   // In voice in another room, that room's bar shows above this one's way in.
-  const elsewhere = activeVoice !== null && activeVoice.session.roomId !== roomId;
   const phoneBottom = (
     <div className="shrink-0 pb-[env(safe-area-inset-bottom)] empty:pb-2" data-testid="room-bottom">
-      {elsewhere && <VoiceConnected variant="bar" />}
+      <MiniPlayer />
+      {elsewhere && !away?.withVoice && <VoiceConnected variant="bar" />}
       {voiceDock ||
         (capabilities.voice && (
           <>
@@ -570,8 +575,7 @@ export function RoomView({ roomId, space }: { roomId: string; space: Space | nul
         destructive
         onGo={() => {
           closeSheet();
-          if (sheet?.kind === 'stop' && sheet.then === 'leave') leaveRoom();
-          else openStream(null);
+          openStream(null);
         }}
       />
       <AskSheet
@@ -645,21 +649,23 @@ export function RoomView({ roomId, space }: { roomId: string; space: Space | nul
         }
       />
       <BottomSheet
-        open={sheet?.kind === 'voice' && inVoiceHere}
+        open={sheet?.kind === 'voice' && talking !== null}
         onOpenChange={(open) => !open && closeSheet()}
-        title={t('voice.options.title')}
+        title={
+          elsewhere
+            ? t('voice.session.label', { room: activeVoice.session.name })
+            : t('voice.options.title')
+        }
       >
         {/* Sideways there is no row to say what is wrong with the microphone or the camera. */}
         {wide && (
           <div className="-mx-4 empty:hidden">
-            <VoiceNotes client={null} state={voice.state} camera={cameraBar} />
+            {talking && <VoiceNotes client={null} state={talking.state} camera={talking.camera} />}
           </div>
         )}
-        {voice.client && (
+        {talking && (
           <VoiceOptions
-            client={voice.client}
-            state={voice.state}
-            camera={cameraBar}
+            {...talking}
             leave={
               wide
                 ? () => {
@@ -763,20 +769,21 @@ export function RoomView({ roomId, space }: { roomId: string; space: Space | nul
                 focusId={watch ?? null}
                 focus={
                   watch ? (
-                    <MediaFactoryContext value={mediaFactory}>
-                      <WatchPanel
-                        key={watch}
-                        roomId={roomId}
-                        state={state}
-                        streamId={watch}
-                        actions={watchActions}
-                        theater={theater}
-                        onTheaterChange={setTheater}
-                        onClose={() => openStream(null)}
-                        pointer={pointer}
-                        phone={phoneWatch}
-                      />
-                    </MediaFactoryContext>
+                    <WatchStage
+                      target={{
+                        session,
+                        streamId: watch,
+                        actions: watchActions,
+                        factory: mediaFactory,
+                      }}
+                      view={{
+                        theater,
+                        onTheaterChange: setTheater,
+                        onClose: () => openStream(null),
+                        pointer,
+                        phone: phoneWatch,
+                      }}
+                    />
                   ) : null
                 }
                 large={!capabilities.stream}
@@ -873,8 +880,8 @@ export function RoomView({ roomId, space }: { roomId: string; space: Space | nul
                 title: !typing && !short(TITLE_MIN_REM),
                 ...(wide ? {} : { onCollapse: () => showChat(false) }),
                 lead:
-                  typing && inVoiceHere && voice.client ? (
-                    <MicButton client={voice.client} state={voice.state} surface="video" />
+                  typing && talking ? (
+                    <MicButton client={talking.client} state={talking.state} surface="video" />
                   ) : null,
               }}
             />

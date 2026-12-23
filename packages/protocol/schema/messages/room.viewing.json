@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://openlive.invalid/protocol/v1/messages/room.viewing.json",
   "title": "RoomViewingMessage",
-  "description": "Since 1.26, mobile app only: whether the room is on screen on this phone right now. While it is, the room sends this phone no push notification. Sent after the welcome and on every change; no reply.",
+  "description": "Since 1.26 from the mobile app, since 1.27 also from a browser tab: whether the room is on screen right now. While it is, the room sends that phone or browser no push notification. Sent after the welcome and on every change; no reply.",
   "x-openlive": {
     "phase": 1,
     "channels": ["room"],

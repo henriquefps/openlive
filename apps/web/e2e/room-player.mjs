@@ -222,7 +222,7 @@ async function shot(v, name) {
 
 /** Picks a quality in the player's menu; resolves with PUT and presented-frame times. */
 async function switchQuality(v, label, height) {
-  await v.page.locator('[data-slot="player-controls"]').hover();
+  await v.page.locator('[role="region"][data-screen]').hover();
   await v.page.getByRole('button', { name: 'Quality' }).click();
   const presented = v.page.evaluate(
     (h) =>
@@ -291,7 +291,7 @@ try {
   log('TTFF', JSON.stringify(results.ttff));
 
   // 2. Quality f → q → f, stats for nerds open.
-  await v1.page.locator('[data-slot="player-controls"]').hover();
+  await v1.page.locator('[role="region"][data-screen]').hover();
   await v1.page.getByRole('button', { name: 'Stats for nerds (I)' }).click();
   await shot(v1, '2-playing-stats');
   const toQ = await switchQuality(v1, '480p30', 480);
