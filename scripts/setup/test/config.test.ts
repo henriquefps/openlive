@@ -282,7 +282,12 @@ describe('the Deploy to Cloudflare config (wrangler.jsonc at the root, ADR 0058)
       cloudflare: { bindings: Record<string, { description: string }> };
     };
     for (const name of [...names, ...Object.keys(root.vars ?? {})]) {
-      expect(pkg.cloudflare.bindings[name]?.description, name).toBeTruthy();
+      const description = pkg.cloudflare.bindings[name]?.description ?? '';
+      expect(description, name).toBeTruthy();
+      // The button's page showed no description for a 215-character one with bold text; these
+      // rendered (checked on the real page, ADR 0058).
+      expect(description.length, name).toBeLessThanOrEqual(160);
+      expect(description, name).not.toMatch(/\*\*/);
     }
     // The button runs the deploy script: migrations first, by binding name.
     expect(pkg.scripts['deploy']).toBe(
