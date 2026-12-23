@@ -1,6 +1,6 @@
 # 0067. On the web too, leaving a room keeps the stream; only X stops it
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-23
 - Source: Henrique's request on 2026-12-23; replaces "Leaving a stream" in ADR 0059, follows ADR 0061
 
