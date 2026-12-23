@@ -1,6 +1,6 @@
 # 0064. An instance has its own name and icon
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-23
 - Source: Henrique's request on 2026-12-23; builds on ADR 0049
 
