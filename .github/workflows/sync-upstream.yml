@@ -1,12 +1,14 @@
 name: Sync with upstream Openlive
 
-# For copies made by the Deploy to Cloudflare button (docs/self-host.md, ADR 0058): once a day,
+# For copies made by the Deploy to Cloudflare button (docs/self-host.md, ADR 0058). The button's
+# copy arrives without .github/workflows/, so its deployer adds this one file once. Once a day,
 # and on demand (Actions → Sync with upstream Openlive → Run workflow), merge henriquefps/openlive
 # main into this repository's default branch and push it, so Workers Builds deploys the update.
 # The instance's own Worker and resource names in wrangler.jsonc are kept, and so is
 # .github/workflows/ (a workflow's token may not change workflow files). A conflict with a change
 # of your own stops it without pushing anything; GitHub e-mails you about the failed run.
-# In henriquefps/openlive itself it does nothing.
+# The push skips the git hooks: the leak check (.githooks/pre-push) would refuse the copy's own
+# resource ids. In henriquefps/openlive itself it does nothing.
 on:
   schedule:
     - cron: '23 5 * * *'
@@ -40,4 +42,4 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git fetch --no-tags https://github.com/henriquefps/openlive.git main
           node scripts/setup/src/sync-upstream.ts FETCH_HEAD
-          git push origin HEAD:${{ github.event.repository.default_branch }}
+          git push --no-verify origin HEAD:${{ github.event.repository.default_branch }}

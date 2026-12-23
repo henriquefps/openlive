@@ -12,7 +12,8 @@ thumbnails and the helper downloads, Analytics Engine for metrics, and Cloudflar
 There are two ways to deploy:
 
 - **[The Deploy to Cloudflare button](#deploy-to-cloudflare-button)**: a browser and a GitHub
-  account, nothing to install. The instance gets a free `workers.dev` address and updates itself.
+  account, nothing to install. The instance gets a free `workers.dev` address, and updates itself
+  once you add one file to your copy.
 - **The setup** (`pnpm run setup`, sections 1 to 4): from a clone on your computer. It also
   attaches a domain of yours, keeps every key in Worker secrets, and publishes the helper.
 
@@ -68,7 +69,11 @@ You need a Cloudflare account with **R2 enabled** (it asks for a card once, see
 6. **The rest of the wizard** is the same as for any instance: [step 5](#5-first-login-install-code-onboarding-first-invite)
    below, and [Costs](#7-costs-in-plain-words) for what it can cost.
 
-**Updates.** The copy has `.github/workflows/sync-upstream.yml`. Once a day, and when you run it
+**Updates.** The button copies the repository without its `.github/workflows/` folder, so add the
+update workflow once: on GitHub, open your copy → _Add file → Create new file_, name it
+`.github/workflows/sync-upstream.yml`, paste the contents of
+[this repository's file](https://github.com/henriquefps/openlive/blob/main/.github/workflows/sync-upstream.yml)
+and commit it to `main`. Once a day, and when you run it
 (GitHub → your copy → _Actions → Sync with upstream Openlive → Run workflow_), it merges this
 repository's `main` into your copy and pushes, and Workers Builds deploys it, migrations first. It
 keeps your Worker and resource names in `wrangler.jsonc`. It never changes `.github/workflows/`

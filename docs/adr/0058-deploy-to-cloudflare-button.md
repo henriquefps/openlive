@@ -52,7 +52,9 @@ keys exist only after the deployer makes them) and without knowing its own addre
 - **Env wins.** Every handler, the cron and the room's SFU calls see the Worker's env plus the
   stored groups none of whose names env sets (a pair is never half env, half D1). An instance made
   by `pnpm run setup` has no `CREDENTIALS_KEY`, so it never reads the row and behaves as before.
-- **Updates through a workflow in the copy.** `.github/workflows/sync-upstream.yml` merges
+- **Updates through a workflow in the copy.** The button's copy arrives without
+  `.github/workflows/`, so the deployer adds this one file once (docs/self-host.md).
+  `.github/workflows/sync-upstream.yml` merges
   upstream main into the copy once a day and on demand and pushes it, so Workers Builds deploys
   it. It keeps the copy's names and ids in wrangler.jsonc and leaves `.github/workflows/` alone;
   a conflict with the deployer's own change stops it without pushing. It does nothing in the

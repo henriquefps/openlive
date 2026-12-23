@@ -93,9 +93,9 @@ describe('sync-upstream', () => {
     expect(readFileSync(join(copy, 'app.txt'), 'utf8')).toBe('v2\n');
     expect(readFileSync(join(copy, '.github/workflows/ci.yml'), 'utf8')).toBe('v1\n');
     expect(git(copy, 'ls-files', '.github/workflows')).toBe('.github/workflows/ci.yml');
-    const cfg = parse(readFileSync(join(copy, 'wrangler.jsonc'), 'utf8'), [], {
-      allowTrailingComma: true,
-    });
+    const text = readFileSync(join(copy, 'wrangler.jsonc'), 'utf8');
+    expect(text).toMatch(/\}\n$/);
+    const cfg = parse(text, [], { allowTrailingComma: true });
     expect(cfg.name).toBe('team-live');
     expect(cfg.d1_databases[0].database_id).toBe('11111111-2222-3333-4444-555555555555');
     expect(cfg.vars.NEW).toBe('x');

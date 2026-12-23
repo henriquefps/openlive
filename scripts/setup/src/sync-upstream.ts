@@ -95,7 +95,8 @@ function main(ref: string): void {
     );
     process.exit(1);
   }
-  writeFileSync(CONFIG, carryInstance(mine, git('show', `${ref}:${CONFIG}`)));
+  // git() trims its output; the file keeps its final newline.
+  writeFileSync(CONFIG, `${carryInstance(mine, git('show', `${ref}:${CONFIG}`))}\n`);
   git('restore', `--source=${head}`, '--staged', '--worktree', '--', WORKFLOWS);
   git('add', '-A');
   git(
