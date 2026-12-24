@@ -39,6 +39,8 @@
   // Every 5 minutes: the limits monitor and brake (docs/adr/0054); on the quarter hours also the
   // copy of real Realtime egress into D1 and the sweeps (src/usage/scheduled.ts).
   "triggers": { "crons": ["*/5 * * * *"] },
+  // Only what the Worker itself answers with one (src/web-identity.ts): the pages come from Vite.
+  "assets": { "directory": "../web/public", "binding": "ASSETS", "run_worker_first": true },
   // In dev the web app runs on Vite (5179) and proxies /api to this Worker.
   "vars": {
     "APP_ORIGIN": "http://localhost:5179",
@@ -64,7 +66,15 @@
       "assets": {
         "directory": "../web/dist",
         "not_found_handling": "single-page-application",
-        "run_worker_first": ["/api/*", "/ws/*", "/.well-known/openlive.json"],
+        "binding": "ASSETS",
+        // The last two carry the instance's name and icon (docs/adr/0069).
+        "run_worker_first": [
+          "/api/*",
+          "/ws/*",
+          "/.well-known/openlive.json",
+          "/manifest.webmanifest",
+          "/apple-touch-icon.png",
+        ],
       },
       // Workers Logs (docs/adr/0047): every Worker and Durable Object invocation (each hibernated
       // WebSocket message, alarm and cron run) is one log event plus one per console line, and

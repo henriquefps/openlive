@@ -2,6 +2,7 @@
 import { exports } from 'cloudflare:workers';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { MAX_IMAGE_BYTES } from '../src/api/image-upload';
+import buildManifest from '../../web/public/manifest.webmanifest?raw';
 import { DEV_USER_HEADER } from '../src/room/identity';
 import { call, migrate, newUser } from './api-helpers';
 
@@ -63,6 +64,64 @@ describe('the instance name and icon', () => {
     expect((await call('DELETE', '/admin/identity/icon', admin)).status).toBe(200);
     expect(await announced()).toEqual(DEFAULT);
     expect((await get(new URL(second).pathname)).status).toBe(404);
+  });
+
+  it("puts them in the installed web app, and the build's own files again after", async () => {
+    const manifest = async () => {
+      const res = await get('/manifest.webmanifest');
+      expect(res.headers.get('Content-Type')).toBe('application/manifest+json');
+      return (await res.json()) as { name: string; icons: { src: string; purpose: string }[] };
+    };
+    const touch = async () =>
+      new Uint8Array(await (await get('/apple-touch-icon.png')).arrayBuffer());
+    const bytes = async (path: string) => new Uint8Array(await (await get(path)).arrayBuffer());
+    const original = JSON.parse(buildManifest) as Awaited<ReturnType<typeof manifest>>;
+    const logo = await touch();
+    expect(logo.length).toBeGreaterThan(100);
+    expect(await manifest()).toEqual(original);
+
+    // A name only.
+    await call('PUT', '/admin/identity', admin, { name: 'Movie club' });
+    const named = { ...original, name: 'Movie club', short_name: 'Movie club' };
+    expect(await manifest()).toEqual(named);
+    expect(await touch()).toEqual(logo);
+
+    // Both. Each shape is served where the manifest says, and an iPhone gets its own.
+    const form = new FormData();
+    const parts = ['icon', 'touch', 'maskable'].map((part, i) => {
+      const picture = new Uint8Array([...PNG, i]);
+      form.set(part, new File([picture], part, { type: 'image/png' }));
+      return picture;
+    });
+    const sent = new Request('http://localhost/api/admin/identity/icon', {
+      method: 'PUT',
+      headers: { [DEV_USER_HEADER]: admin },
+      body: form,
+    });
+    const body = await sent.arrayBuffer();
+    const headers = new Headers(sent.headers);
+    headers.set('Content-Length', String(body.byteLength));
+    expect((await exports.default.fetch(sent.url, { method: 'PUT', headers, body })).status).toBe(
+      200,
+    );
+    const both = await manifest();
+    expect(both).toEqual({ ...named, icons: both.icons });
+    expect(both.icons.map((i) => i.purpose)).toEqual(['any', 'any', 'maskable']);
+    expect(await Promise.all(both.icons.map((i) => bytes(i.src)))).toEqual(parts);
+    expect(await touch()).toEqual(parts[1]);
+
+    // An icon only, sent alone: no shapes, and those of the one before are gone.
+    await call('PUT', '/admin/identity', admin, { name: null });
+    await upload(admin, PNG);
+    const alone = await manifest();
+    expect(alone).toEqual({ ...original, icons: alone.icons });
+    expect(alone.icons.map((i) => i.purpose)).toEqual(['any']);
+    expect(await touch()).toEqual(PNG);
+    for (const { src } of both.icons) expect((await get(src)).status).toBe(404);
+
+    await call('DELETE', '/admin/identity/icon', admin);
+    expect(await manifest()).toEqual(original);
+    expect(await touch()).toEqual(logo);
   });
 
   it('refuses what is not a picture, what is too large, and anyone but the admin', async () => {

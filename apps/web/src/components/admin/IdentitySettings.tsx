@@ -23,17 +23,13 @@ import {
 } from '../../api/admin.ts';
 import { errorBodyOf } from '../../api/client.ts';
 import { translateError } from '../../i18n/errors.ts';
-import {
-  AVATAR_INPUT_TYPES,
-  avatarFileProblem,
-  loadImage,
-  renderAvatar,
-} from '../../lib/avatar-image.ts';
+import { AVATAR_INPUT_TYPES, avatarFileProblem, loadImage } from '../../lib/avatar-image.ts';
+import { renderInstanceIcon } from '../../lib/instance-icon.ts';
 
 const DEFAULT_ICON = '/icon-192.png';
 
 /**
- * Platform settings > Name and icon (ADR 0064): how the app shows this instance. Each is saved by
+ * Platform settings > Name and icon (ADR 0064, 0069): how the apps show this instance. Each is saved by
  * its own button, and goes back to the default (the address, the Openlive logo) the same way.
  */
 export function IdentitySettings() {
@@ -120,7 +116,7 @@ function IconField({ iconUrl }: { iconUrl: string | null }) {
     setProblem(wrong && (wrong === 'type' ? 'badType' : 'tooBig'));
     if (wrong) return;
     try {
-      upload.mutate(await renderAvatar(await loadImage(file), 1));
+      upload.mutate(await renderInstanceIcon(await loadImage(file)));
     } catch {
       setProblem('unreadable');
     }

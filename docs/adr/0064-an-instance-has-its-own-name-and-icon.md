@@ -23,7 +23,7 @@ address never changed, so a phone could show an old logo for months.
   servers on the phone share one.
 - **Only pictures:** PNG, JPEG or WebP, checked by their first bytes, at most 512 KiB, served by the
   instance as what they are. The app loads an icon only from the server it belongs to.
-- **The web app keeps the Openlive name and logo.**
+- **The web app keeps the Openlive name and logo.** Superseded by ADR 0069.
 
 ## Consequences
 

@@ -12,6 +12,7 @@ import {
 } from '@openlive/usage';
 import { ME_KEY } from './auth.ts';
 import { apiGet, apiSend, apiUpload } from './client.ts';
+import { setInstanceIdentity } from './instance.ts';
 import { queryClient } from './query-client.ts';
 
 // The platform admin (PLANO 6.4.3, 15, 15.1): the install-code claim, the month's usage, the
@@ -366,14 +367,16 @@ export const identityQuery = queryOptions({
 });
 
 const keepIdentity = async (answer: Promise<Identity>): Promise<void> => {
-  queryClient.setQueryData(identityQuery.queryKey, await answer);
+  const identity = await answer;
+  queryClient.setQueryData(identityQuery.queryKey, identity);
+  setInstanceIdentity({ name: identity.name, icon: identity.iconUrl });
 };
 
 export const saveInstanceName = (name: string | null) =>
   keepIdentity(apiSend<Identity>('PUT', '/api/admin/identity', { name }));
 
-/** The square picture made by lib/avatar-image.ts. */
-export const uploadInstanceIcon = (icon: Blob) =>
+/** The pictures made by lib/instance-icon.ts. */
+export const uploadInstanceIcon = (icon: FormData) =>
   keepIdentity(apiUpload<Identity>('PUT', '/api/admin/identity/icon', icon));
 
 export const removeInstanceIcon = () =>

@@ -22,17 +22,48 @@ export type ImageType = keyof typeof TYPES;
 
 const isImageType = (value: string): value is ImageType => Object.hasOwn(TYPES, value);
 
-/** The body as a picture: 413 when too large, 415 when it is not one of the types above. */
-export async function imageBody(c: Ctx): Promise<{ type: ImageType; bytes: Uint8Array }> {
-  const type = (c.req.header('Content-Type') ?? '').split(';')[0]?.trim().toLowerCase() ?? '';
-  if (!isImageType(type)) throw new ApiError(415, 'invalid_message', { path: '' });
-  const tooLarge = () => new ApiError(413, 'invalid_message', { path: '', limit: MAX_IMAGE_BYTES });
-  const declared = Number(c.req.header('Content-Length') ?? 'NaN');
-  if (Number.isFinite(declared) && declared > MAX_IMAGE_BYTES) throw tooLarge();
-  const bytes = new Uint8Array(await c.req.arrayBuffer());
+export interface Picture {
+  type: ImageType;
+  bytes: Uint8Array;
+}
+
+const tooLarge = () => new ApiError(413, 'invalid_message', { path: '', limit: MAX_IMAGE_BYTES });
+const mediaType = (value: string) => value.split(';')[0]?.trim().toLowerCase() ?? '';
+
+function picture(type: string, bytes: Uint8Array): Picture {
   if (bytes.byteLength > MAX_IMAGE_BYTES) throw tooLarge();
-  if (bytes.byteLength < 12 || !TYPES[type](bytes)) {
+  if (!isImageType(type) || bytes.byteLength < 12 || !TYPES[type](bytes)) {
     throw new ApiError(415, 'invalid_message', { path: '' });
   }
   return { type, bytes };
+}
+
+/** The body as a picture: 413 when too large, 415 when it is not one of the types above. */
+export async function imageBody(c: Ctx): Promise<Picture> {
+  const type = mediaType(c.req.header('Content-Type') ?? '');
+  if (!isImageType(type)) throw new ApiError(415, 'invalid_message', { path: '' });
+  const declared = Number(c.req.header('Content-Length') ?? 'NaN');
+  if (Number.isFinite(declared) && declared > MAX_IMAGE_BYTES) throw tooLarge();
+  return picture(type, new Uint8Array(await c.req.arrayBuffer()));
+}
+
+/** A form with exactly these pictures, each under the rules of `imageBody`. */
+export async function imageForm<K extends string>(
+  c: Ctx,
+  names: readonly K[],
+): Promise<Record<K, Picture>> {
+  // The pictures, and room for the form around them. A browser always declares the length.
+  const declared = Number(c.req.header('Content-Length') ?? 'NaN');
+  if (!(declared <= names.length * (MAX_IMAGE_BYTES + 1024))) throw tooLarge();
+  const form = await c.req.formData().catch(() => {
+    throw new ApiError(400, 'invalid_message', { path: '' });
+  });
+  const pictures = await Promise.all(
+    names.map(async (name) => {
+      const file = form.get(name);
+      if (!(file instanceof File)) throw new ApiError(400, 'invalid_message', { path: name });
+      return [name, picture(mediaType(file.type), new Uint8Array(await file.arrayBuffer()))];
+    }),
+  );
+  return Object.fromEntries(pictures) as Record<K, Picture>;
 }

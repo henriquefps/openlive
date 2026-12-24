@@ -26,6 +26,7 @@ import {
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { type Me, meQuery } from '../api/auth.ts';
+import { instanceIdentityQuery } from '../api/instance.ts';
 import { QuotaBanner } from '../components/admin/QuotaBanner.tsx';
 import { AppMark } from '../components/AppMark.tsx';
 import { ShellBottomBars } from '../components/BottomBars.tsx';
@@ -128,6 +129,10 @@ export function RootLayout() {
 function TopBar({ hidden }: { hidden: boolean }) {
   const { t } = useTranslation();
   const me = useQuery(meQuery);
+  const identity = useQuery(instanceIdentityQuery);
+  // Signed out, the page itself says which server this is, with its address (ADR 0065).
+  const instance = me.data === null ? null : identity.data;
+  const name = instance?.name ?? t('app.name');
   const { state, isMobile } = useSidebar();
   const away = useAwayWatch();
   useTutorialScreen('topbar', Boolean(me.data));
@@ -144,11 +149,16 @@ function TopBar({ hidden }: { hidden: boolean }) {
       <SidebarTrigger label={t('app.sidebar.toggle')} />
       <Link
         to="/"
-        aria-label={t('app.home')}
-        className="flex items-center gap-2 rounded-md px-1 text-base font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        aria-label={t('app.home', { name })}
+        title={instance?.name ?? undefined}
+        className="flex min-w-0 items-center gap-2 rounded-md px-1 text-base font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
       >
-        <AppMark />
-        <span>{t('app.name')}</span>
+        {instance?.icon ? (
+          <img src={instance.icon} alt="" className="size-7 shrink-0 rounded-md object-cover" />
+        ) : (
+          <AppMark />
+        )}
+        <span className="truncate">{name}</span>
       </Link>
       {/* The sidebar's panel, while the sidebar is folded. The phone's room has its own voice row. */}
       {!isMobile && !hidden && state === 'collapsed' && !away?.withVoice && (

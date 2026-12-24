@@ -9,7 +9,7 @@ export function AppMark() {
   return (
     <span
       aria-hidden
-      className="flex size-7 items-center justify-center rounded-md bg-brand text-brand-foreground"
+      className="flex size-7 shrink-0 items-center justify-center rounded-md bg-brand text-brand-foreground"
     >
       <svg viewBox="16 16 96 96" className="size-5" fill="currentColor">
         <path
