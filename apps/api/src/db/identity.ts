@@ -14,7 +14,16 @@ export interface Identity {
   icon: string | null;
   /** Whether that icon came with the shapes a phone wants; one from before ADR 0069 did not. */
   shapes: boolean;
+  /** What each stored picture is, for the manifest; null for an icon from before this was kept. */
+  files: IconFiles | null;
 }
+
+/** A picture's type, and its `<width>x<height>` when its first bytes say it. */
+export interface IconFile {
+  type: string;
+  sizes?: string | undefined;
+}
+export type IconFiles = { icon: IconFile } & Partial<Record<IconShape, IconFile>>;
 
 /**
  * Made from the icon by the browser that uploads it (apps/web/src/lib/instance-icon.ts), both PNG
@@ -34,12 +43,28 @@ export async function readIdentity(db: D1Database): Promise<Identity> {
     .prepare('SELECT value_json FROM platform_settings WHERE key = ?')
     .bind(IDENTITY_KEY)
     .first<{ value_json: string }>();
-  const { name, icon, shapes } = parseJsonObject(row?.value_json ?? '{}');
+  const { name, icon, shapes, files } = parseJsonObject(row?.value_json ?? '{}');
   return {
     name: typeof name === 'string' && name ? name : null,
     icon: typeof icon === 'string' && icon ? icon : null,
     shapes: shapes === true,
+    files: files ? (files as IconFiles) : null,
   };
+}
+
+/** Adds what was missing about this icon, unless the admin has changed it meanwhile. */
+export async function saveIconFiles(
+  db: D1Database,
+  version: string,
+  files: IconFiles,
+): Promise<void> {
+  await db
+    .prepare(
+      `UPDATE platform_settings SET value_json = json_set(value_json, '$.files', json(?))
+       WHERE key = ? AND json_extract(value_json, '$.icon') = ?`,
+    )
+    .bind(JSON.stringify(files), IDENTITY_KEY, version)
+    .run();
 }
 
 export async function saveIdentity(

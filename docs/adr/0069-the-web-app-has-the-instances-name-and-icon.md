@@ -20,6 +20,9 @@ served without running the Worker.
   icon it returns the build's own. The manifest keeps its `id`, `start_url` and `scope`, so an installed
   app stays the same app, with its notifications. A new icon has a new address in the manifest, which is
   what makes Chrome look at it again.
+- **The manifest says what each picture is.** Its type and size are read from its first bytes at upload
+  and kept with the name. For an icon stored without them, the first request for the manifest reads the
+  bucket once and keeps the answer. A JPEG gets its type and no size.
 - **Pages stay static.** The page asks `/.well-known/openlive.json`, as the sign-in page did, and sets
   the title, the tab's icon and the name an iPhone offers. It remembers the answer, so the next visit
   opens with it. The service worker reads the same answer from a cache of its own.

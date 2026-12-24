@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { exports } from 'cloudflare:workers';
+import { env, exports } from 'cloudflare:workers';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { MAX_IMAGE_BYTES } from '../src/api/image-upload';
 import buildManifest from '../../web/public/manifest.webmanifest?raw';
@@ -122,6 +122,36 @@ describe('the instance name and icon', () => {
     await call('DELETE', '/admin/identity/icon', admin);
     expect(await manifest()).toEqual(original);
     expect(await touch()).toEqual(logo);
+  });
+
+  it('says in the manifest what each picture really is, also one stored before it was noted', async () => {
+    // The first bytes of real pictures, made by ImageMagick.
+    const file = (start: string) => Uint8Array.from(atob(start), (ch) => ch.charCodeAt(0));
+    const icons = async () =>
+      ((await (await get('/manifest.webmanifest')).json()) as { icons: object[] }).icons;
+    const cases: [type: string, start: string, sizes?: string][] = [
+      ['image/png', 'iVBORw0KGgoAAAANSUhEUgAAAQAAAAEAAQMAAABmvDolAAAAA1BMVA==', '256x256'],
+      ['image/webp', 'UklGRqgAAABXRUJQVlA4IJwAAADQDgCdASoAAcgAPm02mUmkIqKhIA==', '256x200'],
+      ['image/webp', 'UklGRiQAAABXRUJQVlA4TBgAAAAvK8ExAAfQodL2o/8BAEX6/58i+g==', '300x200'],
+      ['image/webp', 'UklGRvYAAABXRUJQVlA4WAoAAAAQAAAANQEA0QAAQUxQSBIAAAABBw==', '310x210'],
+      // No size: only a PNG and a WebP are measured.
+      ['image/jpeg', '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgICAgMCAgIDAwMDBA=='],
+    ];
+    for (const [type, start, sizes] of cases) {
+      expect((await upload(admin, file(start), type)).status).toBe(200);
+      const src = new URL((await announced()).iconUrl).pathname;
+      const entry = { src, type, ...(sizes && { sizes }), purpose: 'any' };
+      expect(await icons()).toEqual([entry]);
+
+      await env.DB.prepare(
+        `UPDATE platform_settings SET value_json = json_remove(value_json, '$.files') WHERE key = 'identity'`,
+      ).run();
+      expect(await icons()).toEqual([entry]);
+      // Noted by that request: the next one does not need the bucket.
+      await env.THUMBNAILS.delete(`instance/icon-${src.split('/').at(-1)}`);
+      expect(await icons()).toEqual([entry]);
+    }
+    await call('DELETE', '/admin/identity/icon', admin);
   });
 
   it('refuses what is not a picture, what is too large, and anyone but the admin', async () => {
