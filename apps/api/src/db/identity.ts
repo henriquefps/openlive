@@ -12,21 +12,33 @@ export interface Identity {
   name: string | null;
   /** The version of the uploaded icon; null: the Openlive logo. */
   icon: string | null;
+  /** Whether that icon came with the shapes a phone wants; one from before ADR 0069 did not. */
+  shapes: boolean;
 }
 
-export const iconKey = (version: string): string => `instance/icon-${version}`;
+/**
+ * Made from the icon by the browser that uploads it (apps/web/src/lib/instance-icon.ts), both PNG
+ * and opaque: `touch` for an iPhone, `maskable` for Android, which cuts a circle out of it.
+ */
+export const ICON_SHAPES = ['touch', 'maskable'] as const;
+export type IconShape = (typeof ICON_SHAPES)[number];
+
+export const iconKey = (version: string, shape?: IconShape): string =>
+  `instance/icon-${version}${shape ? `-${shape}` : ''}`;
 /** Where the icon is served. The version is in the address, so a new icon is a new address. */
-export const iconPath = (version: string): string => `/api/instance/icon/${version}`;
+export const iconPath = (version: string, shape?: IconShape): string =>
+  `/api/instance/icon/${version}${shape ? `/${shape}` : ''}`;
 
 export async function readIdentity(db: D1Database): Promise<Identity> {
   const row = await db
     .prepare('SELECT value_json FROM platform_settings WHERE key = ?')
     .bind(IDENTITY_KEY)
     .first<{ value_json: string }>();
-  const { name, icon } = parseJsonObject(row?.value_json ?? '{}');
+  const { name, icon, shapes } = parseJsonObject(row?.value_json ?? '{}');
   return {
     name: typeof name === 'string' && name ? name : null,
     icon: typeof icon === 'string' && icon ? icon : null,
+    shapes: shapes === true,
   };
 }
 

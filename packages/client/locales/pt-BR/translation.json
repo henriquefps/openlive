@@ -1,7 +1,7 @@
 {
   "app": {
     "name": "Openlive",
-    "home": "Início do Openlive",
+    "home": "Início: {{name}}",
     "skipToContent": "Pular para o conteúdo",
     "nav": {
       "label": "Principal",
@@ -972,7 +972,7 @@
         },
         "identity": {
           "title": "Nome e ícone",
-          "description": "Como o app Openlive mostra esta instância: na lista de servidores, na tela dela e nas notificações. O endereço continua ao lado do nome na lista de servidores."
+          "description": "Como esta instância aparece: no app Android e, no app web, na aba, na barra do topo, nas notificações e no app instalado. O endereço continua ao lado do nome onde as pessoas entram e na lista de servidores do app."
         }
       },
       "values": {
@@ -1611,7 +1611,7 @@
     },
     "identity": {
       "name": "Nome",
-      "nameHint": "O que as pessoas veem no app e antes de entrar aqui, junto do endereço. Sem um nome, é o endereço, {{host}}.",
+      "nameHint": "O que as pessoas veem nos apps, na aba do navegador e antes de entrar aqui. Sem um nome, o app Android mostra o endereço, {{host}}, e o app web mostra Openlive. Um iPhone que já tem o app web na Tela de Início mantém o nome e o ícone antigos até ele ser removido e adicionado de novo.",
       "useAddress": "Usar o endereço",
       "icon": "Ícone",
       "iconHint": "Uma imagem PNG, JPEG ou WebP, cortada em um quadrado. Sem uma, é o logo do Openlive.",
@@ -2711,7 +2711,7 @@
   "install": {
     "title": "Instalar o app web",
     "description": "O Openlive com ícone e janela próprios, a partir deste navegador. Não há nada para baixar.",
-    "action": "Instalar o Openlive",
+    "action": "Instalar {{name}}",
     "done": "Este é o app instalado.",
     "menu": "Este navegador não oferece um botão para isso agora. Se o Openlive ainda não está instalado, procure Instalar ou Adicionar à tela inicial no menu do navegador.",
     "ios": {
@@ -2724,7 +2724,7 @@
         "body": "Role a lista para baixo até encontrar e toque em Adicionar. Se houver a opção de abrir como app, deixe-a ativada."
       },
       "open": {
-        "title": "Abra o Openlive pelo novo ícone",
+        "title": "Abra {{name}} pelo novo ícone",
         "body": "Entre na sua conta se ele pedir. Depois ative as notificações em Configurações, Notificações."
       }
     },

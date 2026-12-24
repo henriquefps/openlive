@@ -3,6 +3,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { showRememberedIdentity } from './api/instance.ts';
 import { queryClient } from './api/query-client.ts';
 import './i18n/index.ts';
 import './index.css';
@@ -11,6 +12,7 @@ import { router } from './router.tsx';
 import { initTheme } from './theme/theme.ts';
 
 initTheme();
+showRememberedIdentity();
 removeRetiredKeys();
 
 const root = document.getElementById('root');

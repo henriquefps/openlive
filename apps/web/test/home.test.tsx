@@ -10,6 +10,11 @@ afterEach(async () => {
   await i18n.changeLanguage('en');
 });
 
+// As in index.html.
+document.head.append(
+  Object.assign(document.createElement('link'), { rel: 'icon', href: '/icon.svg' }),
+);
+
 describe('HomePage', () => {
   it('shows the pt-BR text and the server version when the language is pt-BR', async () => {
     await i18n.changeLanguage('pt-BR');
@@ -38,7 +43,10 @@ describe('HomePage', () => {
     expect(header).toHaveTextContent('Book club');
     expect(header).toHaveTextContent(window.location.host);
     expect(header.querySelector('img')).toHaveAttribute('src', '/api/instance/icon/v1');
+    // The top bar stays Openlive's: the page itself says it, with the address.
+    expect(screen.getByRole('link', { name: 'Openlive home' })).toHaveTextContent('Openlive');
     cleanup();
+    localStorage.clear();
 
     // The defaults (the host and the Openlive logo): the page as it always was.
     const plain = fakeApi({
@@ -127,6 +135,37 @@ describe('HomePage', () => {
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Account menu for Ana' })).toBeInTheDocument(),
     );
+  });
+
+  it('shows the name and icon in the top bar and the tab to a signed-in person, and at once on the next visit', async () => {
+    const tab = () => [
+      document.title,
+      ...[...document.querySelectorAll('link[rel="icon"]')].map((l) => l.getAttribute('href')),
+    ];
+    const routes = { 'GET /api/health': health, 'GET /api/me': signedIn() };
+    const identity = (name: string, icon: string) => ({
+      'GET /.well-known/openlive.json': () =>
+        Response.json({ name, iconUrl: `https://live.example.com${icon}` }),
+    });
+    fakeApi({ ...routes, ...identity('Movie club', '/api/instance/icon/v1') });
+    renderApp('/');
+    const home = await screen.findByRole('link', { name: 'Movie club home' });
+    expect(home.querySelector('img')).toHaveAttribute('src', '/api/instance/icon/v1');
+    expect(tab()).toEqual(['Movie club', '/api/instance/icon/v1']);
+    cleanup();
+
+    const again = fakeApi(routes);
+    renderApp('/');
+    expect(await screen.findByRole('link', { name: 'Movie club home' })).toBeInTheDocument();
+    expect(again.some((c) => c.path.includes('openlive.json'))).toBe(false);
+    cleanup();
+    localStorage.clear();
+
+    // Back to the defaults.
+    fakeApi({ ...routes, ...identity('live.example.com', '/icon-512.png') });
+    renderApp('/');
+    await waitFor(() => expect(tab()).toEqual(['Openlive', '/icon.svg']));
+    expect(screen.getByRole('link', { name: 'Openlive home' }).querySelector('img')).toBeNull();
   });
 
   it('says the server is invite-only, and that no e-mail may come without an invite', async () => {

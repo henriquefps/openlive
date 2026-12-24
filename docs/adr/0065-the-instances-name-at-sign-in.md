@@ -19,7 +19,7 @@ read the address bar to know which server they are about to enter.
 - **Without a name and an icon the pages stay as they are.** With only one of them, the address or
   the Openlive logo takes the other's place.
 - **Inside the app** the header, the page title and the installed app keep the Openlive name and
-  logo, as in ADR 0064.
+  logo, as in ADR 0064. Superseded by ADR 0069.
 
 ## Consequences
 

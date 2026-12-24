@@ -17,6 +17,7 @@ import { metricsDataset } from './metrics/points';
 import { roomSocket } from './room/route';
 import { securityHeaders } from './security/headers';
 import { spaceSocket } from './space/route';
+import { touchIcon, webManifest } from './web-identity';
 import { wellKnown } from './well-known';
 import { scheduled } from './usage/scheduled';
 import { storedCredentials, withStoredCredentials } from './credentials/store';
@@ -57,6 +58,8 @@ app.get('/api/health', (c) =>
   }),
 );
 app.get('/.well-known/openlive.json', wellKnown);
+app.get('/manifest.webmanifest', webManifest);
+app.get('/apple-touch-icon.png', touchIcon);
 app.get('/ws/rooms/:roomId', roomSocket);
 app.get('/ws/hub', hubSocket);
 app.get('/ws/spaces/:spaceId', spaceSocket);

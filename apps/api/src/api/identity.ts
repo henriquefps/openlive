@@ -1,11 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { iconKey, iconPath, type Identity, readIdentity, saveIdentity } from '../db/identity';
+import {
+  ICON_SHAPES,
+  iconKey,
+  iconPath,
+  type IconShape,
+  type Identity,
+  readIdentity,
+  saveIdentity,
+} from '../db/identity';
 import { ApiError } from '../errors';
 import { platformAdmin } from './admin';
-import { type AppEnv, body } from './context';
-import { imageBody } from './image-upload';
+import { type AppEnv, body, type Ctx } from './context';
+import { imageBody, imageForm, type Picture } from './image-upload';
 
 // The instance's name and icon (ADR 0064, docs/PROTOCOL.md 11.9). The platform admin sets them;
 // anyone may see them, because the app shows them before anyone signs in.
@@ -44,17 +52,37 @@ identity.put('/admin/identity', async (c) => {
   return c.json(view(next));
 });
 
-/** PUT /api/admin/identity/icon: the body is the picture, with the checks of a profile photo. */
+const iconKeys = (version: string) => [
+  iconKey(version),
+  ...ICON_SHAPES.map((shape) => iconKey(version, shape)),
+];
+
+/**
+ * PUT /api/admin/identity/icon: the picture alone as the body, or a form with it (`icon`) and its
+ * shapes (`touch`, `maskable`). Each has the checks of a profile photo.
+ */
 identity.put('/admin/identity/icon', async (c) => {
   const user = await platformAdmin(c, 'platform.settings.update', {});
-  const { type, bytes } = await imageBody(c);
+  const form = c.req.header('Content-Type')?.toLowerCase().startsWith('multipart/form-data');
+  const pictures: { icon: Picture } & Partial<Record<IconShape, Picture>> = form
+    ? await imageForm(c, ['icon', ...ICON_SHAPES])
+    : { icon: await imageBody(c) };
   const now = Date.now();
   const before = await readIdentity(c.env.DB);
-  const next = { ...before, icon: now.toString(36) };
-  await c.env.THUMBNAILS.put(iconKey(next.icon), bytes, { httpMetadata: { contentType: type } });
+  const version = now.toString(36);
+  const next = { ...before, icon: version, shapes: Boolean(form) };
+  await Promise.all(
+    ([undefined, ...ICON_SHAPES] as const).map(async (shape) => {
+      const picture = pictures[shape ?? 'icon'];
+      if (!picture) return;
+      await c.env.THUMBNAILS.put(iconKey(version, shape), picture.bytes, {
+        httpMetadata: { contentType: picture.type },
+      });
+    }),
+  );
   await saveIdentity(c.env.DB, next, user.id, now);
   if (before.icon && before.icon !== next.icon) {
-    await c.env.THUMBNAILS.delete(iconKey(before.icon));
+    await c.env.THUMBNAILS.delete(iconKeys(before.icon));
   }
   return c.json(view(next));
 });
@@ -63,16 +91,15 @@ identity.put('/admin/identity/icon', async (c) => {
 identity.delete('/admin/identity/icon', async (c) => {
   const user = await platformAdmin(c, 'platform.settings.update', {});
   const before = await readIdentity(c.env.DB);
-  const next = { ...before, icon: null };
+  const next = { ...before, icon: null, shapes: false };
   await saveIdentity(c.env.DB, next, user.id, Date.now());
-  if (before.icon) await c.env.THUMBNAILS.delete(iconKey(before.icon));
+  if (before.icon) await c.env.THUMBNAILS.delete(iconKeys(before.icon));
   return c.json(view(next));
 });
 
-/** GET /api/instance/icon/:version: the icon, for anyone. A replaced or removed one is a 404. */
-identity.get('/instance/icon/:version', async (c) => {
-  const version = c.req.param('version');
-  const icon = VERSION.test(version) ? await c.env.THUMBNAILS.get(iconKey(version)) : null;
+/** The icon, or one of its shapes, for anyone. A replaced or removed one is a 404. */
+async function icon(c: Ctx, version: string, shape?: IconShape): Promise<Response> {
+  const icon = VERSION.test(version) ? await c.env.THUMBNAILS.get(iconKey(version, shape)) : null;
   if (!icon) throw new ApiError(404, 'not_found');
   return new Response(icon.body, {
     headers: {
@@ -81,4 +108,11 @@ identity.get('/instance/icon/:version', async (c) => {
       'Cache-Control': 'public, max-age=31536000, immutable',
     },
   });
+}
+
+identity.get('/instance/icon/:version', (c) => icon(c, c.req.param('version')));
+identity.get('/instance/icon/:version/:shape', (c) => {
+  const shape = ICON_SHAPES.find((s) => s === c.req.param('shape'));
+  if (!shape) throw new ApiError(404, 'not_found');
+  return icon(c, c.req.param('version'), shape);
 });

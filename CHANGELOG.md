@@ -3,6 +3,17 @@
 All notable changes to Openlive. The server (Worker and web app) and the helper share one version.
 The wire protocol has its own version, in [docs/PROTOCOL.md](docs/PROTOCOL.md).
 
+## Unreleased
+
+**Added**
+
+- The web app has the instance's name and icon, when the admin set them, in the browser's tab, the top
+  bar, the installed app and its notifications. An instance without them looks as before. **If your
+  icon is from 0.2.1 or earlier, choose the image once more** under Platform settings › Name and icon:
+  the browser then also makes the shapes that phones want. An iPhone that already has the web app
+  keeps the old name and icon until it is removed and added again
+  ([ADR 0069](docs/adr/0069-the-web-app-has-the-instances-name-and-icon.md)).
+
 ## 0.2.1 (2026-12-23)
 
 No helper release: the helper has nothing new and stays at 0.2.0.

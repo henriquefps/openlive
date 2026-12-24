@@ -1505,12 +1505,18 @@ null, device: { id } | null }`: the project to register with (`null`: no notific
    Openlive logo. A new icon has a new address, so clients may keep a picture for good.
 2. **`GET /api/instance/icon/:version`**, public: the picture (PNG, JPEG or WebP), with `nosniff` and
    `Cache-Control: public, max-age=31536000, immutable`; `404` once replaced or removed.
+   `/api/instance/icon/:version/touch` and `/maskable` are its opaque PNG shapes for phones, when the
+   icon was uploaded with them.
 3. **Setting them**, platform admin only: `GET /api/admin/identity` → `{ name, iconUrl }`, `null` for
    each default; `PUT /api/admin/identity { name }`, `null` to go back to the host; `PUT
 /api/admin/identity/icon` with the picture as the body (`415 invalid_message` when its first bytes
-   are not one of the three formats, `413` over 512 KiB); `DELETE /api/admin/identity/icon`.
+   are not one of the three formats, `413` over 512 KiB), or with a `multipart/form-data` body of
+   exactly three pictures under the same rules: `icon`, `touch` (192 x 192) and `maskable`
+   (384 x 384, the picture inside the middle 80 %); `DELETE /api/admin/identity/icon`.
 4. **Clients** show the host wherever someone decides to trust the instance (adding it, signing in),
    and load an icon only from the instance's own origin.
+5. **The installed web app** (docs/adr/0069): `/manifest.webmanifest` and `/apple-touch-icon.png` are
+   the build's files with the instance's name and icon in them, `Cache-Control: public, max-age=300`.
 
 ### 11.10 Web Push in the web app (since 1.27, docs/adr/0066)
 

@@ -77,7 +77,7 @@ export interface ApiClient {
   /** A state-changing call with an optional JSON body. Resolves to undefined on 204. */
   send<T = undefined>(method: SendMethod, path: string, body?: unknown): Promise<T>;
   /** Sends a file as the raw request body (its type as Content-Type). */
-  upload<T>(method: 'PUT' | 'POST', path: string, file: Blob): Promise<T>;
+  upload<T>(method: 'PUT' | 'POST', path: string, file: Blob | FormData): Promise<T>;
 }
 
 function isErrorBody(value: unknown): value is ErrorInput {
@@ -128,10 +128,14 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
         },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       }),
-    upload: <T>(method: 'PUT' | 'POST', path: string, file: Blob) =>
+    upload: <T>(method: 'PUT' | 'POST', path: string, file: Blob | FormData) =>
       request<T>(path, {
         method,
-        headers: { accept: 'application/json', 'content-type': file.type },
+        headers: {
+          accept: 'application/json',
+          // A form's type has a boundary in it, which fetch writes.
+          ...(file instanceof Blob ? { 'content-type': file.type } : {}),
+        },
         body: file,
       }),
   };

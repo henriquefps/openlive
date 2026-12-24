@@ -1,7 +1,7 @@
 {
   "app": {
     "name": "Openlive",
-    "home": "Openlive home",
+    "home": "{{name}} home",
     "skipToContent": "Skip to content",
     "nav": {
       "label": "Main",
@@ -972,7 +972,7 @@
         },
         "identity": {
           "title": "Name and icon",
-          "description": "How the Openlive app shows this instance: in its list of servers, on its screen and in notifications. The address stays beside the name in the list of servers."
+          "description": "How this instance looks: in the Android app, and in the web app's tab, top bar, notifications and installed app. The address stays beside the name where people sign in and in the app's list of servers."
         }
       },
       "values": {
@@ -1611,7 +1611,7 @@
     },
     "identity": {
       "name": "Name",
-      "nameHint": "What people see in the app and before they sign in here, next to the address. Without one it is the address, {{host}}.",
+      "nameHint": "What people see in the apps, in the browser's tab and before they sign in here. Without one, the Android app shows the address, {{host}}, and the web app Openlive. An iPhone that already has the web app on its Home Screen keeps the old name and icon until it is removed and added again.",
       "useAddress": "Use the address",
       "icon": "Icon",
       "iconHint": "A PNG, JPEG or WebP image, cropped to a square. Without one it is the Openlive logo.",
@@ -2711,7 +2711,7 @@
   "install": {
     "title": "Install the web app",
     "description": "Openlive with its own icon and window, from this browser. There is nothing to download.",
-    "action": "Install Openlive",
+    "action": "Install {{name}}",
     "done": "This is the installed app.",
     "menu": "This browser does not offer a button for it now. If Openlive is not installed yet, look in the browser's menu for Install or Add to Home screen.",
     "ios": {
@@ -2724,7 +2724,7 @@
         "body": "Scroll down the list to find it, then tap Add. If it asks, keep Open as Web App on."
       },
       "open": {
-        "title": "Open Openlive from its new icon",
+        "title": "Open {{name}} from its new icon",
         "body": "Sign in if it asks. Then turn notifications on in Settings, Notifications."
       }
     },

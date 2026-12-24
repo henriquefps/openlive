@@ -7,14 +7,11 @@ const CACHE = 'openlive-shell-v1';
 /** The number on the app's icon, shared with the page (src/push/browser.ts). */
 const BADGE_CACHE = 'openlive-badge';
 const BADGE_KEY = '/unread-mentions';
-const SHELL = [
-  '/',
-  '/manifest.webmanifest',
-  '/icon.svg',
-  '/icon-192.png',
-  '/icon-512.png',
-  '/favicon.ico',
-];
+/** The instance's name and icon, which the page puts here (src/api/instance.ts, docs/adr/0069). */
+const INSTANCE_CACHE = 'openlive-instance';
+const KEPT = [CACHE, BADGE_CACHE, INSTANCE_CACHE];
+/** Not the manifest: it has the instance's name, and the browser caches it for its five minutes. */
+const SHELL = ['/', '/icon.svg', '/icon-192.png', '/icon-512.png', '/favicon.ico'];
 /** Hashed build files kept at most; older ones are dropped first. */
 const MAX_ASSETS = 150;
 
@@ -32,11 +29,7 @@ self.addEventListener('activate', (event) => {
     caches
       .keys()
       .then((keys) =>
-        Promise.all(
-          keys
-            .filter((key) => key !== CACHE && key !== BADGE_CACHE)
-            .map((key) => caches.delete(key)),
-        ),
+        Promise.all(keys.filter((key) => !KEPT.includes(key)).map((key) => caches.delete(key))),
       )
       .then(() => self.clients.claim()),
   );
@@ -96,7 +89,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Icons and the manifest: the cache, refreshed in the background.
+  // Icons: the cache, refreshed in the background.
   if (SHELL.includes(url.pathname)) {
     event.respondWith(
       caches.match(request).then((cached) => {
@@ -122,13 +115,29 @@ self.addEventListener('push', (event) => {
   } catch {
     // Shown without words.
   }
-  const { title = 'Openlive', body = '', url = '/', tag = '', kind } = message;
-  event.waitUntil(
-    self.registration
-      .showNotification(title, { body, tag, data: { url }, icon: '/icon-192.png' })
-      .then(() => (kind === 'mention' ? countMention() : undefined)),
-  );
+  event.waitUntil(notify(message));
 });
+
+async function notify({ title, body = '', url = '/', tag = '', kind }) {
+  const instance = await instanceIdentity();
+  await self.registration.showNotification(title ?? instance?.name ?? 'Openlive', {
+    body,
+    tag,
+    data: { url },
+    // The one address that always has the instance's current icon.
+    icon: instance?.icon ? '/apple-touch-icon.png' : '/icon-192.png',
+  });
+  if (kind === 'mention') await countMention();
+}
+
+/** Null while it has neither, and before the first visit that learned it. */
+async function instanceIdentity() {
+  try {
+    return await (await caches.match('/instance', { cacheName: INSTANCE_CACHE }))?.json();
+  } catch {
+    return null;
+  }
+}
 
 /** One more on the icon; an open page then puts the real number there. */
 async function countMention() {

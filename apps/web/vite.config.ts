@@ -65,6 +65,9 @@ export default defineConfig({
       '/api': { target: API, configure: withDevUser },
       '/ws': { target: API, ws: true, configure: withDevUser },
       '/.well-known/openlive.json': { target: API },
+      // The instance's name and icon in the installed app (ADR 0069).
+      '/manifest.webmanifest': { target: API },
+      '/apple-touch-icon.png': { target: API },
     },
   },
   preview: { port: WEB_PORT, strictPort: true, headers: staticHeaders() },
