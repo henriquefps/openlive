@@ -2,13 +2,14 @@
 
 /**
  * The app glyph (scripts/glyph.svg, hfps-repo-assets look): a square in the palette's brand colour
- * with the monitor-and-live-circle mark in white. The paths are the glyph's own, in its 128 box.
+ * with the monitor-and-live-circle mark in white, the same in the light and the dark theme. The
+ * paths are the glyph's own, in its 128 box.
  */
 export function AppMark() {
   return (
     <span
       aria-hidden
-      className="flex size-7 items-center justify-center rounded-md bg-primary text-primary-foreground"
+      className="flex size-7 items-center justify-center rounded-md bg-brand text-brand-foreground"
     >
       <svg viewBox="16 16 96 96" className="size-5" fill="currentColor">
         <path
