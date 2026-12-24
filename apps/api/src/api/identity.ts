@@ -5,6 +5,8 @@ import {
   ICON_SHAPES,
   iconKey,
   iconPath,
+  type IconFile,
+  type IconFiles,
   type IconShape,
   type Identity,
   readIdentity,
@@ -13,7 +15,7 @@ import {
 import { ApiError } from '../errors';
 import { platformAdmin } from './admin';
 import { type AppEnv, body, type Ctx } from './context';
-import { imageBody, imageForm, type Picture } from './image-upload';
+import { imageBody, imageForm, type Picture, sizeOf } from './image-upload';
 
 // The instance's name and icon (ADR 0064, docs/PROTOCOL.md 11.9). The platform admin sets them;
 // anyone may see them, because the app shows them before anyone signs in.
@@ -70,7 +72,13 @@ identity.put('/admin/identity/icon', async (c) => {
   const now = Date.now();
   const before = await readIdentity(c.env.DB);
   const version = now.toString(36);
-  const next = { ...before, icon: version, shapes: Boolean(form) };
+  const file = ({ type, bytes }: Picture): IconFile => ({ type, sizes: sizeOf(type, bytes) });
+  const files: IconFiles = { icon: file(pictures.icon) };
+  for (const shape of ICON_SHAPES) {
+    const picture = pictures[shape];
+    if (picture) files[shape] = file(picture);
+  }
+  const next = { ...before, icon: version, shapes: Boolean(form), files };
   await Promise.all(
     ([undefined, ...ICON_SHAPES] as const).map(async (shape) => {
       const picture = pictures[shape ?? 'icon'];
@@ -91,7 +99,7 @@ identity.put('/admin/identity/icon', async (c) => {
 identity.delete('/admin/identity/icon', async (c) => {
   const user = await platformAdmin(c, 'platform.settings.update', {});
   const before = await readIdentity(c.env.DB);
-  const next = { ...before, icon: null, shapes: false };
+  const next = { ...before, icon: null, shapes: false, files: null };
   await saveIdentity(c.env.DB, next, user.id, Date.now());
   if (before.icon) await c.env.THUMBNAILS.delete(iconKeys(before.icon));
   return c.json(view(next));

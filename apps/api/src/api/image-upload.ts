@@ -27,6 +27,30 @@ export interface Picture {
   bytes: Uint8Array;
 }
 
+/** How many of a picture's first bytes `sizeOf` needs. */
+export const HEAD_BYTES = 30;
+
+/** `<width>x<height>`, from the header of a PNG or a WebP; undefined for anything else. */
+export function sizeOf(type: string, b: Uint8Array): string | undefined {
+  if (b.byteLength < HEAD_BYTES) return undefined;
+  const view = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  if (type === 'image/png') return `${view.getUint32(16)}x${view.getUint32(20)}`;
+  if (type !== 'image/webp') return undefined;
+  switch (ascii(b, 12, 16)) {
+    case 'VP8X': // Two 24-bit numbers, each one less than the side.
+      return `${(view.getUint32(23, true) >>> 8) + 1}x${(view.getUint32(26, true) >>> 8) + 1}`;
+    case 'VP8L': {
+      // Two 14-bit numbers, each one less than the side.
+      const bits = view.getUint32(21, true);
+      return `${(bits & 0x3fff) + 1}x${((bits >>> 14) & 0x3fff) + 1}`;
+    }
+    case 'VP8 ':
+      return `${view.getUint16(26, true) & 0x3fff}x${view.getUint16(28, true) & 0x3fff}`;
+    default:
+      return undefined;
+  }
+}
+
 const tooLarge = () => new ApiError(413, 'invalid_message', { path: '', limit: MAX_IMAGE_BYTES });
 const mediaType = (value: string) => value.split(';')[0]?.trim().toLowerCase() ?? '';
 
